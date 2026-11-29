@@ -261,7 +261,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   PetscCall(PetscPrintf(PETSC_COMM_WORLD,
       "rsf_fd_setup: fully dynamic extension, mode %d, %s%s, %ld segments, dt_min %.3e s, "
       "vsw %.1e vback %.1e m/s, tol %.1e, et %.2f, xi %.2f, kmax %d, tables %.1f MB, fft %s\n",
-      (int)fd->mode,fd->mode2d == FD_MODE_ANTIPLANE ? "antiplane" : "in-plane",fd->halfplane ? " half plane (image sources)" : (fd->hpdwn ? " half plane (exact kernels, reflected waves by DWN)" : ""),(long)fd->segs->nseg,(double)fd->dt_min,
+      (int)fd->mode,fd->mode2d == FD_MODE_ANTIPLANE ? "antiplane" : "in-plane",fd->halfplane ? " half plane (image sources)" : (fd->hpdwn ? ((getenv("FD_HP_METHOD") && !strcmp(getenv("FD_HP_METHOD"), "dwn")) ? " half plane (exact kernels, reflected waves by DWN)" : " half plane (exact kernels, reflected waves by Cagniard-de Hoop)") : ""),(long)fd->segs->nseg,(double)fd->dt_min,
       (double)fd->vsw,(double)fd->vback,(double)fd->tol,(double)fd->et,(double)fd->xi,(int)fd->kmax,
       (double)fd->nbytes/1048576.0,fd_fft_backend()));
   PetscFunctionReturn(PETSC_SUCCESS);

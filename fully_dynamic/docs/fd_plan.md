@@ -3685,6 +3685,43 @@ reasonable tolerances; document all code; reassess efficiency and accuracy.
   of 4 (now commented), fd_hpdwn.c 4 of 13, fd_hpcdh.c 5 of 21; 174 of 346 in all (some are
   documented in their headers). To do file by file, with the efficiency and accuracy review.
 
+### Cagniard-de Hoop as the default reflected tables; row blocks (2026-11-22)
+
+Thor's decision. fd_tables.c builds the reflected half-plane tables with fd_hpcdh.c unless
+FD_HP_METHOD=dwn (the DWN tables, the earlier default, kept as the reference and in the tests).
+run_tests.sh: the half-plane ruptures, the static gate and the 2-D MPI identity run with the
+default (now Cagniard-de Hoop) and with FD_HP_METHOD=dwn, each against its own references (they
+differ by up to 15 mm at the bottom of the thrust reaching the surface, where DWN smooths the
+fronts). run_2d_cascadia.sh: comments and examples for PD13 at 500 and 250 m with
+-calc_sigma_dot 1; the environment logged is FD_HP* (FD_HP_METHOD, FD_HPCDH_*, FD_HPDWN_*).
+Memory: fd_pair_build_poly allocated the reflected series of all of a rank's receiver rows at
+once, rows x sources x window x 16 bytes: an idealized section of 518 elements at 500 m (412 x
+412 megathrust entries, window about 1900 lags) needed 5 GB and was killed on the 4 GB sandbox;
+PD13 at 250 m on one process would need tens of GB. The rows are now taken in blocks sized so that
+a block's two series take at most a quarter of the physical memory (FD_HP_MEM bytes to override),
+the series of a block computed, added into its entries and compressed, then the next block. Each
+entry's series depends on neither the rank nor the block (both table builders discretise from all
+receivers of the pair), so the tables are bit-identical: the table hash of the half-plane test
+fault was the same with all rows at once and with blocks of one row (FD_HP_MEM=2e5), for both
+methods (first implementation lost in a sandbox reset and redone; hashes after the redo: a459b497f9f3704b for Cagniard-de Hoop, d809bd155a54fe1f for DWN, both unchanged by one-row blocks).
+Idealized section at 500 m (megathrust to 60 km and one splay, 518 elements; make_2d_subduction.py
+--h 500 --splay 90000,0,35; -calc_sigma_dot 1), all tables on one core with 1 GB blocks: 1527 s
+(pair 0 -> 0, 412 x 412, window 939 lags, about 19 min of it), lag data 727 MB, static gates 7.5e-8
+(shear) and 6.5e-7 (normal), the process below 1.5 GB. At 250 m about eight times the entries times
+lags: roughly 3.4 single-core hours (minutes on 32 to 64 threads if the entries share well) and
+about 6 GB of lag data (estimates, to be measured on PD13).
+MPI tier with the new default: 9 PASS (the 2-D faults on 1, 2 and 4 ranks with the default and
+with FD_HP_METHOD=dwn, the 3-D cases).
+Idealized section with two splays at 1 km (make_2d_subduction.py --h 1000 --splay 60000,0,30
+--splay 90000,0,35, 280 elements; run_2d_cascadia.sh "q o c" 1000 1, 400 yr, -calc_sigma_dot 1, one
+core): tables, QD and the dynamic phase 441 s in all (the phase 151 s); static gates 1.1e-8 (shear)
+and 1.8e-7 (normal); one event in 400 yr, at 156.328 yr in both, slip 11.69 m with inertia against
+11.99 m QD (-2.5 percent). The phase lasted 19514 s (4071 steps) against a QD event duration of
+3877 s: at its end the fastest elements were 198 to 202, the deep end of the megathrust, at up to
+9.8e-5 m/s, i.e. the hand-back waits for the deep afterslip to fall below vback = 1e-4 m/s; costly
+only in steps (the phase is 151 s of wall time here). The set-up line said "reflected waves by DWN"
+whatever the method; it now names the method used.
+
 ### Audit (6): TPV14/15 rerun, one header line under MPI, memory checks (2026-11-21)
 
 Thor's rerun of TPV14 and TPV15 at 500 m on 16 ranks after audits (1) to (5): station rupture

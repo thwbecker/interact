@@ -18,10 +18,15 @@
 #   options: further rsf_solve options for all runs (QD and FD alike), e.g. "-calc_sigma_dot 1" for
 #     normal-stress coupling, which a QD against FD comparison of a dipping fault should have
 #   stations: FD station elements (-fd_stations), auto: a fifth and a half of the megathrust
-# The reflected half-plane tables take FD_HPDWN_* from the environment (FD_HPDWN_Q=2 is adequate
-# for faults whose tops stay about a kilometre below the surface, fd_plan.md M10), e.g.
-#   OPENBLAS_NUM_THREADS=1 FD_HPDWN_Q=2 fully_dynamic/subduction2d/run_2d_cascadia.sh "q o c" 1000 32 mpirun 700 \
-#     test_twod/cascadia/PD13_nosigma 2d_pd13_1km_sd "-calc_sigma_dot 1"
+# The reflected half-plane tables are built by Cagniard-de Hoop (fd_hpcdh.c, the default since
+# 2026-11-22; FD_HP_METHOD=dwn selects the DWN tables, whose FD_HPDWN_* settings then apply,
+# fd_plan.md M10, M11). The variables FD_HP* of the environment are logged in summary.txt. E.g. PD13
+# at 500 and 250 m with normal-stress coupling, QD alone, QD with dynamic phases on OpenMP threads,
+# and the comparison:
+#   OPENBLAS_NUM_THREADS=1 fully_dynamic/subduction2d/run_2d_cascadia.sh "q o c" 500 32 mpirun 700 \
+#     test_twod/cascadia/PD13_nosigma 2d_pd13_500m_sd "-calc_sigma_dot 1"
+#   OPENBLAS_NUM_THREADS=1 fully_dynamic/subduction2d/run_2d_cascadia.sh "q o c" 250 64 mpirun 700 \
+#     test_twod/cascadia/PD13_nosigma 2d_pd13_250m_sd "-calc_sigma_dot 1"
 #
 parts=${1-"q s m o c"}
 h=${2-500}
@@ -38,7 +43,7 @@ mkdir -p $out
 out=`cd $out && pwd`
 sum=$out/summary.txt
 echo "run_2d_cascadia `date`, `hostname`: parts '$parts', h $h m, $np ranks/threads, $years yr, $sec, options '$xopt'" >> $sum
-env | grep '^FD_HPDWN' | sed 's/^/  environment: /' >> $sum
+env | grep '^FD_HP' | sed 's/^/  environment: /' >> $sum
 # the resampled section
 if [ ! -s $out/geom/rsf_ab.in ]; then
   case $sec in

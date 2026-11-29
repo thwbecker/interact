@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <math.h>
 #include "fd_kernels.h"
 #include "fd_tables.h"
@@ -351,8 +352,10 @@ static int hp_reflected(const struct fd_segment *src, const struct fd_segment *r
     rtz[i] = -t[1];
   }
   rc = 0;
-  /* FD_HP_METHOD: cdh (Cagniard-de Hoop, fd_hpcdh.c, fd_plan.md M11) or dwn (fd_hpdwn.c, default) */
-  cdh = getenv("FD_HP_METHOD") && !strcmp(getenv("FD_HP_METHOD"), "cdh");
+  /* FD_HP_METHOD: cdh (Cagniard-de Hoop, fd_hpcdh.c, fd_plan.md M11; the default since 2026-11-22:
+     exact samples of the response, set-up cost entries times lags) or dwn (the discrete wavenumber
+     tables of fd_hpdwn.c, band-limited, the earlier default; kept as the reference) */
+  cdh = !(getenv("FD_HP_METHOD") && !strcmp(getenv("FD_HP_METHOD"), "dwn"));
   if((nr > 0) && cdh)
     rc = fd_hpcdh_batch(ns, sx, sz, stx, stz, sa, nr, rx, rz, rtx, rtz, rcv->n, px, pz, alpha, beta, rho, dt, nt, os, on, ks, kn);
   else if(nr > 0)
@@ -385,9 +388,27 @@ static void hp_add(const double *os, const double *on, const double *ks, const d
 /* the dense pair of two segments of any geometry (fd_tables.h), built entry by entry (poly_entry:
    rotated closed-form kernels), with the half-plane reflected part added (hp_reflected) and the lag
    increments compressed (ct_compress_pair); only the rows r0 .. r1 of this MPI rank are filled */
+/* bytes for the reflected series of one block of receiver rows: a quarter of the physical memory
+   (at least 1e9), FD_HP_MEM to override */
+static double hp_block_bytes(void)
+{
+  double m;
+  long pages, psize;
+  if(getenv("FD_HP_MEM"))
+    return atof(getenv("FD_HP_MEM"));
+  pages = sysconf(_SC_PHYS_PAGES);
+  psize = sysconf(_SC_PAGESIZE);
+  m = (pages > 0 && psize > 0) ? 0.25*(double)pages*(double)psize : 2e9;
+  if(m < 1e9)
+    m = 1e9;
+  return m;
+}
+
 struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd_segment *rcv, int mode,
     double dt, double et, double alpha, double beta, double rho, double tol, int lmax, int M, char *errmsg)
 {
+  int hb, nbl, bl, b0, b1, hb0, hb1, ncb;
+  int *ch0;
   struct fd_pair *p;
   int ns, nr, i, j, L, full, nch, ch;
   size_t np;
@@ -455,11 +476,21 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
     ntr = (int)ceil((getenv("FD_HPDWN_WIN") ? atof(getenv("FD_HPDWN_WIN")) : 1.5)*dimg/beta/dt) + 64;
     if(ntr > lmax)
       lmax = ntr;
-    hos = (double *)malloc(sizeof(double)*(size_t)(hr1 - hr0 + 1)*ns*ntr);
-    hon = (double *)malloc(sizeof(double)*(size_t)(hr1 - hr0 + 1)*ns*ntr);
-    hks = (double *)malloc(sizeof(double)*(size_t)(hr1 - hr0 + 1)*ns);
-    hkn = (double *)malloc(sizeof(double)*(size_t)(hr1 - hr0 + 1)*ns);
-    if(!hos || !hon || !hks || !hkn || hp_reflected(src, rcv, hr0, hr1, alpha, beta, rho, dt, ntr, hos, hon, hks, hkn)){
+    /* the reflected series of a block of receiver rows at a time (below), the block sized so that
+       its two series take at most hp_block_bytes (a quarter of the physical memory, FD_HP_MEM
+       bytes to override): all rows at once took rows x sources x window x 16 bytes, 5 GB for a
+       518-element section at 500 m and tens of GB at 250 m. Each entry's series does not depend
+       on the block, so the tables do not either */
+    hb = (int)(hp_block_bytes()/(16.0*(double)ns*ntr));
+    if(hb < 1)
+      hb = 1;
+    if(hb > hr1 - hr0)
+      hb = hr1 - hr0 > 0 ? hr1 - hr0 : 1;
+    hos = (double *)malloc(sizeof(double)*(size_t)hb*ns*ntr);
+    hon = (double *)malloc(sizeof(double)*(size_t)hb*ns*ntr);
+    hks = (double *)malloc(sizeof(double)*(size_t)hb*ns);
+    hkn = (double *)malloc(sizeof(double)*(size_t)hb*ns);
+    if(!hos || !hon || !hks || !hkn){
       if(errmsg)
         sprintf(errmsg, "half-plane reflected tables failed (memory?)");
       free(hos);
@@ -483,61 +514,96 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
   p->M = M;
   p->Kd_s = (double *)malloc(sizeof(double)*(np > 0 ? np : 1));
   p->Kd_n = (double *)calloc(np > 0 ? np : 1, sizeof(double));
-  /* receiver rows in chunks, each chunk compressed into its own table (OpenMP threads when the
-     file is compiled with them), then appended in row order: the result does not depend on the
-     number of threads */
-  nch = nr < 64 ? nr : 64;
-  if(nch < 1)
-    nch = 1;
-  tcs = (struct fd_ctab *)calloc(nch, sizeof(struct fd_ctab));
-  tcn = (struct fd_ctab *)calloc(nch, sizeof(struct fd_ctab));
-  Lch = (int *)calloc(nch, sizeof(int));
-#pragma omp parallel for schedule(dynamic, 1) private(i0c, i1c, ic, jc, hiL, e, el, env, W, Wn)
-  for(ch = 0; ch < nch; ch++){
-    i0c = (int)(((long)nr*ch)/nch);
-    i1c = (int)(((long)nr*(ch + 1))/nch);
-    ct_init(&tcs[ch], (size_t)(i1c - i0c)*ns);
-    ct_init(&tcn[ch], (size_t)(i1c - i0c)*ns);
-    W = (double *)malloc(sizeof(double)*(lmax + 1));
-    Wn = (double *)malloc(sizeof(double)*(lmax + 1));
-    Lch[ch] = 1;
-    for(ic = i0c; ic < i1c; ic++)
-      for(jc = 0; jc < ns; jc++){
-        e = (size_t)ic*ns + jc;
-        el = (size_t)(ic - i0c)*ns + jc;
-        if(g_r1 >= 0 && (ic < g_r0 || ic >= g_r1)){
-          /* another rank's receiver row (MPI): empty here, the static values are gathered */
-          p->Kd_s[e] = 0.0;
-          p->Kd_n[e] = 0.0;
-          ct_entry(&tcs[ch], el, W, 0, 0.0);
-          ct_entry(&tcn[ch], el, Wn, 0, 0.0);
-          continue;
-        }
-        poly_entry(src, rcv, ic, jc, mode, dt, et, alpha, beta, rho, mu, nu, tol, lmax, full, W, Wn, &p->Kd_s[e], &p->Kd_n[e], &env);
-        if(hp)
-          hp_add(hos, hon, hks, hkn, (size_t)(ic - hr0)*ns + jc, ntr, lmax, dt, W, Wn, &p->Kd_s[e], &p->Kd_n[e]);
-        /* the window criterion of the pair builders, per entry */
-        for(hiL = lmax - 1; hiL >= 0; hiL--)
-          if(fabs(W[hiL]) > tol*env || fabs(Wn[hiL]) > tol*env)
-            break;
-        if(hiL < 0)
-          hiL = 0;                               /* lag 1 always (as the pair windows of at least one lag) */
-        if(hiL > lmax - 2)
-          hiL = lmax - 2;                        /* the window is capped at lmax - 1 lags (as the full-window builder) */
-        if(hiL + 1 > Lch[ch])
-          Lch[ch] = hiL + 1;
-        ct_entry(&tcs[ch], el, W, hiL + 1, ctol*env);
-        ct_entry(&tcn[ch], el, Wn, hiL + 1, ctol*env);
+  /* receiver rows in blocks (the reflected series of a block at a time, above), each block in
+     chunks, each chunk compressed into its own table (OpenMP threads when the file is compiled with
+     them), then appended in row order: the result depends neither on the threads nor on the
+     blocks. Without reflected waves one block holds all rows */
+  if(!hp)
+    hb = nr > 0 ? nr : 1;
+  nbl = (nr + hb - 1)/hb;
+  if(nbl < 1)
+    nbl = 1;
+  nch = 0;
+  tcs = (struct fd_ctab *)calloc((size_t)nbl*64, sizeof(struct fd_ctab));
+  tcn = (struct fd_ctab *)calloc((size_t)nbl*64, sizeof(struct fd_ctab));
+  Lch = (int *)calloc((size_t)nbl*64, sizeof(int));
+  ch0 = (int *)calloc((size_t)nbl*64 + 1, sizeof(int));
+  for(bl = 0; bl < nbl; bl++){
+    b0 = bl*hb;
+    b1 = (bl + 1)*hb < nr ? (bl + 1)*hb : nr;
+    /* this rank's rows of the block get their reflected series */
+    hb0 = b0 > hr0 ? b0 : hr0;
+    hb1 = b1 < hr1 ? b1 : hr1;
+    if(hp && hb1 > hb0 && hp_reflected(src, rcv, hb0, hb1, alpha, beta, rho, dt, ntr, hos, hon, hks, hkn)){
+      if(errmsg)
+        sprintf(errmsg, "half-plane reflected tables failed");
+      for(ch = 0; ch < nch; ch++){
+        ct_free(&tcs[ch]);
+        ct_free(&tcn[ch]);
       }
-    free(W);
-    free(Wn);
+      free(tcs);
+      free(tcn);
+      free(Lch);
+      free(ch0);
+      free(hos);
+      free(hon);
+      free(hks);
+      free(hkn);
+      fd_pair_free(p);
+      return NULL;
+    }
+    ncb = (b1 - b0) < 64 ? (b1 - b0) : 64;
+    if(ncb < 1)
+      ncb = 1;
+#pragma omp parallel for schedule(dynamic, 1) private(i0c, i1c, ic, jc, hiL, e, el, env, W, Wn)
+    for(ch = nch; ch < nch + ncb; ch++){
+      i0c = b0 + (int)(((long)(b1 - b0)*(ch - nch))/ncb);
+      i1c = b0 + (int)(((long)(b1 - b0)*(ch - nch + 1))/ncb);
+      ch0[ch] = i0c;
+      ct_init(&tcs[ch], (size_t)(i1c - i0c)*ns);
+      ct_init(&tcn[ch], (size_t)(i1c - i0c)*ns);
+      W = (double *)malloc(sizeof(double)*(lmax + 1));
+      Wn = (double *)malloc(sizeof(double)*(lmax + 1));
+      Lch[ch] = 1;
+      for(ic = i0c; ic < i1c; ic++)
+        for(jc = 0; jc < ns; jc++){
+          e = (size_t)ic*ns + jc;
+          el = (size_t)(ic - i0c)*ns + jc;
+          if(g_r1 >= 0 && (ic < g_r0 || ic >= g_r1)){
+            /* another rank's receiver row (MPI): empty here, the static values are gathered */
+            p->Kd_s[e] = 0.0;
+            p->Kd_n[e] = 0.0;
+            ct_entry(&tcs[ch], el, W, 0, 0.0);
+            ct_entry(&tcn[ch], el, Wn, 0, 0.0);
+            continue;
+          }
+          poly_entry(src, rcv, ic, jc, mode, dt, et, alpha, beta, rho, mu, nu, tol, lmax, full, W, Wn, &p->Kd_s[e], &p->Kd_n[e], &env);
+          if(hp)
+            hp_add(hos, hon, hks, hkn, (size_t)(ic - hb0)*ns + jc, ntr, lmax, dt, W, Wn, &p->Kd_s[e], &p->Kd_n[e]);
+          /* the window criterion of the pair builders, per entry */
+          for(hiL = lmax - 1; hiL >= 0; hiL--)
+            if(fabs(W[hiL]) > tol*env || fabs(Wn[hiL]) > tol*env)
+              break;
+          if(hiL < 0)
+            hiL = 0;                               /* lag 1 always (as the pair windows of at least one lag) */
+          if(hiL > lmax - 2)
+            hiL = lmax - 2;                        /* the window is capped at lmax - 1 lags (as the full-window builder) */
+          if(hiL + 1 > Lch[ch])
+            Lch[ch] = hiL + 1;
+          ct_entry(&tcs[ch], el, W, hiL + 1, ctol*env);
+          ct_entry(&tcn[ch], el, Wn, hiL + 1, ctol*env);
+        }
+      free(W);
+      free(Wn);
+    }
+    nch += ncb;
   }
   ct_init(&p->cs, np);
   ct_init(&p->cn, np);
   L = 1;
   for(ch = 0; ch < nch; ch++){
-    ct_append(&p->cs, &tcs[ch], (size_t)(((long)nr*ch)/nch)*ns);
-    ct_append(&p->cn, &tcn[ch], (size_t)(((long)nr*ch)/nch)*ns);
+    ct_append(&p->cs, &tcs[ch], (size_t)ch0[ch]*ns);
+    ct_append(&p->cn, &tcn[ch], (size_t)ch0[ch]*ns);
     ct_free(&tcs[ch]);
     ct_free(&tcn[ch]);
     if(Lch[ch] > L)
@@ -546,6 +612,7 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
   free(tcs);
   free(tcn);
   free(Lch);
+  free(ch0);
   free(hos);
   free(hon);
   free(hks);

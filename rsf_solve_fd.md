@@ -363,12 +363,16 @@ at the first switch. Elements at the floor are counted:
 the QD monitor prints a warning when the count grows, each dynamic phase one with its largest
 count. See fd_plan.md.
 
-## Reflected tables by Cagniard-de Hoop (2026-11-20)
+## Reflected tables by Cagniard-de Hoop (2026-11-20; default since 2026-11-22)
 
-`FD_HP_METHOD=cdh` builds the reflected half-plane tables in the time domain (fd_hpcdh.c) instead of
-by the discrete wavenumber method (fd_hpdwn.c, the default for now). It samples the response exactly
-at the lags, including within wave fronts, which DWN smooths; the FD_HPDWN_* settings do not apply
-to it (FD_HPCDH_EVERY=1 evaluates every lag instead of interpolating between anchors after the
-last arrival, a check). The cost grows with entries times lags rather than with the square of the
-window. See
-fd_plan.md M11 for the checks and the remaining comparisons.
+The reflected half-plane tables are built in the time domain (fd_hpcdh.c, Cagniard-de Hoop) by
+default; `FD_HP_METHOD=dwn` selects the discrete wavenumber tables (fd_hpdwn.c) instead, the earlier
+default, kept as the reference. Cagniard-de Hoop samples the response exactly at the lags, including
+within wave fronts, which DWN smooths (the half-plane ruptures of run_tests.sh differ by up to 15 mm
+between the two); its static part is exact (Crouch and Starfield); its cost grows with entries times
+lags rather than with the square of the window (an idealized section of 518 elements at 500 m: all
+tables in 25 minutes on one core). The reflected series are computed for blocks of receiver rows
+that take at most a quarter of the physical memory (`FD_HP_MEM` bytes to override); the tables do
+not depend on the block size. The FD_HPDWN_* settings apply to the DWN tables only;
+`FD_HPCDH_EVERY=1` evaluates every lag instead of interpolating between anchors after the last
+arrival (a check). See fd_plan.md M11.

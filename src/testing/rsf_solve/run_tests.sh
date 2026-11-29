@@ -167,18 +167,19 @@ if want ruptures; then
   check "TPV205-2D, second order" "FD_NL=1 ../bin/fd_dynamic tpv205 100 12 ../$d/ref/ref_tpv205_nl_dx100.txt"
   # 2-D in-plane half plane with exact kernels (M10, M11): spontaneous rupture on a 3 km fault
   # of 200 m dipping 30 degrees, buried (top 400 m) or reaching the surface, thrust and normal.
-  # DWN tables (default): within 1 cm of the values of 2026-11-05 at FD_HPDWN_Q = 8 (the default
-  # q = 4 is 6 mm lower at the top of the thrust reaching the surface).
-  # Cagniard-de Hoop tables (FD_HP_METHOD=cdh): within 1 cm of the values of 2026-11-19; up to
-  # 15 mm from DWN (bottom of the thrust reaching the surface), where DWN smooths the fronts.
-  fsrup_check "half plane rupture DWN, buried thrust" -1 0.673 1.322 0.663 400 ""
-  fsrup_check "half plane rupture DWN, buried normal" 1 0.229 0.916 0.563 400 ""
-  fsrup_check "half plane rupture DWN, thrust to the surface" -1 2.305 2.087 0.898 0 ""
-  fsrup_check "half plane rupture DWN, normal to the surface" 1 1.562 1.555 0.773 0 ""
-  fsrup_check "half plane rupture CdH, buried thrust" -1 0.672 1.323 0.657 400 "FD_HP_METHOD=cdh"
-  fsrup_check "half plane rupture CdH, buried normal" 1 0.229 0.916 0.563 400 "FD_HP_METHOD=cdh"
-  fsrup_check "half plane rupture CdH, thrust to the surface" -1 2.300 2.090 0.883 0 "FD_HP_METHOD=cdh"
-  fsrup_check "half plane rupture CdH, normal to the surface" 1 1.561 1.555 0.770 0 "FD_HP_METHOD=cdh"
+  # Cagniard-de Hoop tables (the default since 2026-11-22): within 1 cm of the values of
+  # 2026-11-19. DWN tables (FD_HP_METHOD=dwn, the reference): within 1 cm of the values of
+  # 2026-11-05 at FD_HPDWN_Q = 8 (the default q = 4 is 6 mm lower at the top of the thrust reaching
+  # the surface); up to 15 mm from Cagniard-de Hoop (bottom of the thrust reaching the surface),
+  # where DWN smooths the fronts.
+  fsrup_check "half plane rupture CdH, buried thrust" -1 0.672 1.323 0.657 400 ""
+  fsrup_check "half plane rupture CdH, buried normal" 1 0.229 0.916 0.563 400 ""
+  fsrup_check "half plane rupture CdH, thrust to the surface" -1 2.300 2.090 0.883 0 ""
+  fsrup_check "half plane rupture CdH, normal to the surface" 1 1.561 1.555 0.770 0 ""
+  fsrup_check "half plane rupture DWN, buried thrust" -1 0.673 1.322 0.663 400 "FD_HP_METHOD=dwn"
+  fsrup_check "half plane rupture DWN, buried normal" 1 0.229 0.916 0.563 400 "FD_HP_METHOD=dwn"
+  fsrup_check "half plane rupture DWN, thrust to the surface" -1 2.305 2.087 0.898 0 "FD_HP_METHOD=dwn"
+  fsrup_check "half plane rupture DWN, normal to the surface" 1 1.562 1.555 0.773 0 "FD_HP_METHOD=dwn"
   # 3-D: TPV3 (slip weakening) and TPV101 (rate and state, 6 s) at 500 m against the prototype
   check "3-D TPV3" "../bin/fd3d_test tpv3 500 ../$d/ref/ref_tpv3_dx500.txt"
   check "3-D TPV101" "../bin/fd3d_test tpv101 500 ../$d/ref/ref_tpv101_dx500.txt 6"
@@ -210,8 +211,8 @@ fi
 if want rsf; then
   echo "== rsf: rsf_solve end to end"
   check "QD/FD sequence against the prototype" "cd .. && $d/e2e/test_fd_sequence.sh"
-  check "2-D half plane static gate (DWN)" "cd .. && $d/e2e/test_fd_halfplane.sh"
-  check "2-D half plane static gate (Cagniard-de Hoop)" "cd .. && FD_HP_METHOD=cdh $d/e2e/test_fd_halfplane.sh"
+  check "2-D half plane static gate (Cagniard-de Hoop)" "cd .. && $d/e2e/test_fd_halfplane.sh"
+  check "2-D half plane static gate (DWN)" "cd .. && FD_HP_METHOD=dwn $d/e2e/test_fd_halfplane.sh"
   check "3-D static gate" "cd .. && $d/e2e/test_fd3d_gate.sh"
   check "3-D parallel planes" "cd .. && $d/e2e/test_fd3d_pair.sh"
   check "3-D several planes" "cd .. && $d/e2e/test_fd3d_multi.sh"
@@ -239,7 +240,7 @@ if want mpi; then
     done
     # rsf_solve: 2-D faults (M8, M10; curved fault and half plane) and 3-D (H7)
     check "rsf_solve 2-D faults on 1, 2 and 4 ranks" "cd .. && $d/e2e/test_fd_mpi2d.sh \"$mpi\""
-    check "rsf_solve 2-D faults on 1, 2 and 4 ranks (CdH)" "cd .. && FD_HP_METHOD=cdh $d/e2e/test_fd_mpi2d.sh \"$mpi\""
+    check "rsf_solve 2-D faults on 1, 2 and 4 ranks (DWN)" "cd .. && FD_HP_METHOD=dwn $d/e2e/test_fd_mpi2d.sh \"$mpi\""
     check "rsf_solve 3-D on 1, 2 and 4 ranks" "cd .. && $d/e2e/test_fd3d_mpi.sh \"$mpi\""
   else
     skip "MPI checks" "no MPI launch command that starts 4 ranks"
