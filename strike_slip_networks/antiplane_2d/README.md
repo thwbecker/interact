@@ -679,3 +679,14 @@ checkpoint are deleted and run again, and runs that are the working
 directory of a running rsf_solve are left alone (`--dry` lists this
 without running). Tested here on a finished, a killed (continued from
 its checkpoint at 4.8 yr) and a failed run (rerun from the start).
+
+## Several drivers at once (2026-11-28)
+
+run_slip_space.py (and so run_slip_final) now checks the state of each
+run again just before starting it and claims it through a lock file
+<run>.lock next to the run directory, holding the driver's pid (a lock
+whose driver no longer runs is taken over). Two or more drivers on the
+same directory therefore share the runs instead of starting the same
+run twice or deleting a run another driver is working on. Tested with
+two drivers and a stand-in for rsf_solve: each of three runs was made
+once, and no lock files were left.

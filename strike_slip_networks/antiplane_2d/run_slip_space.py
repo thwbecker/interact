@@ -35,6 +35,10 @@ alone):
             checkpoint: deleted and run again from the start
 
 A run that fails again in this invocation is reported and not retried.
+Several drivers may work on the same directory at the same time: before
+each run the state is checked again, and a run is claimed through the
+file <run>.lock (holding the driver's pid; a lock whose driver no longer
+runs is taken over), so that no run is started twice.
 
 The final plan (about 110 runs; the largest have about 5000 cells):
   slip law,   b 0.02, a/b 0.1 0.2 0.3 0.4 0.5, W/L_inf 16 ... 256
@@ -198,15 +202,52 @@ for cost, d, job, st, n in todo:
           flush=True)
 if a.dry:
     raise SystemExit
+def lock(d):
+    """claim run d through the file d.lock (pid of this driver); a lock of a
+    driver that no longer runs is taken over. Returns False if another
+    driver holds it."""
+    fn = d + ".lock"
+    for attempt in range(2):
+        try:
+            fd = os.open(fn, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, b"%i\n" % os.getpid())
+            os.close(fd)
+            return True
+        except FileExistsError:
+            try:
+                pid = int(open(fn).read().split()[0])
+                os.kill(pid, 0)
+                return False                # held by a running driver
+            except (ValueError, IndexError, ProcessLookupError):
+                os.remove(fn)               # stale lock
+            except PermissionError:
+                return False
+    return False
+
+
 for cost, d, job, st, n in todo:
-    if st == "killed":
-        k = len(glob.glob(os.path.join(d, "rsf_solve.log.*")))
-        shutil.copy(os.path.join(d, "rsf_solve.log"), os.path.join(d, "rsf_solve.log.%i" % (k + 1)))
-        msg = run(d, job, True)
-    else:
-        if st == "failed":
-            shutil.rmtree(d)
-        msg = run(d, job, False)
-    st2 = status(d)
-    print("%-36s %s: %s" % (d, "done" if st2 == "finished" else "FAILED", msg), flush=True)
+    # the state may have changed since the listing (another driver)
+    if os.path.realpath(d) in running_dirs():
+        print("%-36s running elsewhere, left alone" % d, flush=True)
+        continue
+    if not lock(d):
+        print("%-36s claimed by another driver, left alone" % d, flush=True)
+        continue
+    try:
+        st = status(d)
+        if st == "finished":
+            print("%-36s finished meanwhile, skipped" % d, flush=True)
+            continue
+        if st == "killed":
+            k = len(glob.glob(os.path.join(d, "rsf_solve.log.*")))
+            shutil.copy(os.path.join(d, "rsf_solve.log"), os.path.join(d, "rsf_solve.log.%i" % (k + 1)))
+            msg = run(d, job, True)
+        else:
+            if st == "failed":
+                shutil.rmtree(d)
+            msg = run(d, job, False)
+        st2 = status(d)
+        print("%-36s %s: %s" % (d, "done" if st2 == "finished" else "FAILED", msg), flush=True)
+    finally:
+        os.remove(d + ".lock")
 print("SLIP_SPACE_DONE", flush=True)
