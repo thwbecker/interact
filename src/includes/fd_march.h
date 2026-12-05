@@ -28,6 +28,12 @@ struct fd_ops {                 /* operators for one substep multiple k */
      slip rate linear across the k substeps; Ks/Kn/ab hold B_k, Cs/Cn the C_k operators */
   int nl;
   double *Cs, *Cn;
+  /* reordering of the band (fd_plan.md, 2026-11-30): the band ab is stored for the elements in the
+     order pm (pm[new] = old, ipm its inverse; reverse Cuthill-McKee of the pattern of Ks) when that
+     narrows it, NULL otherwise; Ks, Kn, Cs, Cn and all vectors keep the original order. wx, wy:
+     two vectors of N for the permuted products */
+  int *pm, *ipm;
+  double *wx, *wy;
 };
 
 struct fd_sys {

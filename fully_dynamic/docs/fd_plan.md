@@ -3685,6 +3685,33 @@ reasonable tolerances; document all code; reassess efficiency and accuracy.
   of 4 (now commented), fd_hpdwn.c 4 of 13, fd_hpcdh.c 5 of 21; 174 of 346 in all (some are
   documented in their headers). To do file by file, with the efficiency and accuracy review.
 
+### PD13 at 250 m with Cagniard-de Hoop tables; band reordering (2026-11-30)
+
+Thor's run on walter (run_2d_cascadia.sh "q s m c" 250 16, 700 yr, -calc_sigma_dot 1; coarsen_2d
+9047 -> 904 elements of 246.4 to 259.7 m): set-up of all tables 587 s on 16 OpenMP threads, 1472 s
+on 16 MPI ranks (probably the row split: entries of very different window lengths, while OpenMP
+balances them dynamically; not checked), lag data 4.1 GB (315 MB per rank), static gates 2.5e-8
+(shear) and 2.4e-6 (normal). QD events at 17.009 and 542.706 yr, slip 11.505 and 11.882 m; with
+dynamic phases (MPI) 17.009 and 539.676 yr (-3.03 yr, -0.58 percent of the recurrence), slip
+11.398 and 11.849 m (-0.9 and -0.3 percent), peak slip rates 1.33 and 2.12 m/s; no floor warnings.
+Whole FD run 4801 s, the phases 1702 and 1613 s for about 8000 steps each (0.2 s a step), lasting
+7664 and 5813 s against QD event durations of 2694 and 2819 s (the deep afterslip above vback, as
+in the idealized section). The earlier 500 m comparison (DWN, before normal coupling) is not like
+for like.
+The phases reported max band 824 of 904: elements are numbered segment by segment, so an element
+of a splay and its megathrust neighbour are hundreds of indices apart and the band of K_k spans
+nearly the whole matrix. fd_ops now stores the band in reverse Cuthill-McKee order of the pattern
+of K_k when that narrows it by a quarter or more (op->pm, op->ipm; FD_REORDER=0 keeps the original
+order); the products (op_mult) and band solves (op_band_solve) permute in and out, the Newton and
+slip-weakening band assemblies index the reordered rows, Ks, Kn, Cs, Cn and all state vectors keep
+the original order. Idealized section with two splays at 1 km (280 elements, run_2d_cascadia.sh
+"o" 1000 1, one core): max band 204 -> 109, phase wall 146.9 -> 107.0 s, phase slip file
+bit-identical (same LU pivots in this case; in general the order changes the rounding only).
+Harris and Day (two segments) against the prototype unchanged (slip 5.3e-11, slip rate 3.8e-10).
+For PD13 at 250 m the gain depends on how far reverse Cuthill-McKee narrows the band of the
+operators of long steps (k up to 64 substeps couple elements within about c_P k dt, some 14 km
+there); to be measured.
+
 ### Cagniard-de Hoop as the default reflected tables; row blocks (2026-11-22)
 
 Thor's decision. fd_tables.c builds the reflected half-plane tables with fd_hpcdh.c unless

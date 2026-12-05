@@ -243,6 +243,10 @@ void fd_sys_free(struct fd_sys *s)
     free(s->ops[k].Ks);
     free(s->ops[k].Kn);
     free(s->ops[k].ab);
+    free(s->ops[k].pm);
+    free(s->ops[k].ipm);
+    free(s->ops[k].wx);
+    free(s->ops[k].wy);
     free(s->ops[k].Cs);
     free(s->ops[k].Cn);
   }
@@ -815,10 +819,159 @@ void fd_sys_static(struct fd_sys *s, const double *delta, double *ts, double *tn
 }
 
 
+/* ---------------- band reordering (fd_plan.md, 2026-11-30) ----------------
+   Elements are numbered segment by segment, so on a megathrust with splays an element and its
+   neighbour on another fault can be hundreds of indices apart and the band of K_k spans almost the
+   whole matrix (PD13 at 250 m: half band 824 of 904). Reverse Cuthill-McKee of the pattern of K_k
+   (the coupling is local in space) gives a narrow band; the band storage and its solves use that
+   order, everything else the original one. FD_REORDER=0 keeps the original order. */
+
+/* reverse Cuthill-McKee of the symmetric pattern of the dense N x N matrix A (A_ij or A_ji
+   nonzero): pm[new] = old; each component from a node of least degree, neighbours by increasing
+   degree */
+static void rcm_order(int N, const double *A, int *pm)
+{
+  int *deg, *xadj, *adj, *done, *queue, *tmp;
+  int i, j, k, n, head, tail, best, a, b, t;
+  deg = (int *)calloc(N, sizeof(int));
+  for(i = 0; i < N; i++)
+    for(j = 0; j < N; j++)
+      if(i != j && (A[(size_t)i*N + j] != 0.0 || A[(size_t)j*N + i] != 0.0))
+        deg[i]++;
+  xadj = (int *)malloc(sizeof(int)*(N + 1));
+  xadj[0] = 0;
+  for(i = 0; i < N; i++)
+    xadj[i + 1] = xadj[i] + deg[i];
+  adj = (int *)malloc(sizeof(int)*(xadj[N] > 0 ? xadj[N] : 1));
+  for(i = 0; i < N; i++){
+    k = xadj[i];
+    for(j = 0; j < N; j++)
+      if(i != j && (A[(size_t)i*N + j] != 0.0 || A[(size_t)j*N + i] != 0.0))
+        adj[k++] = j;
+  }
+  done = (int *)calloc(N, sizeof(int));
+  queue = (int *)malloc(sizeof(int)*N);
+  tmp = (int *)malloc(sizeof(int)*(N > 0 ? N : 1));
+  n = 0;
+  while(n < N){
+    best = -1;
+    for(i = 0; i < N; i++)
+      if(!done[i] && (best < 0 || deg[i] < deg[best]))
+        best = i;
+    head = n;
+    tail = n;
+    queue[tail++] = best;
+    done[best] = 1;
+    while(head < tail){
+      i = queue[head++];
+      /* unvisited neighbours by increasing degree (insertion sort, the lists are short) */
+      k = 0;
+      for(j = xadj[i]; j < xadj[i + 1]; j++)
+        if(!done[adj[j]]){
+          tmp[k++] = adj[j];
+          done[adj[j]] = 1;
+        }
+      for(a = 1; a < k; a++){
+        t = tmp[a];
+        b = a - 1;
+        while(b >= 0 && deg[tmp[b]] > deg[t]){
+          tmp[b + 1] = tmp[b];
+          b--;
+        }
+        tmp[b + 1] = t;
+      }
+      for(a = 0; a < k; a++)
+        queue[tail++] = tmp[a];
+    }
+    n = tail;
+  }
+  for(i = 0; i < N; i++)
+    pm[i] = queue[N - 1 - i];
+  free(deg);
+  free(xadj);
+  free(adj);
+  free(done);
+  free(queue);
+  free(tmp);
+}
+
+/* the band of op->Ks: reordered if that narrows it by at least a quarter (and FD_REORDER is not 0),
+   else in the original order */
+static void op_band(struct fd_sys *s, struct fd_ops *op)
+{
+  int N, bw0, bwp, i, j;
+  int *pm;
+  double *Ap;
+  N = s->N;
+  bw0 = fd_band_width(N, op->Ks, 0.0);
+  op->pm = NULL;
+  op->ipm = NULL;
+  op->wx = NULL;
+  op->wy = NULL;
+  pm = NULL;
+  Ap = NULL;
+  bwp = bw0;
+  if(bw0 > 8 && !(getenv("FD_REORDER") && atoi(getenv("FD_REORDER")) == 0)){
+    pm = (int *)malloc(sizeof(int)*N);
+    rcm_order(N, op->Ks, pm);
+    Ap = (double *)malloc(sizeof(double)*(size_t)N*N);
+    for(i = 0; i < N; i++)
+      for(j = 0; j < N; j++)
+        Ap[(size_t)i*N + j] = op->Ks[(size_t)pm[i]*N + pm[j]];
+    bwp = fd_band_width(N, Ap, 0.0);
+  }
+  if(pm && 4*bwp <= 3*bw0){
+    op->pm = pm;
+    op->ipm = (int *)malloc(sizeof(int)*N);
+    for(i = 0; i < N; i++)
+      op->ipm[pm[i]] = i;
+    op->wx = (double *)malloc(sizeof(double)*N);
+    op->wy = (double *)malloc(sizeof(double)*N);
+    op->bw = bwp;
+    op->ab = (double *)malloc(sizeof(double)*(size_t)(3*bwp + 1)*N);
+    fd_band_from_dense(N, bwp, Ap, op->ab);
+  }else{
+    free(pm);
+    op->bw = bw0;
+    op->ab = (double *)malloc(sizeof(double)*(size_t)(3*bw0 + 1)*N);
+    fd_band_from_dense(N, bw0, op->Ks, op->ab);
+  }
+  free(Ap);
+}
+
+/* y = K x with the band of op, x and y in the original order */
+static void op_mult(struct fd_ops *op, int N, const double *x, double *y)
+{
+  int i;
+  if(!op->pm){
+    fd_band_mult(N, op->bw, op->ab, x, y);
+    return;
+  }
+  for(i = 0; i < N; i++)
+    op->wx[i] = x[op->pm[i]];
+  fd_band_mult(N, op->bw, op->ab, op->wx, op->wy);
+  for(i = 0; i < N; i++)
+    y[op->pm[i]] = op->wy[i];
+}
+
+/* solve the band system ab (in op's order, destroyed) with rhs and x in the original order */
+static int op_band_solve(struct fd_ops *op, int N, double *ab, const double *rhs, double *x)
+{
+  int i, info;
+  if(!op->pm)
+    return fd_band_solve_inplace(N, op->bw, ab, rhs, x);
+  for(i = 0; i < N; i++)
+    op->wx[i] = rhs[op->pm[i]];
+  info = fd_band_solve_inplace(N, op->bw, ab, op->wx, op->wy);
+  for(i = 0; i < N; i++)
+    x[op->pm[i]] = op->wy[i];
+  return info;
+}
+
 /* K_k = sum_{l<=k} W[l] + k Ks dt, dense in segment order, plus its band */
 struct fd_ops *fd_sys_ops(struct fd_sys *s, int k)
 {
-  int q, a, b, l, i, j, ns, nr, bw;
+  int q, a, b, l, i, j, ns, nr;
   double *Ws, *Wn, thr, amax = 0.0;
   struct fd_ops *op;
   struct fd_pair *p;
@@ -879,10 +1032,7 @@ struct fd_ops *fd_sys_ops(struct fd_sys *s, int k)
     if(fabs(op->Kn[i]) <= thr)
       op->Kn[i] = 0.0;
   }
-  bw = fd_band_width(s->N, op->Ks, 0.0);
-  op->bw = bw;
-  op->ab = (double *)malloc(sizeof(double) * (size_t)(3 * bw + 1) * s->N);
-  fd_band_from_dense(s->N, bw, op->Ks, op->ab);
+  op_band(s, op);
   s->nops++;
   return op;
 }
@@ -892,7 +1042,7 @@ struct fd_ops *fd_sys_ops(struct fd_sys *s, int k)
    C_k = sum_l (1 - w(l)) K[l] + (1 - w(1)) eta I, K[l] = W[l] + Ks dt; eta on the shear diagonal only */
 struct fd_ops *fd_sys_ops_nl(struct fd_sys *s, int k)
 {
-  int q, a, b, l, i, j, ns, nr, bw;
+  int q, a, b, l, i, j, ns, nr;
   double *Ws, *Wn, thr, amax = 0.0, w1 = (k - 0.5) / k;
   size_t NN = (size_t)s->N * s->N, ii;
   struct fd_ops *op;
@@ -970,10 +1120,7 @@ struct fd_ops *fd_sys_ops_nl(struct fd_sys *s, int k)
     if(fabs(op->Cn[ii]) <= thr)
       op->Cn[ii] = 0.0;
   }
-  bw = fd_band_width(s->N, op->Ks, 0.0);
-  op->bw = bw;
-  op->ab = (double *)malloc(sizeof(double) * (size_t)(3 * bw + 1) * s->N);
-  fd_band_from_dense(s->N, bw, op->Ks, op->ab);
+  op_band(s, op);
   s->nops++;
   return op;
 }
@@ -1010,6 +1157,7 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
   int over;
   int cross;
   int uncross;
+  int ib;
   /* normal stress with the guessed slip rate */
   if(normal_coupling){
     dense_mult(N, op->Kn, Vguess, tmp);
@@ -1044,7 +1192,7 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
     str0[i] = sig[i] * mu_slip[i];
   }
   /* initial active set */
-  fd_band_mult(N, op->bw, op->ab, Vguess, tmp);
+  op_mult(op, N, Vguess, tmp);
   for(i = 0; i < N; i++){
     active[i] = (H[i] + tmp[i] > str0[i]) || (Vguess[i] > 0.0);
     if(f->locked && f->locked[i])
@@ -1057,23 +1205,24 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
     for(i = 0; i < N; i++){
       strength0 = sat[i] ? sig[i] * f->mu_d[i] : str0[i];
       slope = sat[i] ? 0.0 : slope0[i];
+      ib = op->ipm ? op->ipm[i] : i;                    /* row of element i in the band's order */
       if(active[i]){
-        ab[(2 * bw) + (size_t)i * ldab] += slope;           /* diagonal (i,i) */
+        ab[(2 * bw) + (size_t)ib * ldab] += slope;          /* diagonal (i,i) */
         rhs[i] = strength0 - H[i];
       }else{
-        for(j = (i - bw > 0 ? i - bw : 0); j <= (i + bw < N - 1 ? i + bw : N - 1); j++)
-          ab[(2 * bw + i - j) + (size_t)j * ldab] = (j == i) ? 1.0 : 0.0;
+        for(j = (ib - bw > 0 ? ib - bw : 0); j <= (ib + bw < N - 1 ? ib + bw : N - 1); j++)
+          ab[(2 * bw + ib - j) + (size_t)j * ldab] = (j == ib) ? 1.0 : 0.0;
         rhs[i] = 0.0;
       }
     }
-    if(fd_band_solve_inplace(N, bw, ab, rhs, Vn) != 0){
+    if(op_band_solve(op, N, ab, rhs, Vn) != 0){
       fprintf(stderr, "fd_slipweak_solve: band solve failed\n");
       break;
     }
     for(i = 0; i < N; i++)
       if(!active[i])
         Vn[i] = 0.0;
-    fd_band_mult(N, op->bw, op->ab, Vn, tmp);
+    op_mult(op, N, Vn, tmp);
     changed = 0;
     for(i = 0; i < N; i++){
       strength0 = sat[i] ? sig[i] * f->mu_d[i] : str0[i];
@@ -1213,7 +1362,7 @@ static int fd_step_slipweak_nl(struct fd_sys *s, struct fd_state *st, struct fd_
   }
   fd_slipweak_solve(f, s, op, st->H, st->Hn, st->sigma0, st->normal_coupling, t1, 0.5 * dt, d1, st->V, st->work, st->sigma);
   memcpy(st->V, st->work, sizeof(double) * N);
-  fd_band_mult(N, op->bw, op->ab, st->V, st->work);
+  op_mult(op, N, st->V, st->work);
   for(i = 0; i < N; i++)
     st->tau[i] = st->H[i] + st->work[i];
   fd_sys_push_lin(s, Vold, st->V, k);
@@ -1249,7 +1398,7 @@ int fd_step_slipweak(struct fd_sys *s, struct fd_state *st, struct fd_slipweak *
   }
   fd_slipweak_solve(f, s, op, st->H, st->Hn, st->sigma0, st->normal_coupling, t1, dt, st->delta, st->V, st->work, st->sigma);
   memcpy(st->V, st->work, sizeof(double) * N);
-  fd_band_mult(N, op->bw, op->ab, st->V, st->work);
+  op_mult(op, N, st->V, st->work);
   for(i = 0; i < N; i++)
     st->tau[i] = st->H[i] + st->work[i];
   fd_sys_push_k(s, st->V, k);
@@ -1334,13 +1483,13 @@ static double rsf_local(const struct fd_rsf *f, int i, double Hloc, double k11, 
 
 /* the sign of each element's slip rate: that of its stress with the element at rest and the others
    at V (H + K V - K_ii V_i), since the friction law is odd in V (0 counts as positive) */
-static void rsf_signs(const struct fd_sys *s, const struct fd_ops *op, const double *H, const double *V,
+static void rsf_signs(const struct fd_sys *s, struct fd_ops *op, const double *H, const double *V,
                       double *tmp, double *sg)
 {
   int i, N;
   double r;
   N = s->N;
-  fd_band_mult(N, op->bw, op->ab, V, tmp);
+  op_mult(op, N, V, tmp);
   for(i = 0; i < N; i++){
     r = H[i] + tmp[i] - op->Ks[(size_t)i * N + i] * V[i];
     sg[i] = (r < 0.0) ? -1.0 : 1.0;
@@ -1352,7 +1501,7 @@ static void rsf_signs(const struct fd_sys *s, const struct fd_ops *op, const dou
 static int rsf_newton(const struct fd_rsf *f, struct fd_sys *s, struct fd_ops *op, const double *H, const double *sigma,
     const double *psi, const double *sg, double *u, double *V, double *g, double *du, double *ab, double *tmp, int *nit)
 {
-  int N, bw, ldab, i, j, it;
+  int N, bw, ldab, i, j, it, oi, oj;
   double dmax, d;
   N = s->N;
   bw = op->bw;
@@ -1360,23 +1509,28 @@ static int rsf_newton(const struct fd_rsf *f, struct fd_sys *s, struct fd_ops *o
   for(it = 0; it < f->max_iter; it++){
     for(i = 0; i < N; i++)
       V[i] = sg[i] * exp(u[i]);
-    fd_band_mult(N, op->bw, op->ab, V, tmp);
+    op_mult(op, N, V, tmp);
     for(i = 0; i < N; i++)
       g[i] = H[i] + tmp[i] - fd_rsf_tau(f, i, V[i], psi[i], sigma[i]);
     /* Jacobian in u: (K - diag(dtau/dV)) diag(V), band storage: column j scaled by V_j (dtau/dV
        is even in V, V carries the sign) */
-    for(j = 0; j < N; j++)
+    /* the band in op's order: row and column b are element pm[b] (the identity without pm) */
+    for(j = 0; j < N; j++){
+      oj = op->pm ? op->pm[j] : j;
       for(i = (j - bw > 0 ? j - bw : 0); i <= (j + bw < N - 1 ? j + bw : N - 1); i++)
-        ab[(2 * bw + i - j) + (size_t)j * ldab] = op->ab[(2 * bw + i - j) + (size_t)j * ldab] * V[j];
-    for(i = 0; i < N; i++)
-      ab[(2 * bw) + (size_t)i * ldab] -= fd_rsf_dtau(f, i, V[i], psi[i], sigma[i]) * V[i];
+        ab[(2 * bw + i - j) + (size_t)j * ldab] = op->ab[(2 * bw + i - j) + (size_t)j * ldab] * V[oj];
+    }
+    for(i = 0; i < N; i++){
+      oi = op->pm ? op->pm[i] : i;
+      ab[(2 * bw) + (size_t)i * ldab] -= fd_rsf_dtau(f, oi, V[oi], psi[oi], sigma[oi]) * V[oi];
+    }
     for(i = 0; i < N; i++){
       if(!isfinite(g[i]) || !isfinite(ab[(2 * bw) + (size_t)i * ldab]))
         break;
     }
     if(i < N)
       break;
-    if(fd_band_solve_inplace(N, bw, ab, g, du) != 0)
+    if(op_band_solve(op, N, ab, g, du) != 0)
       break;
     dmax = 0.0;
     for(i = 0; i < N; i++){
@@ -1473,7 +1627,7 @@ int fd_rsf_solve(const struct fd_rsf *f, struct fd_sys *s, struct fd_ops *op, co
     V[i] = sg[i] * exp(u[i]);
   }
   for(it = 0; it < 60; it++){
-    fd_band_mult(N, op->bw, op->ab, V, tmp);
+    op_mult(op, N, V, tmp);
     dmax = 0.0;
     for(i = 0; i < N; i++){
       Vi = rsf_local(f, i, H[i] + tmp[i] - k11[i] * V[i], k11[i], sigma[i], psi[i], V[i]);
@@ -1543,7 +1697,7 @@ static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd
   fd_prof[2] += tp1 - tp0;
   tp0 = tp1;
   memcpy(st->psi, psi_s, sizeof(double) * N);
-  fd_band_mult(N, op->bw, op->ab, st->V, Vs);
+  op_mult(op, N, st->V, Vs);
   for(i = 0; i < N; i++)
     st->tau[i] = st->H[i] + Vs[i];
   if(st->normal_coupling){
@@ -1624,7 +1778,7 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
   fd_prof[2] += tp1 - tp0;
   tp0 = tp1;
   memcpy(st->psi, psi_s, sizeof(double) * N);
-  fd_band_mult(N, op->bw, op->ab, st->V, Vs);
+  op_mult(op, N, st->V, Vs);
   for(i = 0; i < N; i++)
     st->tau[i] = st->H[i] + Vs[i];
   if(st->normal_coupling){
