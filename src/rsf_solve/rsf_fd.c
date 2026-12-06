@@ -56,6 +56,7 @@
   any number of MPI ranks (dense tables split by receiver rows, fd_plan.md M8); no -ve_mode.
 */
 #ifdef _OPENMP
+#include "fd_opts.h"
 #include <omp.h>
 #endif
 #include "interact.h"
@@ -71,6 +72,64 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
 static PetscErrorCode fd_gate_static(struct interact_ctx *par, struct fd_vars *fd);
 static void fd_dump_mode(struct fd_vars *fd, struct fd_sys *sy, struct fd_state *st, int k);
 static PetscErrorCode fd_table_hash(struct fd_vars *fd);
+
+/* the settings of fd_opts.h and the checks of fd_vars from the -fd_* options (they replace the
+   FD_* environment variables of before 2026-12-06; usage in rsf_init.c and rsf_solve_fd.md) */
+static PetscErrorCode fd_read_opts(struct fd_vars *fd)
+{
+  char method[16];
+  PetscBool set;
+  PetscInt iv;
+  PetscFunctionBeginUser;
+  PetscCall(PetscOptionsGetString(NULL,NULL,"-fd_hp_method",method,sizeof(method),&set));
+  if(set){
+    PetscCheck(!strcmp(method,"cdh") || !strcmp(method,"dwn"),PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,
+               "-fd_hp_method must be cdh or dwn");
+    fd_opt.hp_method = strcmp(method,"dwn") ? FD_HP_CDH : FD_HP_DWN;
+  }
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hp_mem",&fd_opt.hp_mem,NULL));
+  iv = fd_opt.hpcdh_every;
+  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_hpcdh_every",&iv,NULL));
+  fd_opt.hpcdh_every = (int)iv;
+  iv = fd_opt.hpdwn_q;
+  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_hpdwn_q",&iv,NULL));
+  fd_opt.hpdwn_q = (int)iv;
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hpdwn_win",&fd_opt.hpdwn_win,NULL));
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hpdwn_eva",&fd_opt.hpdwn_eva,NULL));
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hpdwn_wit",&fd_opt.hpdwn_wit,NULL));
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hpdwn_mem",&fd_opt.hpdwn_mem,NULL));
+  iv = fd_opt.force_dense;
+  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_force_dense",&iv,NULL));
+  fd_opt.force_dense = (int)iv;
+  iv = fd_opt.poly_full;
+  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_poly_full",&iv,NULL));
+  fd_opt.poly_full = (int)iv;
+  iv = fd_opt.ct_explicit;
+  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_ct_explicit",&iv,NULL));
+  fd_opt.ct_explicit = (int)iv;
+  iv = fd_opt.reorder;
+  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_reorder",&iv,NULL));
+  fd_opt.reorder = (int)iv;
+  iv = fd_opt.profile;
+  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_profile",&iv,NULL));
+  fd_opt.profile = (int)iv;
+  iv = fd_opt.verbose;
+  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_verbose",&iv,NULL));
+  fd_opt.verbose = (int)iv;
+  fd->debug = PETSC_FALSE;
+  fd->debug_reentry = PETSC_FALSE;
+  fd->surf_trim = 0.0;
+  fd->force_msurf = PETSC_FALSE;
+  fd->no_poly = PETSC_FALSE;
+  fd->mpi_allrows = PETSC_FALSE;
+  PetscCall(PetscOptionsGetBool(NULL,NULL,"-fd_debug",&fd->debug,NULL));
+  PetscCall(PetscOptionsGetBool(NULL,NULL,"-fd_debug_reentry",&fd->debug_reentry,NULL));
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_surf_trim",&fd->surf_trim,NULL));
+  PetscCall(PetscOptionsGetBool(NULL,NULL,"-fd_force_msurf",&fd->force_msurf,NULL));
+  PetscCall(PetscOptionsGetBool(NULL,NULL,"-fd_no_poly",&fd->no_poly,NULL));
+  PetscCall(PetscOptionsGetBool(NULL,NULL,"-fd_mpi_allrows",&fd->mpi_allrows,NULL));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
 
 /* set up the fully dynamic phases (-fd_mode 1): read the options, group the elements into segments
    (2-D: straight runs and polylines; 3-D: planes, strips or the multi-plane path), build the lag
@@ -188,6 +247,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   fd->kmax3 = 0;
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_kmax3",&fd->kmax3,NULL));
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_nl",&fd->nl,NULL));
+  PetscCall(fd_read_opts(fd));
   fd->nstat = 16;
   PetscCall(PetscOptionsGetIntArray(NULL,NULL,"-fd_stations",fd->stat,&fd->nstat,&set));
   if(!set)
@@ -261,7 +321,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   PetscCall(PetscPrintf(PETSC_COMM_WORLD,
       "rsf_fd_setup: fully dynamic extension, mode %d, %s%s, %ld segments, dt_min %.3e s, "
       "vsw %.1e vback %.1e m/s, tol %.1e, et %.2f, xi %.2f, kmax %d, tables %.1f MB, fft %s\n",
-      (int)fd->mode,fd->mode2d == FD_MODE_ANTIPLANE ? "antiplane" : "in-plane",fd->halfplane ? " half plane (image sources)" : (fd->hpdwn ? ((getenv("FD_HP_METHOD") && !strcmp(getenv("FD_HP_METHOD"), "dwn")) ? " half plane (exact kernels, reflected waves by DWN)" : " half plane (exact kernels, reflected waves by Cagniard-de Hoop)") : ""),(long)fd->segs->nseg,(double)fd->dt_min,
+      (int)fd->mode,fd->mode2d == FD_MODE_ANTIPLANE ? "antiplane" : "in-plane",fd->halfplane ? " half plane (image sources)" : (fd->hpdwn ? ((fd_opt.hp_method == FD_HP_DWN) ? " half plane (exact kernels, reflected waves by DWN)" : " half plane (exact kernels, reflected waves by Cagniard-de Hoop)") : ""),(long)fd->segs->nseg,(double)fd->dt_min,
       (double)fd->vsw,(double)fd->vback,(double)fd->tol,(double)fd->et,(double)fd->xi,(int)fd->kmax,
       (double)fd->nbytes/1048576.0,fd_fft_backend()));
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -574,7 +634,7 @@ static PetscErrorCode fd3d_run_phase_pair(TS ts, struct interact_ctx *par, struc
         x[4*g+3] += f->delta[i];
         if(pp->normal_coupling)
           x[4*g+2] = f->sigma[i];
-        if(getenv("FD_DEBUG_REENTRY") && (!isfinite(x[4*g]) || !isfinite(x[4*g+1]) || !(x[4*g+2] > 0.0)))
+        if(fd->debug_reentry && (!isfinite(x[4*g]) || !isfinite(x[4*g+1]) || !(x[4*g+2] > 0.0)))
           PetscCall(PetscPrintf(PETSC_COMM_WORLD,"hand-back: patch %d plane %d cell %d: psi %g tau %g sigma %g theta %g V %g\n",g,p,i,(double)x[4*g],(double)x[4*g+1],(double)x[4*g+2],f->theta[i],f->V[i]));
         slip[p] += f->delta[i];
         cnt[p]++;
@@ -879,10 +939,10 @@ static PetscErrorCode fd3d_setup_msurf(struct interact_ctx *par, struct fd_vars 
       yc[i] = ys + (i + 0.5)*hx;
       wy[i] = hx;
     }
-    if(getenv("FD_SURF_BAND")){
+    if(fd->surf_trim > 0.0){
       /* experiment (fd_plan.md H3): the surface only within a band around any fault's trace;
          all couplings of the remaining rows are kept (a smaller but consistent system) */
-      band = atof(getenv("FD_SURF_BAND"));
+      band = fd->surf_trim;
       k2 = 0;
       for(i = 0;i < nys;i++){
         near = 0;
@@ -1104,7 +1164,7 @@ static PetscErrorCode fd3d_setup_multi(struct interact_ctx *par, struct fd_vars 
     for(i = 1;i < n;i++)
       if(fabs(fabs(fault[i].t_strike[0]*fault[0].t_strike[0] + fault[i].t_strike[1]*fault[0].t_strike[1] + fault[i].t_strike[2]*fault[0].t_strike[2]) - 1.0) > 1e-9)
         shared = 0;
-    if((need || getenv("FD_FORCE_MSURF")) && shared && !fd->strips_opt)
+    if((need || fd->force_msurf) && shared && !fd->strips_opt)
       return fd3d_setup_msurf(par,fd);
     if(need || fd->strips_opt){
       strips = 1;
@@ -2579,8 +2639,8 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *par, struct fd_vars
       hx = dx/m;
       ylo = ytop - Wd - mg*dx;
       yhi = ytop + mg*dx;
-      if(getenv("FD_SURF_BAND")){                     /* experiment (fd_plan.md H1): surface only within a band of +-band m of the trace */
-        band = atof(getenv("FD_SURF_BAND"));
+      if(fd->surf_trim > 0.0){                       /* experiment (fd_plan.md H1): surface only within a band of +-band m of the trace */
+        band = fd->surf_trim;
         if(ytop - band > ylo)
           ylo = ytop - band;
         if(ytop + band < yhi)
@@ -2818,7 +2878,7 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
   /* curved faults (runs of fewer than 4 equal collinear elements joined end to start) become
      polyline segments with dense tables (fd_plan.md M7); not for the antiplane half plane, whose
      image sources need straight vertical segments */
-  if(!fd->halfplane && !getenv("FD_NO_POLY")){
+  if(!fd->halfplane && !fd->no_poly){
     k = fd->segs->nseg;
     fd_seglist_merge_polylines(fd->segs,1e-2,4);   /* ends within 1 percent of an element: tangent elements of a curve leave small gaps */
     if(fd->segs->nseg != k)
@@ -2885,7 +2945,7 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
   for(k = 0;k < fd->nsrc;k++)			/* source */
     for(l = 0;l < fd->segs->nseg;l++){		/* receiver */
       ptol = fd->tol;
-      if((fd->mpi_size > 1) && !getenv("FD_MPI_ALLROWS"))   /* MPI: this rank's receiver rows of segment l (FD_MPI_ALLROWS: all, for checks) */
+      if((fd->mpi_size > 1) && !fd->mpi_allrows)   /* MPI: this rank's receiver rows of segment l (-fd_mpi_allrows: all, for checks) */
         fd_tables_set_rows(fd_rows_lo(fd,l,fd->mpi_rank),fd_rows_lo(fd,l,fd->mpi_rank + 1));
       p = fd_pair_build(fd->srcseg + k,fd->segs->seg + l,fd->mode2d,fd->dt_min,fd->et,
           fd->alpha,fd->beta,fd->rho,ptol,(int)fd->lmax,fd->lmax > 0,fd->M,err);
@@ -2924,7 +2984,7 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
     fd->sys->gather_ctx = (void *)fd;
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: 2-D dense tables split by receiver rows over %d ranks\n",fd->mpi_size));
   }
-  if(fd->coarse && (fd->conv != 1) && (fd->kmax >= 2)){
+  if(fd->coarse && (fd->kmax >= 2)){
     PetscCheck(fd_sys_set_coarse(fd->sys,(int)fd->kmax) == 0,PETSC_COMM_WORLD,PETSC_ERR_LIB,"rsf_fd_setup: coarse history setup failed");
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: coarse history for aligned steps of %d substeps\n",(int)fd->kmax));
   }
@@ -3140,7 +3200,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
     fd_sys_push(sy,vtmp);
   }
   st->t = 0.0;			/* marcher time is relative to the switch (loading = taudot * (t - t_switch)) */
-  if(getenv("FD_DEBUG")){
+  if(fd->debug){
     /* consistency at the switch: elastic stress tau0 against strength plus damping */
     rmax = 0.0;
     vm = 0.0;
@@ -3183,7 +3243,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
         vmax = fabs(st->V[i]);
     if(fd->dump_mode > 0.0)
       fd_dump_mode(fd,sy,st,k);
-    if(getenv("FD_DEBUG") && (nsteps <= 3)){
+    if(fd->debug && (nsteps <= 3)){
       im_2 = 0;
       hs = 0.0;
       for(i = 0;i < N;i++){
@@ -3253,7 +3313,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   PetscCall(fd_full_put(X,&fd->scX,&fd->Xall,&x,1));
   *t_end = t + st->t;
   PetscCall(PetscTime(&t_wall1));
-  if(getenv("FD_PROFILE")){
+  if(fd_opt.profile){
     fprintf(stderr,"FD_PROFILE phase: history %.1f s, static %.1f s, solve %.1f s, push %.1f s, other %.1f s\n",fd_prof[0],fd_prof[1],fd_prof[2],fd_prof[3],fd_prof[5]);
     for(i = 0;i < 6;i++)
       fd_prof[i] = 0.0;
@@ -3329,7 +3389,7 @@ PetscErrorCode rsf_fd_postevent(TS ts, struct interact_ctx *par, PetscReal t, Ve
   if(!fd)
     PetscFunctionReturn(PETSC_SUCCESS);
   fd->nflag++;
-  if(getenv("FD_DEBUG_REENTRY"))
+  if(fd->debug_reentry)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_postevent: t %.9f yr, switching threshold %g\n",(double)(t/SEC_PER_YEAR),(double)fd->vsw_eff));
   if(fd->mode == 1){
     if(fd->dim3)

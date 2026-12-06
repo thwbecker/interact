@@ -131,6 +131,7 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -limit_sigma <bool>     clamp sigma to [min,max], as HBI limitsigma (default 0)\n");
   fprintf(stderr,"  -min_sigma <Pa>         limiter floor (default 1e6)\n");
   fprintf(stderr,"  -max_sigma <Pa>         limiter ceiling (default 300e6)\n");
+  fprintf(stderr,"  -rsf_debug_domain       print the elements that fail the state domain check (diagnosis)\n");
   fprintf(stderr,"  -sigma_floor <Pa>       with -calc_sigma_dot: sigma does not decrease below this (QD and fully\n");
   fprintf(stderr,"                          dynamic phases; opening is not modelled); elements at the floor are\n");
   fprintf(stderr,"                          counted and reported (default 1e6, 0 switches it off)\n");
@@ -336,6 +337,27 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -fd_length_scale <m>    geometry unit in metres (default 1)\n");
   fprintf(stderr,"  -fd_max_steps <n>       abort a phase after this many steps (default 2e6)\n");
   fprintf(stderr,"  -fd_dt_restart <s>      first QD step after a phase (default 1e-2)\n");
+  fprintf(stderr,"  half-plane tables, checks and diagnostics (formerly FD_* environment variables):\n");
+  fprintf(stderr,"  -fd_hp_method <cdh|dwn> reflected half-plane tables by Cagniard-de Hoop (default) or DWN\n");
+  fprintf(stderr,"  -fd_hp_mem <bytes>      memory for a block of receiver rows' reflected series (default 0: a\n");
+  fprintf(stderr,"                          quarter of the physical memory)\n");
+  fprintf(stderr,"  -fd_hpcdh_every <0|1>   Cagniard-de Hoop: evaluate every lag, no anchors (a check; default 0)\n");
+  fprintf(stderr,"  -fd_hpdwn_q <n>         DWN: time refinement (default 4); -fd_hpdwn_win <f> window in S times\n");
+  fprintf(stderr,"                          of the longest image path (1.5); -fd_hpdwn_eva <f> evanescent cutoff\n");
+  fprintf(stderr,"                          (25); -fd_hpdwn_wit <f> omega_I T (18); -fd_hpdwn_mem <bytes> block\n");
+  fprintf(stderr,"                          memory (0: a quarter of the physical memory)\n");
+  fprintf(stderr,"  -fd_force_dense <0|1>   dense tables also for parallel straight pairs (a check; default 0)\n");
+  fprintf(stderr,"  -fd_poly_full <0|1>     dense pairs with full windows, compressed afterwards (a check; default 0)\n");
+  fprintf(stderr,"  -fd_ct_explicit <n>     lags kept explicit in the compressed tables (default: the code's choice)\n");
+  fprintf(stderr,"  -fd_no_poly             2-D: do not join straight runs into polylines\n");
+  fprintf(stderr,"  -fd_mpi_allrows         every MPI rank builds all table rows (a check of the row split)\n");
+  fprintf(stderr,"  -fd_reorder <0|1>       reverse Cuthill-McKee order of the band of the step operators (default 1)\n");
+  fprintf(stderr,"  -fd_profile <0|1>       time history, static, solve and push of each phase (default 0)\n");
+  fprintf(stderr,"  -fd_verbose <0|1>       set-up details (DWN blocks and frequencies; default 0)\n");
+  fprintf(stderr,"  -fd_debug               state and step diagnostics of the phases\n");
+  fprintf(stderr,"  -fd_debug_reentry       check the state handed back to QD\n");
+  fprintf(stderr,"  -fd_force_msurf         3-D: several-fault surface path even where not needed (a check)\n");
+  fprintf(stderr,"  -fd_surf_trim <m>       3-D experiment: virtual surface only within this distance of the traces\n");
   fprintf(stderr,"\n");
   fprintf(stderr,"interaction-matrix backend\n");
   fprintf(stderr,"  -use_hmatrix <0..5>     0 dense (default) 1 HTOOL 2 H2OPUS 3 HACApK 4 hmmvp 5 BigWham\n");
@@ -612,6 +634,8 @@ PetscErrorCode rsf_get_settings(int argc,char **argv,struct interact_ctx *par,
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-min_sigma",&rsf->min_sigma,NULL)); /* [Pa] */
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-max_sigma",&rsf->max_sigma,NULL)); /* [Pa] */
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-sigma_floor",&rsf->sigma_floor,NULL)); /* [Pa] */
+  rsf->debug_domain = PETSC_FALSE;
+  PetscCall(PetscOptionsGetBool(NULL,NULL,"-rsf_debug_domain",&rsf->debug_domain,NULL));
   /* state evolution law: 1,2,3,4,5, 1 default ageing */
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-state_law",&rsf->state_law,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-vmin_state",&rsf->vmin_state,NULL)); /* [m/s] */

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #include "fd_hpdwn.h"
+#include "fd_opts.h"
 #include "fd_fft.h"
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -147,9 +148,6 @@ int fd_hpdwn_reflected(int ns, const double *sx, const double *sz, const double 
   return 0;
 }
 
-extern void zgemm_(char *ta, char *tb, int *m, int *n, int *k, double complex *alpha, double complex *a, int *lda,
-                   double complex *b, int *ldb, double complex *beta, double complex *c, int *ldc, size_t lta, size_t ltb);
-
 /* what depends on the complex frequency and the wavenumber only (fd_plan.md M10 note on cost):
    the vertical wavenumbers, the free-surface system of the reflected P and S waves, the incident
    upgoing displacement per unit moment component (Gc[c][i][p][q]: wave c, displacement i, moment
@@ -289,8 +287,9 @@ static void receiver_factors_kw(const struct hp_kw *K, double xr, double zr, dou
    thread at a time, the inner sums in a fixed order (the default): with a BLAS without threads
    (a reference BLAS) it is much faster than zgemm on many cores (PD13 at 2 km took an hour of
    setup on 16 threads), and the result depends neither on the number of threads nor on the rows
-   per MPI rank; equal to the reference BLAS's zgemm bit for bit. FD_HPDWN_ZGEMM=1 uses the BLAS
-   (faster with a threaded optimised BLAS, but its sums may depend on the matrix sizes) */
+   per MPI rank; equal to the reference BLAS's zgemm bit for bit. (The zgemm path, faster with a
+   threaded optimised BLAS but with sums that may depend on the matrix sizes, was removed on
+   2026-12-06.) */
 static void own_product(int m, int n, int kk, const double complex *R, const double complex *S, double complex *G)
 {
   int i, j, k;
@@ -320,9 +319,7 @@ static void spectra_at(double complex w, int ns, const double *sx, const double 
   struct hp_kw K;
   int nk, m, i, j, two_nk;
   double k;
-  double complex one, zero;
   double complex *G;
-  char tn;
   nk = 2*M + 1;
   two_nk = 2*nk;
   /* R: receivers x (A wavenumbers, B wavenumbers), shear then normal (2 nr rows); S: (2 nk) x ns;
@@ -339,16 +336,10 @@ static void spectra_at(double complex w, int ns, const double *sx, const double 
                           &R[(size_t)m*2*nr + i], &R[(size_t)m*2*nr + nr + i],
                           &R[(size_t)(nk + m)*2*nr + i], &R[(size_t)(nk + m)*2*nr + nr + i]);
   }
-  one = 1.0;
-  zero = 0.0;
-  tn = 'N';
   i = 2*nr;
   /* (2 nr x 2 nk) (2 nk x ns) = 2 nr x ns: shear rows then normal rows */
   G = (double complex *)malloc(sizeof(double complex)*(size_t)2*nr*ns);
-  if(getenv("FD_HPDWN_ZGEMM"))
-    zgemm_(&tn, &tn, &i, &ns, &two_nk, &one, R, &i, S, &two_nk, &zero, G, &i, 1, 1);
-  else
-    own_product(i, ns, two_nk, R, S, G);
+  own_product(i, ns, two_nk, R, S, G);
   for(j = 0; j < ns; j++)
     for(m = 0; m < nr; m++){
       Gs[(size_t)j*nr + m] = G[(size_t)j*2*nr + m];
@@ -418,10 +409,10 @@ static int batch_block(int ns, const double *sx, const double *sz, const double 
   double complex w, *R, *S, *Gs, *Gn, *specs, *specn;
   size_t np, p;
   /* the evanescent cutoff: wavenumbers up to eva / zsum beyond the S-wave number, exp(-eva) of the
-     amplitude at the shallowest image path (FD_HPDWN_EVA, default 25, 1.4e-11; it was 40, which
+     amplitude at the shallowest image path (-fd_hpdwn_eva, default 25, 1.4e-11; it was 40, which
      set the wavenumbers at all frequencies for a shallow megathrust top) */
-  eva = getenv("FD_HPDWN_EVA") ? atof(getenv("FD_HPDWN_EVA")) : 25.0;
-  wI = (getenv("FD_HPDWN_WIT") ? atof(getenv("FD_HPDWN_WIT")) : 18.0)/T;
+  eva = fd_opt.hpdwn_eva;
+  wI = fd_opt.hpdwn_wit/T;
   dw = 2.0*M_PI/T;
   nw = N/2 + 1;
   np = (size_t)nr*ns;
@@ -479,14 +470,14 @@ int fd_hpdwn_batch_ext(int ns, const double *sx, const double *sz, const double 
   double T, L, xmin, xmax, h, zsum, amin, mem;
   double complex w, *R, *S, *Gs, *Gn;
   /* the time grid is the lag grid refined q times (the reflected fronts need frequencies well
-     above the Nyquist frequency of the lags; FD_HPDWN_Q, default 4: errors at the fronts of
+     above the Nyquist frequency of the lags; -fd_hpdwn_q, default 4: errors at the fronts of
      about 1.4 percent of the largest value, 0.7 at 8, 0.4 at 16, the cost growing with q^2) */
-  q = getenv("FD_HPDWN_Q") ? atoi(getenv("FD_HPDWN_Q")) : 4;
+  q = fd_opt.hpdwn_q;
   if(q < 1)
     q = 1;
   /* the window: twice the lags. The complex frequency damps the wrap-around by exp(-omega_I T)
      but amplifies the truncation errors of the damped signal by exp(omega_I t) at the last lag
-     (exp(omega_I T / 2)); FD_HPDWN_WIT sets omega_I T (default 18, which passed the checks;
+     (exp(omega_I T / 2)); -fd_hpdwn_wit sets omega_I T (default 18, which passed the checks;
      a window of 1.25 times the lags with it failed) */
   N = fd_fft_size_for((int)ceil(2.0*nt*q));
   T = N*dt/q;
@@ -509,22 +500,19 @@ int fd_hpdwn_batch_ext(int ns, const double *sx, const double *sz, const double 
   /* the source period: the image sources (repeated every L) reach the receivers no earlier than
      (L - 2 extent) / alpha, which only has to exceed the last lag used, nt dt (with 10 percent),
      not the whole window T (arrivals between the last lag and T are never sampled, and later ones
-     wrap round damped by exp(-omega_I T)); this halves the wavenumbers (FD_HPDWN_LFULL: alpha T) */
-  if(getenv("FD_HPDWN_LFULL"))
-    L = alpha*T + 2.0*(xmax - xmin);
-  else
-    L = 1.1*alpha*nt*dt + 2.0*(xmax - xmin);
-  h = (getenv("FD_HPDWN_HFRAC") ? atof(getenv("FD_HPDWN_HFRAC")) : 0.25)*fmin(amin, zsum);   /* wavenumbers to 2 pi / h */
+     wrap round damped by exp(-omega_I T)); this halves the wavenumbers against alpha T */
+  L = 1.1*alpha*nt*dt + 2.0*(xmax - xmin);
+  h = 0.25*fmin(amin, zsum);                     /* wavenumbers to 2 pi / h */
   M = (int)ceil(L/h);
-  /* receivers in blocks, the spectra of a block within FD_HPDWN_MEM bytes (default a quarter of
+  /* receivers in blocks, the spectra of a block within -fd_hpdwn_mem bytes (default a quarter of
      the physical memory, at least 2e9). Every block repeats the source amplitudes of all
      frequencies, so few large blocks are much cheaper: a PD13 self pair at 500 m (408 elements,
      about 12,000 frequencies) needed 32 blocks with 2e9 */
-  mem = getenv("FD_HPDWN_MEM") ? atof(getenv("FD_HPDWN_MEM")) : physical_memory_quarter();
+  mem = (fd_opt.hpdwn_mem > 0.0) ? fd_opt.hpdwn_mem : physical_memory_quarter();
   nb = (int)(mem/(2.0*16.0*ns*(N/2 + 1)));
   if(nb < 1)
     nb = 1;
-  if(getenv("FD_HPDWN_VERBOSE"))
+  if(fd_opt.verbose)
     fprintf(stderr, "fd_hpdwn: %d sources, %d receivers in blocks of %d, %d lags, %d frequencies, wavenumbers to %d\n",
             ns, nr, nb, nt, N/2 + 1, M);
   for(i0 = 0; (nt > 0) && (i0 < nr); i0 += nb){    /* nt = 0: the static part only (fd_hpcdh.c) */

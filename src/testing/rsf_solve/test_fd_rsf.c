@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include "fd_opts.h"
 #include "fd_march.h"
 
 static void band_from_dense(int N, int bw, const double *K, double *ab)
@@ -51,6 +52,7 @@ int main(int argc, char **argv)
   struct fd_rsf f;
   struct fd_sys s;
   struct fd_ops op;
+  argc = fd_opts_args(argc, argv);                 /* -fd_* settings (fd_opts.h) */
   N = argc > 1 ? atoi(argv[1]) : 12;
   bw = 2;
   K = calloc((size_t)N * N, sizeof(double));

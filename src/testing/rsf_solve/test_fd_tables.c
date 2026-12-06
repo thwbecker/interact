@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <complex.h>
+#include "fd_opts.h"
 #include "fd_tables.h"
 
 int main(int argc, char **argv)
@@ -18,6 +19,7 @@ int main(int argc, char **argv)
   struct fd_pair *p;
   char err[256];
   double _Complex *c;
+  argc = fd_opts_args(argc, argv);                 /* -fd_* settings (fd_opts.h) */
   if(argc < 2){
     fprintf(stderr, "usage: %s ref_file [tol]\n", argv[0]);
     return 2;

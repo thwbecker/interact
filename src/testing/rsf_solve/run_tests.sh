@@ -75,12 +75,12 @@ have_tdd() {
   have_python && [ -s ${TDD_LIB-/tmp/tdd/libtdd.so} ]
 }
 
-# fsrup_check name sense top_ref mid_ref bot_ref fault_top [env]: the 2-D half-plane rupture of
+# fsrup_check name sense top_ref mid_ref bot_ref fault_top [options]: the 2-D half-plane rupture of
 # fd_dynamic fsrup, |slip| top / middle / bottom within 1 cm of the reference values
 fsrup_check() {
   name=$1
   t0=`date +%s`
-  ( cd $tmp && eval "$7 ../bin/fd_dynamic fsrup $2 1 3000 200 $6 3 30" ) > $tmp/fsrup.out 2>/dev/null
+  ( cd $tmp && ../bin/fd_dynamic fsrup $2 1 3000 200 $6 3 30 $7 ) > $tmp/fsrup.out 2>/dev/null
   msg=`awk -v t=$3 -v m=$4 -v b=$5 '{for(i=1;i<=NF;i++) if($i=="bottom"){top=$(i+1); mid=$(i+3); bot=$(i+5)}}
        END {if(top == ""){print "no result"; exit 1}
             d=0; e=top-t; if(e<0)e=-e; if(e>d)d=e; e=mid-m; if(e<0)e=-e; if(e>d)d=e; e=bot-b; if(e<0)e=-e; if(e>d)d=e;
@@ -116,7 +116,7 @@ if want unit; then
     # non-parallel 2-D pairs (fd_plan.md N1): dense tables for a kinked pair
     for a in 30 -45; do
       for m in 0 1; do
-        check "dense 2-D pair, angle $a, mode $m" "FD_CT_OFF=1 ../bin/test_fd_dense $a $m dense_${a}_${m}.txt > /dev/null && python3 ../$d/py/test_fd_dense.py $a $m dense_${a}_${m}.txt"
+        check "dense 2-D pair, angle $a, mode $m" "../bin/test_fd_dense $a $m dense_${a}_${m}.txt -fd_ctol 0 > /dev/null && python3 ../$d/py/test_fd_dense.py $a $m dense_${a}_${m}.txt"
       done
     done
   else
@@ -126,7 +126,7 @@ if want unit; then
     # batch reflected tables: DWN (M10) and Cagniard-de Hoop (M11) against the prototypes and
     # Crouch and Starfield
     check "half plane DWN batch tables" "../bin/test_fd_hpdwn_batch 4 250 500 40 > hpb.txt && python3 ../$d/py/test_fd_hpdwn_batch.py hpb.txt"
-    check "half plane Cagniard-de Hoop batch tables" "FD_HPCDH_EVERY=1 ../bin/test_fd_hpdwn_batch 4 250 500 40 cdh > hpc.txt && ../bin/test_fd_hpdwn_batch 4 250 500 40 cdh > hpc_a.txt && python3 ../$d/py/test_fd_hpcdh.py hpc.txt hpc_a.txt"
+    check "half plane Cagniard-de Hoop batch tables" "../bin/test_fd_hpdwn_batch 4 250 500 40 cdh -fd_hpcdh_every 1 > hpc.txt && ../bin/test_fd_hpdwn_batch 4 250 500 40 cdh > hpc_a.txt && python3 ../$d/py/test_fd_hpcdh.py hpc.txt hpc_a.txt"
   else
     skip "half plane batch tables (DWN, Cagniard-de Hoop)" "no TDD_LIB"
   fi
@@ -168,18 +168,18 @@ if want ruptures; then
   # 2-D in-plane half plane with exact kernels (M10, M11): spontaneous rupture on a 3 km fault
   # of 200 m dipping 30 degrees, buried (top 400 m) or reaching the surface, thrust and normal.
   # Cagniard-de Hoop tables (the default since 2026-11-22): within 1 cm of the values of
-  # 2026-11-19. DWN tables (FD_HP_METHOD=dwn, the reference): within 1 cm of the values of
-  # 2026-11-05 at FD_HPDWN_Q = 8 (the default q = 4 is 6 mm lower at the top of the thrust reaching
+  # 2026-11-19. DWN tables (-fd_hp_method dwn, the reference): within 1 cm of the values of
+  # 2026-11-05 at -fd_hpdwn_q 8 (the default q = 4 is 6 mm lower at the top of the thrust reaching
   # the surface); up to 15 mm from Cagniard-de Hoop (bottom of the thrust reaching the surface),
   # where DWN smooths the fronts.
   fsrup_check "half plane rupture CdH, buried thrust" -1 0.672 1.323 0.657 400 ""
   fsrup_check "half plane rupture CdH, buried normal" 1 0.229 0.916 0.563 400 ""
   fsrup_check "half plane rupture CdH, thrust to the surface" -1 2.300 2.090 0.883 0 ""
   fsrup_check "half plane rupture CdH, normal to the surface" 1 1.561 1.555 0.770 0 ""
-  fsrup_check "half plane rupture DWN, buried thrust" -1 0.673 1.322 0.663 400 "FD_HP_METHOD=dwn"
-  fsrup_check "half plane rupture DWN, buried normal" 1 0.229 0.916 0.563 400 "FD_HP_METHOD=dwn"
-  fsrup_check "half plane rupture DWN, thrust to the surface" -1 2.305 2.087 0.898 0 "FD_HP_METHOD=dwn"
-  fsrup_check "half plane rupture DWN, normal to the surface" 1 1.562 1.555 0.773 0 "FD_HP_METHOD=dwn"
+  fsrup_check "half plane rupture DWN, buried thrust" -1 0.673 1.322 0.663 400 "-fd_hp_method dwn"
+  fsrup_check "half plane rupture DWN, buried normal" 1 0.229 0.916 0.563 400 "-fd_hp_method dwn"
+  fsrup_check "half plane rupture DWN, thrust to the surface" -1 2.305 2.087 0.898 0 "-fd_hp_method dwn"
+  fsrup_check "half plane rupture DWN, normal to the surface" 1 1.562 1.555 0.773 0 "-fd_hp_method dwn"
   # 3-D: TPV3 (slip weakening) and TPV101 (rate and state, 6 s) at 500 m against the prototype
   check "3-D TPV3" "../bin/fd3d_test tpv3 500 ../$d/ref/ref_tpv3_dx500.txt"
   check "3-D TPV101" "../bin/fd3d_test tpv101 500 ../$d/ref/ref_tpv101_dx500.txt 6"
@@ -212,7 +212,7 @@ if want rsf; then
   echo "== rsf: rsf_solve end to end"
   check "QD/FD sequence against the prototype" "cd .. && $d/e2e/test_fd_sequence.sh"
   check "2-D half plane static gate (Cagniard-de Hoop)" "cd .. && $d/e2e/test_fd_halfplane.sh"
-  check "2-D half plane static gate (DWN)" "cd .. && FD_HP_METHOD=dwn $d/e2e/test_fd_halfplane.sh"
+  check "2-D half plane static gate (DWN)" "cd .. && $d/e2e/test_fd_halfplane.sh \"-fd_hp_method dwn\""
   check "3-D static gate" "cd .. && $d/e2e/test_fd3d_gate.sh"
   check "3-D parallel planes" "cd .. && $d/e2e/test_fd3d_pair.sh"
   check "3-D several planes" "cd .. && $d/e2e/test_fd3d_multi.sh"
@@ -240,7 +240,7 @@ if want mpi; then
     done
     # rsf_solve: 2-D faults (M8, M10; curved fault and half plane) and 3-D (H7)
     check "rsf_solve 2-D faults on 1, 2 and 4 ranks" "cd .. && $d/e2e/test_fd_mpi2d.sh \"$mpi\""
-    check "rsf_solve 2-D faults on 1, 2 and 4 ranks (DWN)" "cd .. && FD_HP_METHOD=dwn $d/e2e/test_fd_mpi2d.sh \"$mpi\""
+    check "rsf_solve 2-D faults on 1, 2 and 4 ranks (DWN)" "cd .. && $d/e2e/test_fd_mpi2d.sh \"$mpi\" \"-fd_hp_method dwn\""
     check "rsf_solve 3-D on 1, 2 and 4 ranks" "cd .. && $d/e2e/test_fd3d_mpi.sh \"$mpi\""
   else
     skip "MPI checks" "no MPI launch command that starts 4 ranks"

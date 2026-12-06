@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include "fd_opts.h"
 #include "fd_tables.h"
 
 int main(int argc, char **argv)
@@ -19,6 +20,7 @@ int main(int argc, char **argv)
   char err[256];
   FILE *fo = fopen(argc > 3 ? argv[3] : "fd_dense.txt", "w");
   double *Ws = malloc(sizeof(double)*ns*nr), *Wn = malloc(sizeof(double)*ns*nr);
+  argc = fd_opts_args(argc, argv);                 /* -fd_* settings (fd_opts.h) */
   src.X0[0] = 0.5*dx;
   src.X0[1] = 0.0;
   src.s[0] = 1.0;

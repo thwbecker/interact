@@ -4,6 +4,7 @@
 #include <string.h>
 #include <math.h>
 #include "fd_march.h"
+#include "fd_opts.h"
 #include <time.h>
 double fd_prof[6];   /* history, static, solve, push, ops, other: seconds (FD_PROFILE) */
 static double fd_now(void)
@@ -694,7 +695,7 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
         continue;
       }
       if(s->Kc && (sh == s->Kc) && (s->coarse_from >= 0) && (hk % s->Kc == 0) &&
-          ((long)hk - s->coarse_from >= (long)p->L - s->Kc) && !getenv("FD_COARSE_OFF")){
+          ((long)hk - s->coarse_from >= (long)p->L - s->Kc)){
         /* coarse path: block j of Kc slices ends Kc*j slices before the end of the step */
         kk = a * s->nseg + b;
         memset(s->w1, 0, sizeof(double _Complex) * s->M);
@@ -911,7 +912,7 @@ static void op_band(struct fd_sys *s, struct fd_ops *op)
   pm = NULL;
   Ap = NULL;
   bwp = bw0;
-  if(bw0 > 8 && !(getenv("FD_REORDER") && atoi(getenv("FD_REORDER")) == 0)){
+  if(bw0 > 8 && fd_opt.reorder){
     pm = (int *)malloc(sizeof(int)*N);
     rcm_order(N, op->Ks, pm);
     Ap = (double *)malloc(sizeof(double)*(size_t)N*N);

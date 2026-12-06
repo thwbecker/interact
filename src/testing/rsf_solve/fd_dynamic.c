@@ -28,6 +28,7 @@ static int run_fsrup(int argc, char **argv);
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include "fd_opts.h"
 #include "fd_march.h"
 
 int main(int argc, char **argv)
@@ -72,6 +73,7 @@ int main(int argc, char **argv)
   int *nrec;
   FILE *fi;
   char fn_2[64];
+  argc = fd_opts_args(argc, argv);                 /* -fd_* settings (fd_opts.h) */
   if(argc >= 2 && !strcmp(argv[1], "hd"))
     return run_hd(argc, argv);
   if(argc >= 2 && !strcmp(argv[1], "fsrup"))

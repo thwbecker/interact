@@ -6,6 +6,7 @@
 #include <string.h>
 #include <math.h>
 #include <unistd.h>
+#include "fd_opts.h"
 #include "fd3d.h"
 #include "macros.h"
 /* informational output from rank 0 only, by interact's HEADNODE (macros.h), which tests
@@ -1936,6 +1937,7 @@ int main(int argc, char **argv)
     }
   }
 #endif
+  argc = fd_opts_args(argc, argv);                 /* -fd_* settings (fd_opts.h), after MPI_Init */
   r = main0(argc, argv);
 #ifdef FD3D_MPI
   MPI_Finalize();

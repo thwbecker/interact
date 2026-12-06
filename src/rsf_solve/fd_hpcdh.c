@@ -5,6 +5,7 @@
 #include <complex.h>
 #include "fd_hpcdh.h"
 #include "fd_hpdwn.h"
+#include "fd_opts.h"
 
 /* Crouch and Starfield, interact's src/green/tdd_coeff.F */
 extern void tdd_coeff_(double *x, double *y, double *cx, double *cy, double *a, double *cosb, double *sinb, int *ihalf,
@@ -605,7 +606,7 @@ int fd_hpcdh_batch(int ns, const double *sx, const double *sz, const double *stx
   struct cdh_geo e;
   long p, np;
   int i, j, every;
-  every = getenv("FD_HPCDH_EVERY") ? atoi(getenv("FD_HPCDH_EVERY")) : 0;
+  every = fd_opt.hpcdh_every;
   m.alpha = alpha;
   m.beta = beta;
   m.rho = rho;

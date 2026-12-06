@@ -4,7 +4,7 @@ compares five entries (self, neighbours, farthest) at every fourth lag (shear an
 fd_project's convention) with the prototype, the tail beyond 40 first arrivals excluded (the
 prototype has none there), and the static tractions with
 Crouch and Starfield's half minus full plane (fs_static2d.py, needs TDD_LIB). PASS if both agree to
-1e-8 of the largest value. The first file must be written with FD_HPCDH_EVERY=1 (every lag
+1e-8 of the largest value. The first file must be written with -fd_hpcdh_every 1 (every lag
 evaluated); a second file, written with the default anchors and cubic interpolation after the last
 arrival, must agree with it to 1e-5 of the largest value at every entry and lag.
 Usage: python3 test_fd_hpcdh.py file_every_lag [file_default]"""

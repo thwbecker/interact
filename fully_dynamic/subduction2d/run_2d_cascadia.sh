@@ -19,8 +19,8 @@
 #     normal-stress coupling, which a QD against FD comparison of a dipping fault should have
 #   stations: FD station elements (-fd_stations), auto: a fifth and a half of the megathrust
 # The reflected half-plane tables are built by Cagniard-de Hoop (fd_hpcdh.c, the default since
-# 2026-11-22; FD_HP_METHOD=dwn selects the DWN tables, whose FD_HPDWN_* settings then apply,
-# fd_plan.md M10, M11). The variables FD_HP* of the environment are logged in summary.txt. E.g. PD13
+# 2026-11-22; "-fd_hp_method dwn" among the extra options selects the DWN tables, whose
+# -fd_hpdwn_* options then apply, fd_plan.md M10, M11). E.g. PD13
 # at 500 and 250 m with normal-stress coupling, QD alone, QD with dynamic phases on OpenMP threads,
 # and the comparison:
 #   OPENBLAS_NUM_THREADS=1 fully_dynamic/subduction2d/run_2d_cascadia.sh "q o c" 500 32 mpirun 700 \
@@ -43,7 +43,6 @@ mkdir -p $out
 out=`cd $out && pwd`
 sum=$out/summary.txt
 echo "run_2d_cascadia `date`, `hostname`: parts '$parts', h $h m, $np ranks/threads, $years yr, $sec, options '$xopt'" >> $sum
-env | grep '^FD_HP' | sed 's/^/  environment: /' >> $sum
 # the resampled section
 if [ ! -s $out/geom/rsf_ab.in ]; then
   case $sec in

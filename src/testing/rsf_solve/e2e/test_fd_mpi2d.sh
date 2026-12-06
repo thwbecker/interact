@@ -5,9 +5,11 @@
 # identical (-fd_table_hash); the station series are identical with reference BLAS and must agree
 # to 1e-3 otherwise (see below). Run from the repository root after make bin/rsf_solve; a few
 # minutes for the curved fault, longer for the half plane (its reflected tables are costly).
-# usage: test_fd_mpi2d.sh [MPI launch command] (default: the first of mpirun, mpirun --oversubscribe,
-#   mpirun --allow-run-as-root --oversubscribe that starts 4 ranks)
+# usage: test_fd_mpi2d.sh [MPI launch command] [further rsf_solve options] (default MPI command:
+#   the first of mpirun, mpirun --oversubscribe, mpirun --allow-run-as-root --oversubscribe that
+#   starts 4 ranks; further options e.g. "-fd_hp_method dwn")
 mpi=${1-}
+extra=${2-}
 if [ -z "$mpi" ]; then
   for m in "mpirun" "mpirun --oversubscribe" "mpirun --allow-run-as-root --oversubscribe"; do
     if $m -np 4 true > /dev/null 2>&1; then
@@ -57,7 +59,7 @@ for c in "arc:-full_space 1 -stop_time_yr 13" "hp:-stop_time_yr 26"; do
   for n in 1 2 4; do
     mkdir -p $name/n$n
     ( cd $name/n$n && OMP_NUM_THREADS=1 $mpi -np $n ../../../bin/rsf_solve -geom_file ../../geom_$name.in -rsf_file ../../rsf_$name.dat \
-        -rsf_ic_file ../../ic_$name.in $common $opt > run.log 2>&1 )
+        -rsf_ic_file ../../ic_$name.in $common $opt $extra > run.log 2>&1 )
   done
   ok=1
   # the tables must be identical (an order-independent hash of their bits, -fd_table_hash)

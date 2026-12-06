@@ -197,6 +197,7 @@ struct rsf_vars{
      is not modelled): QD in the RHS, FD in the dynamic phases; elements at the floor are counted
      and reported (largest number seen, QD and FD) */
   PetscReal sigma_floor;
+  PetscBool debug_domain;	/* -rsf_debug_domain: print the elements that fail the domain check */
   int nfloor_qd, nfloor_fd;
   /* state evolution law: 0 = aging (default), 1 = slip law. Both share the same
      steady state psi_ss = f0 - b ln(|v|/v0); they differ in how psi relaxes to it.

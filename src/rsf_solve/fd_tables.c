@@ -13,8 +13,8 @@
 #include "fd_tables.h"
 #include "fd_hpdwn.h"
 #include "fd_hpcdh.h"
+#include "fd_opts.h"
 
-static double g_ctol;
 static int g_cexp;
 static int g_hp = 0;                             /* in-plane half plane by exact (DWN) kernels, fd_plan.md M10 */
 static int g_r0 = 0, g_r1 = -1;                  /* receiver rows built by the dense builder (MPI, fd_plan.md M8); r1 < 0: all */
@@ -67,10 +67,10 @@ struct fd_pair *fd_pair_build(const struct fd_segment *src, const struct fd_segm
      the full-window builder below holds np x lmax values and is kept for FD_CT_OFF and the tests) */
   if(src->pc || rcv->pc || (g_hp && mode == FD_MODE_INPLANE))      /* polylines; the half plane (no Toeplitz pairs) */
     return fd_pair_build_poly(src, rcv, mode, dt, et, alpha, beta, rho, tol, lmax, M, errmsg);
-  if((!fd_segments_parallel(src, rcv) || src->kind != FD_SEG_FAULT || rcv->kind != FD_SEG_FAULT || getenv("FD_FORCE_DENSE"))
-     && g_ctol > 0.0 && !getenv("FD_CT_OFF"))
+  if((!fd_segments_parallel(src, rcv) || src->kind != FD_SEG_FAULT || rcv->kind != FD_SEG_FAULT || fd_opt.force_dense)
+     && fd_opt.ctol > 0.0)
     return fd_pair_build_poly(src, rcv, mode, dt, et, alpha, beta, rho, tol, lmax, M, errmsg);
-  if(!fd_segments_parallel(src, rcv) || src->kind != FD_SEG_FAULT || rcv->kind != FD_SEG_FAULT || getenv("FD_FORCE_DENSE"))
+  if(!fd_segments_parallel(src, rcv) || src->kind != FD_SEG_FAULT || rcv->kind != FD_SEG_FAULT || fd_opt.force_dense)
     return fd_pair_build_dense(src, rcv, mode, dt, et, alpha, beta, rho, tol, lmax, cap_ok, M, errmsg);
   if(lmax <= 0){
     /* generous bound: S arrival at the farthest pair times (1 + 2/sqrt(tol)) */
@@ -356,7 +356,7 @@ static int hp_reflected(const struct fd_segment *src, const struct fd_segment *r
   /* FD_HP_METHOD: cdh (Cagniard-de Hoop, fd_hpcdh.c, fd_plan.md M11; the default since 2026-11-22:
      exact samples of the response, set-up cost entries times lags) or dwn (the discrete wavenumber
      tables of fd_hpdwn.c, band-limited, the earlier default; kept as the reference) */
-  cdh = !(getenv("FD_HP_METHOD") && !strcmp(getenv("FD_HP_METHOD"), "dwn"));
+  cdh = (fd_opt.hp_method == FD_HP_CDH);
   if((nr > 0) && cdh)
     rc = fd_hpcdh_batch(ns, sx, sz, stx, stz, sa, nr, rx, rz, rtx, rtz, rcv->n, px, pz, alpha, beta, rho, dt, nt, os, on, ks, kn);
   else if(nr > 0)
@@ -395,8 +395,8 @@ static double hp_block_bytes(void)
 {
   double m;
   long pages, psize;
-  if(getenv("FD_HP_MEM"))
-    return atof(getenv("FD_HP_MEM"));
+  if(fd_opt.hp_mem > 0.0)
+    return fd_opt.hp_mem;
   pages = sysconf(_SC_PHYS_PAGES);
   psize = sysconf(_SC_PAGESIZE);
   m = (pages > 0 && psize > 0) ? 0.25*(double)pages*(double)psize : 2e9;
@@ -474,7 +474,7 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
        cost of the reflected tables grows with the square of this window (frequencies times
        wavenumbers). 1.5 changed the half-plane ruptures of run_tests.sh by at most 6 mm and PD13
        at 2 km not at all (fd_plan.md M10, 2026-11-17) */
-    ntr = (int)ceil((getenv("FD_HPDWN_WIN") ? atof(getenv("FD_HPDWN_WIN")) : 1.5)*dimg/beta/dt) + 64;
+    ntr = (int)ceil(fd_opt.hpdwn_win*dimg/beta/dt) + 64;
     if(ntr > lmax)
       lmax = ntr;
     /* the reflected series of a block of receiver rows at a time (below), the block sized so that
@@ -501,8 +501,8 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
       return NULL;
     }
   }
-  ctol = (g_ctol > 0.0 && !getenv("FD_CT_OFF")) ? g_ctol : 1e-14;
-  full = getenv("FD_POLY_FULL") ? 1 : 0;
+  ctol = (fd_opt.ctol > 0.0) ? fd_opt.ctol : 1e-14;
+  full = fd_opt.poly_full;
   p = (struct fd_pair *)calloc(1, sizeof(*p));
   p->src = src;
   p->rcv = rcv;
@@ -754,7 +754,7 @@ struct fd_pair *fd_pair_build_dense(const struct fd_segment *src, const struct f
     }
   free(Ws);
   free(Wn);
-  if(g_ctol > 0.0 && !getenv("FD_CT_OFF"))
+  if(fd_opt.ctol > 0.0)
     ct_compress_pair(p, xr, yr, mu, nu);
   free(xr);
   free(yr);
@@ -880,28 +880,27 @@ void fd_tables_set_rows(int r0, int r1)
   g_r1 = r1;
 }
 
-static double g_ctol = 1e-7;                    /* default: 1e-5 of the default window tolerance of rsf_fd */
 
 static int g_cexp = 1;                          /* lags 1..g_cexp stay explicit (FD_CT_EXPLICIT) */
 
 /* compression tolerance of the dense lag tables (relative to the static envelope; 0: none) */
 void fd_tables_set_compress(double ctol)
 {
-  g_ctol = ctol;
-  if(getenv("FD_CT_EXPLICIT"))
-    g_cexp = atoi(getenv("FD_CT_EXPLICIT"));
+  fd_opt.ctol = ctol;
+  if(fd_opt.ct_explicit >= 0)
+    g_cexp = fd_opt.ct_explicit;
 }
 
 /* lags 1..nexp of every entry stay explicit (FD_CT_EXPLICIT overrides) */
 void fd_tables_set_compress_explicit(int nexp)
 {
-  g_cexp = getenv("FD_CT_EXPLICIT") ? atoi(getenv("FD_CT_EXPLICIT")) : nexp;
+  g_cexp = (fd_opt.ct_explicit >= 0) ? fd_opt.ct_explicit : nexp;
 }
 
 /* the current compression tolerance */
 double fd_tables_get_compress(void)
 {
-  return g_ctol;
+  return fd_opt.ctol;
 }
 
 /* least-squares quadratic through w[a..b] (index l is lag l + 1) in a local basis, converted to
@@ -1139,7 +1138,7 @@ static void ct_compress_pair(struct fd_pair *p, const double *xr, const double *
       env = mu*p->src->dx*p->src->dx/(2.0*M_PI*(p->mode == FD_MODE_INPLANE ? (1.0 - nu) : 1.0)*rr*rr)*p->dt;
       for(l = 0; l < L; l++)
         w[l] = Wsrc[(size_t)l*np + e];
-      ct_entry(ct, e, w, L, g_ctol*env, (c ? p->Kd_n[e] : p->Kd_s[e])*p->dt);
+      ct_entry(ct, e, w, L, fd_opt.ctol*env, (c ? p->Kd_n[e] : p->Kd_s[e])*p->dt);
     }
   }
   free(w);

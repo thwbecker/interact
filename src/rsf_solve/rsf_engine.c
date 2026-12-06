@@ -379,7 +379,7 @@ PetscErrorCode rsf_domain_check(TS ts,PetscReal time,Vec X,PetscBool *accept)
     rsf->domain_check_nreject = 0;
   }else{
     rsf->domain_check_nreject++;
-    if(getenv("RSF_DEBUG_DOMAIN") && (rsf->domain_check_nreject == 1 || rsf->domain_check_nreject == 100)){   /* diagnosis only */
+    if(rsf->debug_domain && (rsf->domain_check_nreject == 1 || rsf->domain_check_nreject == 100)){   /* diagnosis only */
       PetscCall(VecGetArrayRead(X,&x));
       for (i = medium->rs, j=0; i < medium->re; i++, j+=rsf->dim){
         int why = 0;

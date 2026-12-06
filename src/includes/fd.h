@@ -23,6 +23,13 @@ struct fd_vars {
   PetscReal xi;			/* variable step: dt <= xi dc / V_max */
   PetscInt  kmax;		/* largest substep multiple (power of two) */
   PetscReal cfl;		/* beta dt_min / dx */
+  /* checks and experiments (formerly environment variables; 2026-12-06) */
+  PetscBool debug;		/* -fd_debug: state and step diagnostics of the phases */
+  PetscBool debug_reentry;	/* -fd_debug_reentry: check the state handed back to QD */
+  PetscReal surf_trim;		/* -fd_surf_trim: experiment, 3-D virtual surface only within this distance of the traces (0: all) */
+  PetscBool force_msurf;	/* -fd_force_msurf: several-fault surface path even where not needed */
+  PetscBool no_poly;		/* -fd_no_poly: no joining of straight runs into polylines (2-D) */
+  PetscBool mpi_allrows;	/* -fd_mpi_allrows: every rank builds all table rows (a check of the row split) */
   PetscInt  lmax;		/* cap on the window in fine-grid lags, 0 = prototype bound */
   PetscReal gate_tol;		/* static gate tolerance */
   PetscReal length_scale;	/* geometry unit in metres */

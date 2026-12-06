@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
+#include "fd_opts.h"
 #include "fd_hpdwn.h"
 #include "fd_hpcdh.h"
 /* test of fd_hpdwn_batch (fd_plan.md M10): a 30 degree fault of n elements of h, top at depth top, all
@@ -13,6 +14,7 @@ int main(int argc, char **argv)
 {
   int n, nt, i, j, l;
   double h, top, dip, dt, *x, *z, *tx, *tz, *a, *os, *on, *ks, *kn;
+  argc = fd_opts_args(argc, argv);                 /* -fd_* settings (fd_opts.h) */
   n = argc > 1 ? atoi(argv[1]) : 4;
   h = argc > 2 ? atof(argv[2]) : 250.0;
   top = argc > 3 ? atof(argv[3]) : 500.0;

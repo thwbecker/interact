@@ -33,12 +33,11 @@ Capabilities at a glance (2026-10-25):
   src/testing/rsf_solve/e2e/test_fd3d_msurf.sh. Faults of different strikes: a surface strip
   per fault (fd_plan.md H6).
 - 2-D in-plane faults in a half plane (fd_plan.md M10): exact half-plane kernels, the
-  full-plane tables plus the waves reflected at the traction-free surface y = 0, computed by
-  the discrete wavenumber method (fd_hpdwn.c); the fault slip is the only unknown. The static
-  limit agrees with interact's half-plane Is and In to about 1e-6. Building the reflected
-  tables costs more than the full-plane ones (fd_plan.md M10 gives estimates: practical up to
-  about 500 m elements for a Cascadia section on one node); FD_HPDWN_Q (default 8) sets the time
-  resolution of the reflected fronts, FD_HPDWN_MEM the memory of a receiver block.
+  full-plane tables plus the waves reflected at the traction-free surface y = 0, computed in
+  the time domain by Cagniard-de Hoop (fd_hpcdh.c; see the section below) or, with
+  `-fd_hp_method dwn`, by the discrete wavenumber method (fd_hpdwn.c); the fault slip is the
+  only unknown. The static limit agrees with interact's half-plane Is and In to about 1e-6 or
+  better. PD13 at 250 m (904 elements): all tables in about 10 minutes on 16 threads.
 - MPI (3-D paths; fd_plan.md S2, S3, H7): the planes' tables, the local solves, the virtual
   surface and the dense couplings between planes, faults and strips are split over the
   ranks (the dense couplings by receiver rows, which also divides their memory and build
@@ -281,7 +280,7 @@ and table time divided by the ranks), the results are the same for any number of
 (src/testing/rsf_solve/e2e/test_fd_mpi2d.sh); OpenMP threads within a rank remain as a stop-gap.
 
 Curved 2-D faults (runs of fewer than four equal collinear elements joined end to start)
-become polyline segments with dense tables (element sizes within 25 percent; FD_NO_POLY=1 to
+become polyline segments with dense tables (element sizes within 25 percent; `-fd_no_poly` to
 keep straight runs); the dense tables can also be built and applied with OpenMP threads
 (OMP_NUM_THREADS) within a rank. -fd_dump_mode v writes all slip rates once when one first
 exceeds v (diagnostic); -fd_table_hash prints a hash of all 2-D tables, which must be the same
@@ -366,13 +365,29 @@ count. See fd_plan.md.
 ## Reflected tables by Cagniard-de Hoop (2026-11-20; default since 2026-11-22)
 
 The reflected half-plane tables are built in the time domain (fd_hpcdh.c, Cagniard-de Hoop) by
-default; `FD_HP_METHOD=dwn` selects the discrete wavenumber tables (fd_hpdwn.c) instead, the earlier
+default; `-fd_hp_method dwn` selects the discrete wavenumber tables (fd_hpdwn.c) instead, the earlier
 default, kept as the reference. Cagniard-de Hoop samples the response exactly at the lags, including
 within wave fronts, which DWN smooths (the half-plane ruptures of run_tests.sh differ by up to 15 mm
 between the two); its static part is exact (Crouch and Starfield); its cost grows with entries times
-lags rather than with the square of the window (an idealized section of 518 elements at 500 m: all
-tables in 25 minutes on one core). The reflected series are computed for blocks of receiver rows
-that take at most a quarter of the physical memory (`FD_HP_MEM` bytes to override); the tables do
-not depend on the block size. The FD_HPDWN_* settings apply to the DWN tables only;
-`FD_HPCDH_EVERY=1` evaluates every lag instead of interpolating between anchors after the last
-arrival (a check). See fd_plan.md M11.
+lags rather than with the square of the window. The reflected series are computed for blocks of
+receiver rows that take at most a quarter of the physical memory (`-fd_hp_mem` bytes to override);
+the tables do not depend on the block size. The `-fd_hpdwn_*` settings apply to the DWN tables
+only; `-fd_hpcdh_every 1` evaluates every lag instead of interpolating between anchors after the
+last arrival (a check). See fd_plan.md M11.
+
+## Settings that were environment variables (2026-12-06)
+
+All settings of the fully dynamic code are now `rsf_solve` options (listed by `rsf_solve -h`); the
+code reads no `FD_*` environment variables any more (the 3-D test switches follow). The former names
+map as follows: FD_HP_METHOD -> `-fd_hp_method cdh|dwn`, FD_HP_MEM -> `-fd_hp_mem`,
+FD_HPCDH_EVERY -> `-fd_hpcdh_every`, FD_HPDWN_Q, _WIN, _EVA, _WIT, _MEM -> `-fd_hpdwn_q`, `-fd_hpdwn_win`,
+`-fd_hpdwn_eva`, `-fd_hpdwn_wit`, `-fd_hpdwn_mem`, FD_HPDWN_VERBOSE -> `-fd_verbose 1`,
+FD_CT_OFF -> `-fd_ctol 0`, FD_CT_EXPLICIT -> `-fd_ct_explicit`, FD_FORCE_DENSE -> `-fd_force_dense 1`,
+FD_POLY_FULL -> `-fd_poly_full 1`, FD_NO_POLY -> `-fd_no_poly`, FD_MPI_ALLROWS -> `-fd_mpi_allrows`,
+FD_REORDER -> `-fd_reorder`, FD_PROFILE -> `-fd_profile 1`, FD_DEBUG -> `-fd_debug`,
+FD_DEBUG_REENTRY -> `-fd_debug_reentry`, FD_FORCE_MSURF -> `-fd_force_msurf`, FD_SURF_BAND ->
+`-fd_surf_trim` (renamed, since `-fd_surface_band` exists), RSF_DEBUG_DOMAIN -> `-rsf_debug_domain`.
+Removed as obsolete: FD_COARSE_OFF (`-fd_coarse 0` already switches the coarse history off),
+FD_HPDWN_ZGEMM (the BLAS product path of the DWN tables), FD_HPDWN_LFULL and FD_HPDWN_HFRAC (DWN
+period and wavenumber experiments). The test drivers (fd_dynamic, fd3d_test, test_fd_*) take the
+same options on their command lines.

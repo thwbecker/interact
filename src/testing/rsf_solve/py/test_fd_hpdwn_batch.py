@@ -2,7 +2,7 @@
 Crouch and Starfield's static half-plane solution (TDD_LIB, fs_static2d.py) and with the prototype
 halfplane_dwn.py (fd_plan.md M10). Usage: python3 test_fd_hpdwn_batch.py output.txt
 PASS: static within 1e-4, lag series within 2e-2 of the largest value (the batch evaluates the
-reflected fronts with FD_HPDWN_Q times the lag Nyquist frequency, default 8)."""
+reflected fronts with -fd_hpdwn_q times the lag Nyquist frequency, default 8)."""
 import sys, os, numpy as np
 os.environ.setdefault('TDD_LIB','/tmp/tdd/libtdd.so')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "fully_dynamic", "proto"))

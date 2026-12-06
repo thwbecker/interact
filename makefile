@@ -322,7 +322,7 @@ INTERACT_OBJS_SGL = $(INTERACT_OBJS:.o=.sgl.o)
 # objects for rsf_solve
 # the rsf_* sources live in src/rsf_solve/ (VPATH); rsf_fd.o and fd_fft.o
 # are the fully dynamic extension, inert unless -fd_mode is given
-FD_OBJS = $(ODIR)/fd_fft.o $(ODIR)/fd_kernels.o $(ODIR)/fd_hpdwn.o $(ODIR)/fd_hpcdh.o $(ODIR)/tdd_coeff.o $(ODIR)/fd_series_coeffs.o \
+FD_OBJS = $(ODIR)/fd_opts.o $(ODIR)/fd_fft.o $(ODIR)/fd_kernels.o $(ODIR)/fd_hpdwn.o $(ODIR)/fd_hpcdh.o $(ODIR)/tdd_coeff.o $(ODIR)/fd_series_coeffs.o \
 	$(ODIR)/fd_tables.o $(ODIR)/fd_segments.o $(ODIR)/fd_march.o $(ODIR)/fd_band.o $(ODIR)/fd3d.o
 RSF_SOLVE_OBJS = $(ODIR)/rsf_solve.o $(ODIR)/rsf_engine.o $(ODIR)/rsf_imex.o \
 	$(ODIR)/rsf_init.o $(ODIR)/rsf_output.o $(ODIR)/rsf_ve.o \
@@ -451,8 +451,8 @@ testing:	$(BDIR)/noda_crack_test $(BDIR)/ve_check $(BDIR)/ve_laplace_check \
 rsf_testing: $(BDIR)/test_fd_fft $(BDIR)/test_fd_rsf $(BDIR)/test_fd_hpdwn $(BDIR)/test_fd_hpdwn_batch $(BDIR)/test_fd_dense $(BDIR)/test_fd_tables $(BDIR)/test_fd_segments $(BDIR)/fd_dynamic $(BDIR)/fd3d_test
 
 # 3-D extension (standalone so far): kernels, tables, marcher and its test driver
-$(BDIR)/fd3d_test: $(ODIR)/fd3d_test.o $(ODIR)/fd3d.o $(ODIR)/fd_fft.o $(GEN_P_INC)
-	$(CC) $(ODIR)/fd3d_test.o $(ODIR)/fd3d.o $(ODIR)/fd_fft.o -o $(BDIR)/fd3d_test $(FFTW_LIBS) $(MATHLIBS) -lm $(LDFLAGS)
+$(BDIR)/fd3d_test: $(ODIR)/fd3d_test.o $(ODIR)/fd3d.o $(ODIR)/fd_fft.o $(ODIR)/fd_opts.o $(GEN_P_INC)
+	$(CC) $(ODIR)/fd3d_test.o $(ODIR)/fd3d.o $(ODIR)/fd_fft.o $(ODIR)/fd_opts.o -o $(BDIR)/fd3d_test $(FFTW_LIBS) $(MATHLIBS) -lm $(LDFLAGS)
 
 # explicit header dependencies of the fully dynamic sources (the generic
 # pattern rules only depend on the .c file and GEN_P_INC), so that a change

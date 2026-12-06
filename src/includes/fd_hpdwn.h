@@ -21,7 +21,7 @@ int fd_hpdwn_reflected(int ns, const double *sx, const double *sz, const double 
   source segments, at the lags t_l = l dt, l = 0 .. nt - 1, as the shear and normal tractions of
   fd_project (y-up frame: tangent (rtx, -rtz), normal its rot90); output os, on
   [((i * ns) + j) * nt + l]. Per complex frequency the sums over the wavenumbers are matrix
-  products (BLAS zgemm); one FFT per pair gives the lags. The window T = N dt with N the FFT size
+  products (own threaded product); one FFT per pair gives the lags. The window T = N dt with N the FFT size
   for 2.5 nt, the damping omega_I T = 18, the source period L = alpha T plus twice the extent,
   wavenumbers to 2 pi / h with h a quarter of the smallest half-length or of the smallest
   source plus receiver depth. ks, kn (may be NULL): the static reflected tractions (rate of the

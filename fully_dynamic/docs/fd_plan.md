@@ -3685,6 +3685,27 @@ reasonable tolerances; document all code; reassess efficiency and accuracy.
   of 4 (now commented), fd_hpdwn.c 4 of 13, fd_hpcdh.c 5 of 21; 174 of 346 in all (some are
   documented in their headers). To do file by file, with the efficiency and accuracy review.
 
+### Options instead of environment variables, 2-D and driver (2026-12-06)
+
+Thor's request: no settings through environment variables in rsf_solve. src/includes/fd_opts.h,
+src/rsf_solve/fd_opts.c: struct fd_opts fd_opt, statically initialised with the defaults, read by
+the library (fd_tables.c, fd_hpcdh.c, fd_hpdwn.c, fd_march.c) instead of getenv; rsf_fd.c's
+fd_read_opts sets it from the -fd_* options (and the driver's own checks, now fields of fd_vars:
+-fd_debug, -fd_debug_reentry, -fd_force_msurf, -fd_no_poly, -fd_mpi_allrows, -fd_surf_trim);
+rsf_engine's domain diagnosis is -rsf_debug_domain. The test drivers call fd_opts_args, which takes
+the same options from their command lines; run_tests.sh, test_fd_halfplane.sh and
+test_fd_mpi2d.sh pass options (the two scripts take further rsf_solve options as an argument).
+The compression tolerance moved into fd_opt (fd_tables_set_compress sets fd_opt.ctol; -fd_ctol
+0 replaces FD_CT_OFF). Removed: FD_COARSE_OFF (redundant with -fd_coarse 0), FD_HPDWN_ZGEMM (the
+BLAS path of the DWN product), FD_HPDWN_LFULL, FD_HPDWN_HFRAC; FD_HPDWN_VERBOSE is -fd_verbose 1;
+the relic fd->conv != 1 test of the removed partitioned-only mode. FD_SURF_BAND became
+-fd_surf_trim (fd_vars already had surf_band for -fd_surface_band). The mapping is in
+rsf_solve_fd.md; usage in rsf_init.c (rsf_solve -h).
+Still environment variables: the 3-D library's (FD3D_*, FD_STRIPS_*, FD_SURF_*, FD_MSURF_*,
+FD_DEBUG_ITERS in fd3d.c, 27 reads) and the test drivers' own case switches (FD_CONV_B, FD_NL,
+FD_NOCOUP, FD_FSRUP_* in fd_dynamic.c; FD3D_NL, FD3D_LAYER_FFT, FD3D_GENERIC, FD3D_TPV14_STATIONS
+and others in fd3d_test.c; TFR_MAXIT in test_fd_rsf.c): next.
+
 ### Single-precision lag values of the compressed dense tables (2026-12-06)
 
 Thor's runs with the reordering (fd_band_reorder.patch, 16 OpenMP threads, "q o c" 250 m): max band
