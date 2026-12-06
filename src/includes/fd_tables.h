@@ -41,12 +41,29 @@ struct fd_crun {
   int a, b;             /* lags a..b (1-based) */
   double c[3];
 };
+/* the explicit lag values of the compressed dense tables are stored in single precision (2026-12-06):
+   the history products of the dynamic phases read them every step and were limited by memory
+   traffic (PD13 at 250 m: 4.1 GB of lag data, history 91 percent of a phase); the tables are
+   compressed to 1e-7 of each entry's envelope, so float's 6e-8 relative rounding is below that.
+   What is stored is W_l + kb, kb = K dt the entry's static rate times dt (in double, per entry):
+   the raw increment of the ramp response, exactly zero before the first arrival. Stored as W_l
+   itself, float rounding of the pre-arrival values -K dt left residuals of 6e-8 K dt in the
+   operators K_k = k dt K + sum W_l, i.e. spurious couplings between elements the waves have not
+   reached, and the band of K_k widened (2026-12-06). The quadratic runs, kb, the static values and
+   all sums stay double. Compile with -DFD_CTAB_DOUBLE for double storage (a check). */
+#ifdef FD_CTAB_DOUBLE
+typedef double fd_ctab_real;
+#else
+typedef float fd_ctab_real;
+#endif
+
 struct fd_ctab {
   size_t ne;
   int *hi;              /* per entry: last lag kept (0: none) */
   unsigned short *nm;   /* per entry: number of runs */
   size_t *woff, *moff;  /* per entry: first explicit value in W, first run in run */
-  double *W;
+  fd_ctab_real *W;      /* explicit lag values plus kb (single precision unless FD_CTAB_DOUBLE) */
+  double *kb;           /* per entry: K dt, added to the explicit values when stored */
   size_t nw, nwcap;
   struct fd_crun *run;
   size_t nrun, nruncap;

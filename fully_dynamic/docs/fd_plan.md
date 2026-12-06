@@ -3685,6 +3685,30 @@ reasonable tolerances; document all code; reassess efficiency and accuracy.
   of 4 (now commented), fd_hpdwn.c 4 of 13, fd_hpcdh.c 5 of 21; 174 of 346 in all (some are
   documented in their headers). To do file by file, with the efficiency and accuracy review.
 
+### Single-precision lag values of the compressed dense tables (2026-12-06)
+
+Thor's runs with the reordering (fd_band_reorder.patch, 16 OpenMP threads, "q o c" 250 m): max band
+824 -> 142, phase walls 1702 / 1613 s (16 MPI ranks, before) -> 1410 / 1210 s; events and slips the
+same to the printed digits (17.009 and 539.676 yr, 11.398 and 11.849 m; peaks 1.333 and 2.122 m/s).
+FD_PROFILE on phase 1 (1263 s): history 1155 s (91 percent), solve 84 s, static 7 s, push 7 s.
+The history products of the compressed dense tables read all explicit lag values (4.1 GB) each step.
+The explicit values are now stored in single precision (fd_ctab_real, float unless
+-DFD_CTAB_DOUBLE); runs, static values and sums stay double. Stored directly, float rounding of the
+pre-arrival values (W_l = -K dt exactly before the first arrival) left residuals of 6e-8 K dt in the
+operators K_k = k dt K + sum W_l: couplings between elements the waves have not reached, and the
+band of the idealized two-splay section widened from 109 to 257 (solve 20 -> 74 s). So the stored
+value is W_l + K dt (the raw increment, zero before the arrival), with K dt kept per entry in
+double (fd_ctab.kb) and subtracted when read: band 109 again. ctab_row's explicit-lag loops run over
+the window's lag range directly (no test per lag).
+Two-splay section at 1 km (280 elements, one core): lag data 103.8 -> 60.8 MB, phase wall 90.4 s
+(double) / 91.3 s (float), history 68.9 / 70.5 s: this small case is not limited by memory traffic.
+Phase slip file against double storage: 2.1e-8 of 26 m, slip rate 2.0e-12. Micro-benchmark of
+fd_ctab_hist (600 x 600 entries, 300 explicit lags each, one core): 0.293 s (double, 864 MB) ->
+0.207 s (float, 432 MB). On 16 threads, where memory bandwidth is shared, the gain should be
+larger; to be measured on PD13 at 250 m.
+Tried and dropped: a transposed copy of the history per step (contiguous along the lags for each
+source element): 82 s of history against 70.5 s on the two-splay section.
+
 ### PD13 at 250 m with Cagniard-de Hoop tables; band reordering (2026-11-30)
 
 Thor's run on walter (run_2d_cascadia.sh "q s m c" 250 16, 700 yr, -calc_sigma_dot 1; coarsen_2d

@@ -20,7 +20,7 @@ static int g_hp = 0;                             /* in-plane half plane by exact
 static int g_r0 = 0, g_r1 = -1;                  /* receiver rows built by the dense builder (MPI, fd_plan.md M8); r1 < 0: all */
 struct fd_ctab;
 static void ct_init(struct fd_ctab *c, size_t ne);
-static void ct_entry(struct fd_ctab *c, size_t e, const double *w, int L, double tol);
+static void ct_entry(struct fd_ctab *c, size_t e, const double *w, int L, double tol, double base);
 static void ct_compress_pair(struct fd_pair *p, const double *xr, const double *yr, double mu, double nu);
 static void ct_free(struct fd_ctab *c);
 static void ct_append(struct fd_ctab *c, const struct fd_ctab *t, size_t e0);
@@ -292,12 +292,13 @@ static void ct_append(struct fd_ctab *c, const struct fd_ctab *t, size_t e0)
     c->nm[e0 + e] = t->nm[e];
     c->woff[e0 + e] = c->nw + t->woff[e];
     c->moff[e0 + e] = c->nrun + t->moff[e];
+    c->kb[e0 + e] = t->kb[e];
   }
   if(c->nw + t->nw > c->nwcap){
     c->nwcap = c->nw + t->nw + 16;
-    c->W = (double *)realloc(c->W, sizeof(double)*c->nwcap);
+    c->W = (fd_ctab_real *)realloc(c->W, sizeof(fd_ctab_real)*c->nwcap);
   }
-  memcpy(c->W + c->nw, t->W, sizeof(double)*t->nw);
+  memcpy(c->W + c->nw, t->W, sizeof(fd_ctab_real)*t->nw);
   c->nw += t->nw;
   if(c->nrun + t->nrun > c->nruncap){
     c->nruncap = c->nrun + t->nrun + 16;
@@ -573,8 +574,8 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
             /* another rank's receiver row (MPI): empty here, the static values are gathered */
             p->Kd_s[e] = 0.0;
             p->Kd_n[e] = 0.0;
-            ct_entry(&tcs[ch], el, W, 0, 0.0);
-            ct_entry(&tcn[ch], el, Wn, 0, 0.0);
+            ct_entry(&tcs[ch], el, W, 0, 0.0, 0.0);
+            ct_entry(&tcn[ch], el, Wn, 0, 0.0, 0.0);
             continue;
           }
           poly_entry(src, rcv, ic, jc, mode, dt, et, alpha, beta, rho, mu, nu, tol, lmax, full, W, Wn, &p->Kd_s[e], &p->Kd_n[e], &env);
@@ -590,8 +591,8 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
             hiL = lmax - 2;                        /* the window is capped at lmax - 1 lags (as the full-window builder) */
           if(hiL + 1 > Lch[ch])
             Lch[ch] = hiL + 1;
-          ct_entry(&tcs[ch], el, W, hiL + 1, ctol*env);
-          ct_entry(&tcn[ch], el, Wn, hiL + 1, ctol*env);
+          ct_entry(&tcs[ch], el, W, hiL + 1, ctol*env, p->Kd_s[e]*dt);
+          ct_entry(&tcn[ch], el, Wn, hiL + 1, ctol*env, p->Kd_n[e]*dt);
         }
       free(W);
       free(Wn);
@@ -979,8 +980,9 @@ static void ct_init(struct fd_ctab *c, size_t ne)
   c->nm = (unsigned short *)calloc(ne + 1, sizeof(unsigned short));
   c->woff = (size_t *)calloc(ne + 1, sizeof(size_t));
   c->moff = (size_t *)calloc(ne + 1, sizeof(size_t));
+  c->kb = (double *)calloc(ne + 1, sizeof(double));
   c->nwcap = 16*ne + 16;
-  c->W = (double *)malloc(sizeof(double)*c->nwcap);
+  c->W = (fd_ctab_real *)malloc(sizeof(fd_ctab_real)*c->nwcap);
   c->nruncap = 2*ne + 16;
   c->run = (struct fd_crun *)malloc(sizeof(struct fd_crun)*c->nruncap);
 }
@@ -991,6 +993,7 @@ static void ct_free(struct fd_ctab *c)
   free(c->nm);
   free(c->woff);
   free(c->moff);
+  free(c->kb);
   free(c->W);
   free(c->run);
   memset(c, 0, sizeof(*c));
@@ -1000,9 +1003,9 @@ static void ct_push_w(struct fd_ctab *c, double v)
 {
   if(c->nw >= c->nwcap){
     c->nwcap *= 2;
-    c->W = (double *)realloc(c->W, sizeof(double)*c->nwcap);
+    c->W = (fd_ctab_real *)realloc(c->W, sizeof(fd_ctab_real)*c->nwcap);
   }
-  c->W[c->nw] = v;
+  c->W[c->nw] = (fd_ctab_real)v;
   c->nw++;
 }
 /* append one quadratic run over the lags a..b with coefficients cf (1, y, y^2) */
@@ -1056,7 +1059,9 @@ static int ct_longest(const double *w, int a, int hi, double tol, double *cf)
   return ok;
 }
 /* entry e from the full window w[0..L-1] (index l is lag l + 1); tol: absolute tolerance */
-static void ct_entry(struct fd_ctab *c, size_t e, const double *w, int L, double tol)
+/* compress entry e (lags 1..L in w[0..L-1]): explicit values (stored as w + base, base = K dt) and
+   quadratic runs where they fit within tol */
+static void ct_entry(struct fd_ctab *c, size_t e, const double *w, int L, double tol, double base)
 {
   int hi, pos, b, n;
   double cf[3];
@@ -1064,6 +1069,7 @@ static void ct_entry(struct fd_ctab *c, size_t e, const double *w, int L, double
   while(hi >= 0 && fabs(w[hi]) <= tol)
     hi--;
   c->hi[e] = hi + 1;
+  c->kb[e] = base;
   c->woff[e] = c->nw;
   c->moff[e] = c->nrun;
   c->nm[e] = 0;
@@ -1071,7 +1077,7 @@ static void ct_entry(struct fd_ctab *c, size_t e, const double *w, int L, double
     return;
   c->nlag_win += (size_t)(hi + 1);
   for(pos = 0; pos < g_cexp && pos <= hi; pos++)  /* the first lags stay explicit */
-    ct_push_w(c, w[pos]);
+    ct_push_w(c, w[pos] + base);
   if(pos < 1)
     pos = 1;
   n = 0;
@@ -1082,7 +1088,7 @@ static void ct_entry(struct fd_ctab *c, size_t e, const double *w, int L, double
       n++;
       pos = b + 1;
     }else{
-      ct_push_w(c, w[pos]);
+      ct_push_w(c, w[pos] + base);
       pos++;
     }
   }
@@ -1102,7 +1108,7 @@ double fd_ctab_value(const struct fd_ctab *c, size_t e, int l)
   pos = 1;
   for(k = 0; k < c->nm[e]; k++){
     if(l < r[k].a)
-      return c->W[c->woff[e] + u + (l - pos)];
+      return (double)c->W[c->woff[e] + u + (l - pos)] - c->kb[e];
     u += r[k].a - pos;
     if(l <= r[k].b){
       y = l/FD_CT_LNORM;
@@ -1110,7 +1116,7 @@ double fd_ctab_value(const struct fd_ctab *c, size_t e, int l)
     }
     pos = r[k].b + 1;
   }
-  return c->W[c->woff[e] + u + (l - pos)];
+  return (double)c->W[c->woff[e] + u + (l - pos)] - c->kb[e];
 }
 
 /* compress a dense pair built with full windows (Wd_s, Wd_n: L x np, lag-major) */
@@ -1133,7 +1139,7 @@ static void ct_compress_pair(struct fd_pair *p, const double *xr, const double *
       env = mu*p->src->dx*p->src->dx/(2.0*M_PI*(p->mode == FD_MODE_INPLANE ? (1.0 - nu) : 1.0)*rr*rr)*p->dt;
       for(l = 0; l < L; l++)
         w[l] = Wsrc[(size_t)l*np + e];
-      ct_entry(ct, e, w, L, g_ctol*env);
+      ct_entry(ct, e, w, L, g_ctol*env, (c ? p->Kd_n[e] : p->Kd_s[e])*p->dt);
     }
   }
   free(w);
@@ -1159,7 +1165,7 @@ double fd_pair_dense_bytes(const struct fd_pair *p, double *win)
   b = 0.0;
   for(c = 0; c < (p->has_normal ? 2 : 1); c++){
     ct = c ? &p->cn : &p->cs;
-    b += 8.0*ct->nw + (double)sizeof(struct fd_crun)*ct->nrun + (double)ct->ne*(sizeof(int) + sizeof(unsigned short) + 2.0*sizeof(size_t));
+    b += (double)sizeof(fd_ctab_real)*ct->nw + (double)sizeof(struct fd_crun)*ct->nrun + (double)ct->ne*(sizeof(int) + sizeof(unsigned short) + 2.0*sizeof(size_t) + sizeof(double));
   }
   return b;
 }
@@ -1199,10 +1205,10 @@ void fd_ctab_prefix(const double *ring, int Lbuf, long pos0, int lag0, int lav, 
 static double ctab_row(const struct fd_ctab *c, int i, int ns, const double *P0, const double *P1, const double *P2,
     const double *const *vl, int lag0, int lav)
 {
-  int j, k, l, pos, hi, u, ma, mb;
+  int j, k, l, pos, hi, u, ma, mb, l0, l1;
   size_t e;
-  double a, b;
-  const double *w;
+  double a, b, bs;
+  const fd_ctab_real *w;
   const struct fd_crun *r;
   a = 0.0;
   for(j = 0; j < ns; j++){
@@ -1211,17 +1217,19 @@ static double ctab_row(const struct fd_ctab *c, int i, int ns, const double *P0,
     if(hi < 1)
       continue;
     w = c->W + c->woff[e];
+    bs = c->kb[e];                               /* the stored values are W + bs */
     r = c->run + c->moff[e];
-    u = 0;
+    u = 0;                                       /* w[u] is the explicit value of lag pos */
     pos = 1;
     for(k = 0; k < c->nm[e]; k++){
       ma = r[k].a;
       mb = r[k].b;
-      for(l = pos; l < ma; l++){
-        if(l >= lag0 && l <= lav)
-          a += w[u]*vl[l][j];
-        u++;
-      }
+      /* explicit lags pos .. ma - 1, those within lag0 .. lav (no test in the loop) */
+      l0 = pos > lag0 ? pos : lag0;
+      l1 = ma - 1 < lav ? ma - 1 : lav;
+      for(l = l0; l <= l1; l++)
+        a += ((double)w[u + l - pos] - bs)*vl[l][j];
+      u += ma - pos;
       if(ma <= lav && mb >= lag0){
         b = r[k].c[0]*(P0[(size_t)mb*ns + j] - P0[(size_t)(ma - 1)*ns + j]);
         b += r[k].c[1]*(P1[(size_t)mb*ns + j] - P1[(size_t)(ma - 1)*ns + j]);
@@ -1230,11 +1238,10 @@ static double ctab_row(const struct fd_ctab *c, int i, int ns, const double *P0,
       }
       pos = mb + 1;
     }
-    for(l = pos; l <= hi; l++){
-      if(l >= lag0 && l <= lav)
-        a += w[u]*vl[l][j];
-      u++;
-    }
+    l0 = pos > lag0 ? pos : lag0;
+    l1 = hi < lav ? hi : lav;
+    for(l = l0; l <= l1; l++)
+      a += ((double)w[u + l - pos] - bs)*vl[l][j];
   }
   return a;
 }
