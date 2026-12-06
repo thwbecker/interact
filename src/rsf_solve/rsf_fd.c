@@ -106,6 +106,29 @@ static PetscErrorCode fd_read_opts(struct fd_vars *fd)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* -fd_profile: the parts of a phase on this rank, and under MPI their spread over the ranks (the
+   history without the gather is each rank's own rows, so its range shows the load balance) */
+static PetscErrorCode fd_profile_report(struct fd_vars *fd)
+{
+  extern double fd_prof[6];
+  double own, lo, hi, sum;
+  int i;
+  PetscFunctionBeginUser;
+  own = fd_prof[0] - fd_prof[4];
+  PetscCall(PetscPrintf(PETSC_COMM_WORLD,"FD_PROFILE phase: history %.1f s, static %.1f s, solve %.1f s, push %.1f s, other %.1f s (rank 0)\n",
+      fd_prof[0],fd_prof[1],fd_prof[2],fd_prof[3],fd_prof[5]));
+  if(fd->mpi_size > 1){
+    PetscCallMPI(MPI_Allreduce(&own,&lo,1,MPI_DOUBLE,MPI_MIN,PETSC_COMM_WORLD));
+    PetscCallMPI(MPI_Allreduce(&own,&hi,1,MPI_DOUBLE,MPI_MAX,PETSC_COMM_WORLD));
+    PetscCallMPI(MPI_Allreduce(&own,&sum,1,MPI_DOUBLE,MPI_SUM,PETSC_COMM_WORLD));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD,"FD_PROFILE phase: own-row history over %d ranks: min %.1f s, mean %.1f s, max %.1f s (gather and waiting on rank 0: %.1f s)\n",
+        fd->mpi_size,lo,sum/fd->mpi_size,hi,fd_prof[4]));
+  }
+  for(i = 0;i < 6;i++)
+    fd_prof[i] = 0.0;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /* set up the fully dynamic phases (-fd_mode 1): read the options, group the elements into segments
    (2-D: straight runs and polylines; 3-D: planes, strips or the multi-plane path), build the lag
    tables, check their static limit against interact's Is and In (the static gate), and allocate
@@ -2760,58 +2783,94 @@ static int fd_ntot(const struct fd_vars *fd)
 {
   return fd_seg_off(fd,fd->segs->nseg);
 }
-/* first row of rank r within segment l (clipped to 0 .. n_l) */
-static int fd_rows_lo(const struct fd_vars *fd, int l, int r)
+/* MPI: the receiver rows (global unknowns g = 0 .. N - 1, segment by segment) are dealt out in
+   turn, row g to rank g mod size (2026-12-06; contiguous ranges before, which left the ranks with the
+   deep rows, whose reflected series are the costliest, working while the others waited: own table
+   build time 64 to 212 s on 4 ranks for a two-splay section). fd_rows_pack / fd_rows_unpack move
+   the rows of ncol columns of rank r between the full array A and a packed buffer */
+static int fd_rows_count(long N, int r, int size)
 {
-  long N, g;
-  int off, n;
-  N = fd_ntot(fd);
-  g = (N*r)/fd->mpi_size;
-  off = fd_seg_off(fd,l);
-  n = fd->segs->seg[l].n;
-  g -= off;
-  if(g < 0)
-    g = 0;
-  if(g > n)
-    g = n;
-  return (int)g;
+  return (int)((N - r + size - 1)/size);         /* rows r, r + size, ... below N */
 }
-/* the static values of the other ranks' rows and the window of the whole pair */
+static void fd_rows_pack(const double *A, long N, int r, int size, int ncol, double *buf)
+{
+  long g;
+  int c;
+  size_t k;
+  k = 0;
+  for(g = r; g < N; g += size)
+    for(c = 0; c < ncol; c++)
+      buf[k++] = A[(size_t)g*ncol + c];
+}
+static void fd_rows_unpack(double *A, long N, int r, int size, int ncol, const double *buf)
+{
+  long g;
+  int c;
+  size_t k;
+  k = 0;
+  for(g = r; g < N; g += size)
+    for(c = 0; c < ncol; c++)
+      A[(size_t)g*ncol + c] = buf[k++];
+}
+/* every rank's rows of the N x ncol array A from their owners (all-gather of the packed rows) */
+static void fd_rows_gather(const struct fd_vars *fd, double *A, long N, int ncol)
+{
+  int r, size, *cnt, *dsp;
+  double *buf;
+  size = fd->mpi_size;
+  cnt = (int *)malloc(sizeof(int)*size);
+  dsp = (int *)malloc(sizeof(int)*size);
+  dsp[0] = 0;
+  for(r = 0;r < size;r++){
+    cnt[r] = fd_rows_count(N,r,size)*ncol;
+    if(r > 0)
+      dsp[r] = dsp[r - 1] + cnt[r - 1];
+  }
+  buf = (double *)malloc(sizeof(double)*((size_t)N*ncol > 0 ? (size_t)N*ncol : 1));
+  fd_rows_pack(A,N,fd->mpi_rank,size,ncol,buf + dsp[fd->mpi_rank]);
+  MPI_Allgatherv(MPI_IN_PLACE,0,MPI_DATATYPE_NULL,buf,cnt,dsp,MPI_DOUBLE,PETSC_COMM_WORLD);
+  for(r = 0;r < size;r++)
+    if(r != fd->mpi_rank)
+      fd_rows_unpack(A,N,r,size,ncol,buf + dsp[r]);
+  free(buf);
+  free(cnt);
+  free(dsp);
+}
+/* the static values of the other ranks' rows and the window of the whole pair (receiver segment l,
+   its rows numbered from fd_seg_off(l) globally) */
 static PetscErrorCode fd_pair_share(struct fd_vars *fd, struct fd_pair *p, int l)
 {
-  int r, ns, *cnt, *dsp, L;
+  int ns, nr, i, j, off, L;
+  double *A;
   PetscFunctionBeginUser;
   ns = p->src->n;
-  PetscCall(PetscMalloc2(fd->mpi_size,&cnt,fd->mpi_size,&dsp));
-  for(r = 0;r < fd->mpi_size;r++){
-    dsp[r] = fd_rows_lo(fd,l,r)*ns;
-    cnt[r] = fd_rows_lo(fd,l,r + 1)*ns - dsp[r];
-  }
-  PetscCallMPI(MPI_Allgatherv(MPI_IN_PLACE,0,MPI_DATATYPE_NULL,p->Kd_s,cnt,dsp,MPI_DOUBLE,PETSC_COMM_WORLD));
-  PetscCallMPI(MPI_Allgatherv(MPI_IN_PLACE,0,MPI_DATATYPE_NULL,p->Kd_n,cnt,dsp,MPI_DOUBLE,PETSC_COMM_WORLD));
+  nr = p->rcv->n;
+  off = fd_seg_off(fd,l);
+  /* rows of the segment in the global numbering: gather over an array of the whole system */
+  A = (double *)calloc((size_t)fd_ntot(fd)*ns*2,sizeof(double));
+  for(i = 0;i < nr;i++)
+    for(j = 0;j < ns;j++){
+      A[((size_t)(off + i)*ns + j)*2] = p->Kd_s[(size_t)i*ns + j];
+      A[((size_t)(off + i)*ns + j)*2 + 1] = p->Kd_n[(size_t)i*ns + j];
+    }
+  fd_rows_gather(fd,A,fd_ntot(fd),2*ns);
+  for(i = 0;i < nr;i++)
+    for(j = 0;j < ns;j++){
+      p->Kd_s[(size_t)i*ns + j] = A[((size_t)(off + i)*ns + j)*2];
+      p->Kd_n[(size_t)i*ns + j] = A[((size_t)(off + i)*ns + j)*2 + 1];
+    }
+  free(A);
   L = p->L;
   PetscCallMPI(MPI_Allreduce(MPI_IN_PLACE,&L,1,MPI_INT,MPI_MAX,PETSC_COMM_WORLD));
   p->L = L;
-  PetscCall(PetscFree2(cnt,dsp));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 /* the marcher's gather hook: rows of the N x ncol array A from their owners */
 static void fd_gather_rows(void *ctx, double *A, int ncol)
 {
   struct fd_vars *fd;
-  long N;
-  int r, *cnt, *dsp;
   fd = (struct fd_vars *)ctx;
-  N = fd->sys->N;
-  cnt = (int *)malloc(sizeof(int)*fd->mpi_size);
-  dsp = (int *)malloc(sizeof(int)*fd->mpi_size);
-  for(r = 0;r < fd->mpi_size;r++){
-    dsp[r] = (int)((N*r)/fd->mpi_size)*ncol;
-    cnt[r] = (int)((N*(r + 1))/fd->mpi_size)*ncol - dsp[r];
-  }
-  MPI_Allgatherv(MPI_IN_PLACE,0,MPI_DATATYPE_NULL,A,cnt,dsp,MPI_DOUBLE,PETSC_COMM_WORLD);
-  free(cnt);
-  free(dsp);
+  fd_rows_gather(fd,A,fd->sys->N,ncol);
 }
 
 /* 2-D tables: every receiver-source pair of segments (Toeplitz for parallel straight runs, dense
@@ -2819,6 +2878,7 @@ static void fd_gather_rows(void *ctx, double *A, int ncol)
    then the marcher's system */
 static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *fd)
 {
+  double tb0, tb[2], tbmin[2], tbmax[2];
   struct med *medium = par->medium;
   struct flt *fault = par->fault;
   PetscInt n = medium->nrflt, i, k, l, nm;
@@ -2917,13 +2977,16 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
   fd_tables_set_compress_explicit(1);           /* only the current-step lag stays explicit */
   dbytes = 0.0;
   dwin = 0.0;
+  tb[0] = 0.0;
   for(k = 0;k < fd->nsrc;k++)			/* source */
     for(l = 0;l < fd->segs->nseg;l++){		/* receiver */
       ptol = fd->tol;
       if((fd->mpi_size > 1) && !fd->mpi_allrows)   /* MPI: this rank's receiver rows of segment l (-fd_mpi_allrows: all, for checks) */
-        fd_tables_set_rows(fd_rows_lo(fd,l,fd->mpi_rank),fd_rows_lo(fd,l,fd->mpi_rank + 1));
+        fd_tables_set_rows(fd_seg_off(fd,l),fd->mpi_rank,fd->mpi_size);
+      tb0 = MPI_Wtime();
       p = fd_pair_build(fd->srcseg + k,fd->segs->seg + l,fd->mode2d,fd->dt_min,fd->et,
           fd->alpha,fd->beta,fd->rho,ptol,(int)fd->lmax,fd->lmax > 0,fd->M,err);
+      tb[0] += MPI_Wtime() - tb0;                 /* this rank's own build time (no waiting) */
       PetscCheck(p,PETSC_COMM_WORLD,PETSC_ERR_SUP,"rsf_fd_setup: table for pair (%ld,%ld) failed: %s",(long)k,(long)l,err);
       if((fd->mpi_size > 1) && p->dense && p->compressed)
         PetscCall(fd_pair_share(fd,p,l));
@@ -2942,7 +3005,15 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
   if(dwin > 0.0)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: dense pairs: lag data %.1f MB, full windows %.1f MB (compression tolerance %g of the envelope%s)\n",
         dbytes/1e6,dwin/1e6,(double)fd->ctol,fd->ctol > 0.0 ? "" : ", off"));
-  fd_tables_set_rows(0,-1);
+  if(fd->mpi_size > 1){
+    /* the load balance of the row split: each rank's table time and lag data (rank 0 above) */
+    tb[1] = dbytes;
+    PetscCallMPI(MPI_Allreduce(tb,tbmin,2,MPI_DOUBLE,MPI_MIN,PETSC_COMM_WORLD));
+    PetscCallMPI(MPI_Allreduce(tb,tbmax,2,MPI_DOUBLE,MPI_MAX,PETSC_COMM_WORLD));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: tables over %d ranks: build %.1f to %.1f s, lag data %.1f to %.1f MB per rank\n",
+        fd->mpi_size,tbmin[0],tbmax[0],tbmin[1]/1e6,tbmax[1]/1e6));
+  }
+  fd_tables_set_rows(0,0,0);
 #ifdef _OPENMP
   PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: dense tables and their history products on %d OpenMP threads (OMP_NUM_THREADS)\n",omp_get_max_threads()));
 #else
@@ -3288,11 +3359,8 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   PetscCall(fd_full_put(X,&fd->scX,&fd->Xall,&x,1));
   *t_end = t + st->t;
   PetscCall(PetscTime(&t_wall1));
-  if(fd_opt.profile){
-    fprintf(stderr,"FD_PROFILE phase: history %.1f s, static %.1f s, solve %.1f s, push %.1f s, other %.1f s\n",fd_prof[0],fd_prof[1],fd_prof[2],fd_prof[3],fd_prof[5]);
-    for(i = 0;i < 6;i++)
-      fd_prof[i] = 0.0;
-  }
+  if(fd_opt.profile)
+    PetscCall(fd_profile_report(fd));
   for(kk = 0,i = 0;i < sy->nops;i++)
     if(sy->ops[i].bw > kk)
       kk = sy->ops[i].bw;

@@ -106,9 +106,11 @@ struct fd_pair *fd_pair_build_dense(const struct fd_segment *src, const struct f
                                     double tol, int lmax, int cap_ok, int M, char *errmsg);
 /* compression of the dense tables (fd_plan.md D2): ctol > 0 compresses with that tolerance
    relative to the window's envelope of each entry; ctol <= 0 keeps the full windows */
-/* MPI (fd_plan.md M8): the compressed dense builder fills only receiver rows r0 .. r1 - 1 of the
-   receiver segment (other rows empty, static values zero, to be gathered); r1 < 0: all rows */
-void fd_tables_set_rows(int r0, int r1);
+/* MPI (fd_plan.md M8): the compressed dense builder fills only this rank's receiver rows i of the
+   receiver segment, those with (off + i) mod nrank = rank, off the segment's first row in the global
+   numbering (rows dealt out in turn, 2026-12-06; other rows empty, static values zero, to be
+   gathered); nrank 0: all rows */
+void fd_tables_set_rows(int off, int rank, int nrank);
 /* in-plane half plane by exact kernels (fd_plan.md M10): the fault pairs are dense and get the
    reflected waves of the traction-free surface y = 0 (fd_hpdwn.c) added to the full-plane tables */
 void fd_tables_set_halfplane(int on);

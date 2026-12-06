@@ -9,9 +9,6 @@
 #include <string.h>
 #include <unistd.h>
 #include <math.h>
-#ifdef _OPENMP
-#include <omp.h>
-#endif
 #include "fd_kernels.h"
 #include "fd_tables.h"
 #include "fd_hpdwn.h"
@@ -20,7 +17,11 @@
 
 static int g_cexp;
 static int g_hp = 0;                             /* in-plane half plane by exact (DWN) kernels, fd_plan.md M10 */
-static int g_r0 = 0, g_r1 = -1;                  /* receiver rows built by the dense builder (MPI, fd_plan.md M8); r1 < 0: all */
+/* receiver rows built by the dense builder (MPI, fd_plan.md M8): row i of the receiver segment is
+   this rank's if (g_off + i) mod g_nrank = g_rank, the rows dealt out in turn so that rows of
+   different cost (deep receivers see later arrivals) spread evenly over the ranks; g_nrank 0: all */
+static int g_off = 0, g_rank = 0, g_nrank = 0;
+#define FD_MINE(i) (g_nrank <= 0 || ((g_off + (i)) % g_nrank) == g_rank)
 struct fd_ctab;
 static void ct_init(struct fd_ctab *c, size_t ne);
 static void ct_entry(struct fd_ctab *c, size_t e, const double *w, int L, double tol, double base);
@@ -315,15 +316,14 @@ static void ct_append(struct fd_ctab *c, const struct fd_ctab *t, size_t e0)
 
 /* the reflected part of the half-plane tables of a pair (fd_plan.md M10): receiver rows r0 .. r1 - 1,
    lags 0 .. nt - 1 (ramp responses os, on; static ks, kn), in fd_project's convention */
-static int hp_reflected(const struct fd_segment *src, const struct fd_segment *rcv, int r0, int r1,
+static int hp_reflected(const struct fd_segment *src, const struct fd_segment *rcv, const int *rows, int nr,
                         double alpha, double beta, double rho, double dt, int nt, double *os, double *on, double *ks, double *kn)
 {
   int cdh;
-  int ns, nr, i, j, rc;
+  int ns, i, j, rc;
   double X[2], t[2], a;
   double *sx, *sz, *stx, *stz, *sa, *rx, *rz, *rtx, *rtz, *px, *pz;
   ns = src->n;
-  nr = r1 - r0;
   px = (double *)malloc(sizeof(double)*2*rcv->n);
   pz = px + rcv->n;
   for(i = 0; i < rcv->n; i++){                   /* all receivers: the discretisation independent of the rows */
@@ -349,7 +349,7 @@ static int hp_reflected(const struct fd_segment *src, const struct fd_segment *r
     sa[j] = a;
   }
   for(i = 0; i < nr; i++){
-    fd_seg_element(rcv, r0 + i, X, t, &a);
+    fd_seg_element(rcv, rows[i], X, t, &a);
     rx[i] = X[0];
     rz[i] = -X[1];
     rtx[i] = t[0];
@@ -411,7 +411,8 @@ static double hp_block_bytes(void)
 struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd_segment *rcv, int mode,
     double dt, double et, double alpha, double beta, double rho, double tol, int lmax, int M, char *errmsg)
 {
-  int hb, nbl, bl, b0, b1, hb0, hb1, ncb;
+  int hb, nbl, bl, b0, b1, ncb, nmine, nown, k0, k1;
+  int *own, *pos;
   int *ch0;
   struct fd_pair *p;
   int ns, nr, i, j, L, full, nch, ch;
@@ -461,8 +462,17 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
   hon = NULL;
   hks = NULL;
   hkn = NULL;
-  hr0 = (g_r1 >= 0) ? g_r0 : 0;
-  hr1 = (g_r1 >= 0) ? g_r1 : nr;
+  /* this rank's rows (all without MPI); pos[i]: row i's place among them */
+  own = (int *)malloc(sizeof(int)*(nr > 0 ? nr : 1));
+  pos = (int *)malloc(sizeof(int)*(nr > 0 ? nr : 1));
+  nown = 0;
+  for(i = 0; i < nr; i++){
+    pos[i] = nown;
+    if(FD_MINE(i))
+      own[nown++] = i;
+  }
+  hr0 = 0;
+  hr1 = nown;
   if(hp){
     /* the reflected waves (fd_plan.md M10): window of three S times along the image paths */
     dimg = 0.0;
@@ -522,9 +532,11 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
      chunks, each chunk compressed into its own table (OpenMP threads when the file is compiled with
      them), then appended in row order: the result depends neither on the threads nor on the
      blocks. Without reflected waves one block holds all rows */
+  /* block bl holds this rank's rows own[bl hb .. (bl + 1) hb - 1] and, to cover every row, the
+     other ranks' rows up to the next block */
   if(!hp)
-    hb = nr > 0 ? nr : 1;
-  nbl = (nr + hb - 1)/hb;
+    hb = nown > 0 ? nown : 1;
+  nbl = (nown + hb - 1)/hb;
   if(nbl < 1)
     nbl = 1;
   nch = 0;
@@ -533,12 +545,13 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
   Lch = (int *)calloc((size_t)nbl*64, sizeof(int));
   ch0 = (int *)calloc((size_t)nbl*64 + 1, sizeof(int));
   for(bl = 0; bl < nbl; bl++){
-    b0 = bl*hb;
-    b1 = (bl + 1)*hb < nr ? (bl + 1)*hb : nr;
+    k0 = bl*hb;
+    k1 = (bl + 1)*hb < nown ? (bl + 1)*hb : nown;
+    b0 = (bl == 0 || k0 >= nown) ? (bl == 0 ? 0 : nr) : own[k0];
+    b1 = (k1 < nown) ? own[k1] : nr;
     /* this rank's rows of the block get their reflected series */
-    hb0 = b0 > hr0 ? b0 : hr0;
-    hb1 = b1 < hr1 ? b1 : hr1;
-    if(hp && hb1 > hb0 && hp_reflected(src, rcv, hb0, hb1, alpha, beta, rho, dt, ntr, hos, hon, hks, hkn)){
+    nmine = k1 > k0 ? k1 - k0 : 0;
+    if(hp && nmine > 0 && hp_reflected(src, rcv, own + k0, nmine, alpha, beta, rho, dt, ntr, hos, hon, hks, hkn)){
       if(errmsg)
         sprintf(errmsg, "half-plane reflected tables failed");
       for(ch = 0; ch < nch; ch++){
@@ -549,6 +562,8 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
       free(tcn);
       free(Lch);
       free(ch0);
+      free(own);
+      free(pos);
       free(hos);
       free(hon);
       free(hks);
@@ -573,7 +588,7 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
         for(jc = 0; jc < ns; jc++){
           e = (size_t)ic*ns + jc;
           el = (size_t)(ic - i0c)*ns + jc;
-          if(g_r1 >= 0 && (ic < g_r0 || ic >= g_r1)){
+          if(!FD_MINE(ic)){
             /* another rank's receiver row (MPI): empty here, the static values are gathered */
             p->Kd_s[e] = 0.0;
             p->Kd_n[e] = 0.0;
@@ -583,7 +598,7 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
           }
           poly_entry(src, rcv, ic, jc, mode, dt, et, alpha, beta, rho, mu, nu, tol, lmax, full, W, Wn, &p->Kd_s[e], &p->Kd_n[e], &env);
           if(hp)
-            hp_add(hos, hon, hks, hkn, (size_t)(ic - hb0)*ns + jc, ntr, lmax, dt, W, Wn, &p->Kd_s[e], &p->Kd_n[e]);
+            hp_add(hos, hon, hks, hkn, (size_t)(pos[ic] - k0)*ns + jc, ntr, lmax, dt, W, Wn, &p->Kd_s[e], &p->Kd_n[e]);
           /* the window criterion of the pair builders, per entry */
           for(hiL = lmax - 1; hiL >= 0; hiL--)
             if(fabs(W[hiL]) > tol*env || fabs(Wn[hiL]) > tol*env)
@@ -617,6 +632,8 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
   free(tcn);
   free(Lch);
   free(ch0);
+  free(own);
+  free(pos);
   free(hos);
   free(hon);
   free(hks);
@@ -876,11 +893,12 @@ void fd_tables_set_halfplane(int on)
   g_hp = on;
 }
 
-/* the receiver rows this MPI rank builds in the next dense pair (M8; r1 < 0: all) */
-void fd_tables_set_rows(int r0, int r1)
+/* the receiver rows this MPI rank builds in the next dense pairs (fd_tables.h; nrank 0: all) */
+void fd_tables_set_rows(int off, int rank, int nrank)
 {
-  g_r0 = r0;
-  g_r1 = r1;
+  g_off = off;
+  g_rank = rank;
+  g_nrank = nrank;
 }
 
 
@@ -1246,24 +1264,16 @@ static void ctab_entry(const struct fd_ctab *c, size_t e, int j, int ns, const d
   *acc = a;
 }
 
-/* largest number of rows per block of fd_ctab_hist: a source element's history (one cache line per
-   lag) is read once per block of rows instead of once per row. One core, 160 x 900 entries of 1500
-   explicit lags: 0.480 s row by row, 0.332 / 0.317 / 0.311 / 0.287 s with blocks of 8 / 16 / 32 /
-   64 rows */
-#define FD_CT_ROWBLOCK 64
-
 /* the history product of a compressed dense pair (fd_tables.h): explicit lags directly, runs
-   through the prefix moments of fd_ctab_prefix. Rows in blocks (OpenMP threads over the blocks;
-   blocks of 8 to FD_CT_ROWBLOCK rows, at least four per thread where the rows allow), source
-   elements outermost within a block; each row still sums its entries term by term in the order
-   j = 0 .. ns - 1, as row by row, so the result does not depend on the blocks or on the choice
-   between blocks and rows below (2026-12-06: the row-by-row loop read the whole history, ns x L
-   values, once per receiver row) */
+   through the prefix moments of fd_ctab_prefix; receiver rows on OpenMP threads, each row's sum
+   the same as on one thread. (Rows in blocks with the sources outermost were tried on 2026-12-06:
+   bit-identical, faster for long explicit windows on one core, but 18 percent slower in the history
+   of PD13 at 250 m on 16 threads, 1292 against 1097 s; removed.) */
 void fd_ctab_hist(const struct fd_ctab *c, int nr, int ns, const double *P, const double *const *vl, int lag0, int lav, int L, double *out)
 {
-  int ib, nb, i, i0, i1, j, rb, nt;
+  int i, j;
   size_t L1;
-  double acc[FD_CT_ROWBLOCK];
+  double a;
   const double *P0, *P1, *P2;
   L1 = (size_t)L + 1;
   P0 = P;
@@ -1271,40 +1281,11 @@ void fd_ctab_hist(const struct fd_ctab *c, int nr, int ns, const double *P, cons
   P2 = P + 2*L1*ns;
   if(lav > L)
     lav = L;
-  nt = 1;
-#ifdef _OPENMP
-  nt = omp_get_max_threads();
-#endif
-  /* blocks pay off for long explicit windows only (one core: 200 / 400 / 800 explicit lags per
-     entry, 0.079 / 0.218 / 0.448 s row by row against 0.107 / 0.191 / 0.322 s in blocks): by
-     default blocks when the table holds 300 or more explicit lags per entry; -fd_hist_blocks 0 or
-     1 to choose */
-  if(fd_opt.hist_blocks == 0 || (fd_opt.hist_blocks < 0 && c->nw < (size_t)300*c->ne)){
-#pragma omp parallel for schedule(dynamic, 4) private(j, acc) if((size_t)nr*ns > 4096)
-    for(i = 0; i < nr; i++){
-      acc[0] = 0.0;
-      for(j = 0; j < ns; j++)
-        ctab_entry(c, (size_t)i*ns + j, j, ns, P0, P1, P2, vl, lag0, lav, &acc[0]);
-      out[i] += acc[0];
-    }
-    return;
-  }
-  rb = nr/(4*nt);
-  if(rb > FD_CT_ROWBLOCK)
-    rb = FD_CT_ROWBLOCK;
-  if(rb < 8)
-    rb = 8;
-  nb = (nr + rb - 1)/rb;
-#pragma omp parallel for schedule(dynamic, 1) private(i, i0, i1, j, acc) if((size_t)nr*ns > 4096)
-  for(ib = 0; ib < nb; ib++){
-    i0 = ib*rb;
-    i1 = i0 + rb < nr ? i0 + rb : nr;
-    for(i = i0; i < i1; i++)
-      acc[i - i0] = 0.0;
+#pragma omp parallel for schedule(dynamic, 4) private(j, a) if((size_t)nr*ns > 4096)
+  for(i = 0; i < nr; i++){
+    a = 0.0;
     for(j = 0; j < ns; j++)
-      for(i = i0; i < i1; i++)
-        ctab_entry(c, (size_t)i*ns + j, j, ns, P0, P1, P2, vl, lag0, lav, &acc[i - i0]);
-    for(i = i0; i < i1; i++)
-      out[i] += acc[i - i0];
+      ctab_entry(c, (size_t)i*ns + j, j, ns, P0, P1, P2, vl, lag0, lav, &a);
+    out[i] += a;
   }
 }

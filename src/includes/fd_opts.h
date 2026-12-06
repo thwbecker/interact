@@ -28,8 +28,6 @@ struct fd_opts {
   int ct_explicit;        /* -fd_ct_explicit: lags kept explicit in the compressed tables (-1: the caller's) */
   /* 2-D marching (fd_march.c, fd_tables.c) */
   int reorder;            /* -fd_reorder: reverse Cuthill-McKee order of the band (1, default) */
-  int hist_blocks;        /* -fd_hist_blocks: history products of the dense tables in row blocks (1), row by
-                             row (0) or chosen by the explicit lags per entry (-1, default) */
   int profile;            /* -fd_profile: time the parts of each dynamic phase */
   int verbose;            /* -fd_verbose: set-up details (DWN blocks and frequencies) */
   /* 3-D (fd3d.c) */

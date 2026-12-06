@@ -352,8 +352,6 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -fd_no_poly             2-D: do not join straight runs into polylines\n");
   fprintf(stderr,"  -fd_mpi_allrows         every MPI rank builds all table rows (a check of the row split)\n");
   fprintf(stderr,"  -fd_reorder <0|1>       reverse Cuthill-McKee order of the band of the step operators (default 1)\n");
-  fprintf(stderr,"  -fd_hist_blocks <-1|0|1> history products of the dense tables in row blocks (1), row\n");
-  fprintf(stderr,"                          by row (0) or by the explicit lags per entry (-1, default)\n");
   fprintf(stderr,"  -fd_profile <0|1>       time history, static, solve and push of each phase (default 0)\n");
   fprintf(stderr,"  -fd_verbose <0|1>       set-up details (DWN blocks and frequencies; default 0)\n");
   fprintf(stderr,"  -fd_debug               state and step diagnostics of the phases\n");

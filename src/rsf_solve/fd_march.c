@@ -6,7 +6,7 @@
 #include "fd_march.h"
 #include "fd_opts.h"
 #include <time.h>
-double fd_prof[6];   /* history, static, solve, push, ops, other: seconds (FD_PROFILE) */
+double fd_prof[6];   /* history, static, solve, push, history gather (MPI), other: seconds (-fd_profile) */
 static double fd_now(void)
 {
   struct timespec ts;
@@ -599,6 +599,7 @@ static void far_block(struct fd_sys *s, int k, int a, long c)
    most two contiguous reversed segments. */
 void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
 {
+  double tg;
   int a, b, l, lmax, pos, nseg, q, i, m, hk, sh = lag0 - 1, use_far;
   struct fd_pair *p;
   int nr;
@@ -789,9 +790,11 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
     }
   }
   if(s->gather){                                 /* MPI: the rows of the other ranks */
+    tg = fd_now();
     s->gather(s->gather_ctx, ts, 1);
     if(tn)
       s->gather(s->gather_ctx, tn, 1);
+    fd_prof[4] += fd_now() - tg;                   /* waiting for the other ranks included (profile) */
   }
 }
 

@@ -3701,7 +3701,25 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
-### History products in row blocks (2026-12-06)
+### MPI: receiver rows dealt out in turn; per-rank profile (2026-12-06)
+
+Thor prefers MPI to OpenMP. On PD13 at 250 m the set-up took 1472 s on 16 MPI ranks against 587 s
+on 16 OpenMP threads. New diagnostics: rsf_fd_setup prints each rank's own table build time (only
+inside fd_pair_build, without waiting) and lag data, min to max; -fd_profile prints, under MPI, the
+own-row history time over the ranks (min, mean, max) and rank 0's gather and waiting time
+(fd_prof[4], timed around the gather in fd_sys_history). Two-splay section at 1 km on 4 ranks
+(sandbox, one core shared): contiguous row ranges (rank r: global rows N r / size .. N (r+1) / size)
+gave own build times of 64 to 212 s and lag data 16.4 to 22.5 MB per rank: the deep rows, whose
+reflected series are the costliest, sat on the last ranks. Now row g (global numbering, segment by
+segment) belongs to rank g mod size: fd_tables_set_rows(off, rank, nrank) and FD_MINE in
+fd_tables.c, hp_reflected takes a list of rows, the builder's blocks hold up to hb of this rank's
+rows; rsf_fd.c gathers packed rows (fd_rows_pack / fd_rows_unpack / fd_rows_gather) for the
+marcher's hook and for the static values (fd_pair_share). Same section, 4 ranks: own build 269.5 to
+270.0 s, lag data 18.6 to 18.8 MB per rank; table hash 5cbe69d02a7ac08e and static gates identical
+to the contiguous split (the tables do not depend on the split). On one shared core the times only
+show the balance, not the speed; the real test is PD13 on 16 ranks on walter.
+
+### History products in row blocks (2026-12-06; removed again the same day)
 
 Thor's PD13 run at 250 m with single-precision lag values (16 OpenMP threads, phase 1): lag data
 4115 -> 2548 MB, but history 1155 -> 1120 s and the phase 1263 -> 1237 s; same phase line (8083
@@ -3721,6 +3739,10 @@ sources (16 to 256 sources) were slower than both on long windows (the tile's hi
 fits the cache) and dropped. PD13 at 250 m has roughly 300 explicit lags per entry (an estimate
 from the lag data), i.e. near the switch, and the single-core numbers here need not carry over to
 16 threads sharing the cache: to be measured with -fd_hist_blocks 0 and 1.
+Thor's runs on walter, PD13 at 250 m, 16 threads (started together, sharing the machine): phase 1
+1209 s row by row (-fd_hist_blocks 0; history 1097 s) against 1403 s in blocks (history 1292 s),
+phase lines identical. So the blocks are slower where it matters; the block code and the option
+were removed, fd_ctab_hist is the row loop again (ctab_entry kept as the per-entry routine).
 
 ### Options instead of environment variables, 2-D and driver (2026-12-06)
 

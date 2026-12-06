@@ -8,7 +8,7 @@
 struct fd_opts fd_opt = {
   FD_HP_CDH, 0.0, 0, 4, 1.5, 25.0, 18.0, 0.0,       /* half-plane tables */
   1e-7, 0, 0, -1,                                 /* 2-D tables */
-  1, -1, 0, 0,                                    /* 2-D marching */
+  1, 0, 0,                                        /* 2-D marching: reorder, profile, verbose */
   0, 0.5, 1, 1, 1e-10, 1,                          /* 3-D: nk, kdamp, active, dp, dp_tol, corners */
   -1, 1, 0, 1, 0.0, 0.0,                           /* strips and surfaces */
   0, 0.0, "",                                     /* h6step test */
@@ -39,7 +39,6 @@ static const struct fd_opt_entry fd_opt_table[] = {
   {"-fd_poly_full", FD_OI, &fd_opt.poly_full},
   {"-fd_ct_explicit", FD_OI, &fd_opt.ct_explicit},
   {"-fd_reorder", FD_OI, &fd_opt.reorder},
-  {"-fd_hist_blocks", FD_OI, &fd_opt.hist_blocks},
   {"-fd_profile", FD_OI, &fd_opt.profile},
   {"-fd_verbose", FD_OI, &fd_opt.verbose},
   {"-fd3d_nk", FD_OI, &fd_opt.fd3d_nk},
