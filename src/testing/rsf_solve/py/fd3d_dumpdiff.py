@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two FD3D_DUMP files (fd3d_test, hexadecimal values).
+"""Compare two -fd3d_dump files (fd3d_test, hexadecimal values).
 
 Usage: fd3d_dumpdiff.py a.txt b.txt [tolerance]
 Prints the largest difference of each quantity relative to its largest

@@ -111,7 +111,7 @@ static int run_tpv101(int argc, char **argv)
   extern double fd3d_prof3[4];
   extern long fd3d_cnt[3];
   FILE *fo;
-  if(getenv("FD3D_SMALL")){
+  if(fd_arg("-fd3d_small")){
     xlo = -19.5e3;
     ylo = -4.5e3;
     xlen = 39e3;
@@ -128,8 +128,8 @@ static int run_tpv101(int argc, char **argv)
   f->law = 1;
   f->f0 = 0.6;
   f->V0 = 1e-6;
-  f->nl = getenv("FD3D_NL") ? 1 : 0;
-  f->generic = getenv("FD3D_GENERIC") ? 1 : 0;
+  f->nl = fd_arg("-fd3d_nl") ? 1 : 0;
+  f->generic = fd_arg("-fd3d_generic") ? 1 : 0;
   f->a = malloc(sizeof(double)*N);
   f->b = malloc(sizeof(double)*N);
   f->Lc = malloc(sizeof(double)*N);
@@ -172,7 +172,7 @@ static int run_tpv101(int argc, char **argv)
     sw[s][3] = wi*wj;
   }
   {
-    K = getenv("FD3D_K") ? atoi(getenv("FD3D_K")) : 1;    /* fixed substeps per step (test) */
+    K = fd_arg("-fd3d_k") ? atoi(fd_arg("-fd3d_k")) : 1;    /* fixed substeps per step (test) */
     nsteps = (int)floor(tend/(dt*K) + 0.5);
     rec = malloc(sizeof(double)*4*4*nsteps);
     rt = malloc(sizeof(double)*N);
@@ -224,7 +224,7 @@ static int run_tpv101(int argc, char **argv)
           pk = v_2;
       }
       printf("%s: rupture time %.3f s, peak slip rate %.3f m/s, slip %.3f m\n", nm[s], on, pk, rec[(s*nsteps + nsteps - 1)*4 + 1]);
-      if(getenv("FD3D_STFILES")){                       /* time, slip, slip rate, shear stress (MPa) */
+      if(fd_arg("-fd3d_stfiles")){                       /* time, slip, slip rate, shear stress (MPa) */
         sprintf(fn, "tpv101_%s.dat", nm[s]);
         fs = fopen(fn, "w");
         for(n = 0; n < nsteps; n++)
@@ -233,7 +233,7 @@ static int run_tpv101(int argc, char **argv)
       }
     }
     {
-      if(getenv("FD3D_PROF"))
+      if(fd_arg("-fd3d_prof"))
         HEADNODE
           fprintf(stderr, "profile: %d steps; per step known part %.3f ms, solve %.3f ms, finish %.3f ms; per step %.1f Jacobi sweeps, %.0f local solves, %.2f Newton iterations each\n",
               (int)fd3d_prof3[3], 1e3*fd3d_prof3[0]/fd3d_prof3[3], 1e3*fd3d_prof3[1]/fd3d_prof3[3], 1e3*fd3d_prof3[2]/fd3d_prof3[3],
@@ -276,7 +276,7 @@ static int run_mirror(int argc, char **argv)
   double tau;
   double a;
   double b;
-  fd->nl = fm->nl = getenv("FD3D_NL") ? 1 : 0;
+  fd->nl = fm->nl = fd_arg("-fd3d_nl") ? 1 : 0;
   fd->law = fm->law = 0;
   fd->mu_s = fm->mu_s = 0.677;
   fd->mu_d = fm->mu_d = 0.525;
@@ -335,7 +335,7 @@ static int run_layer(const char *ref)
   f->law = 0;
   f->mu_s = f->mu_d = 0.0;
   f->d0 = 1.0;
-  if(getenv("FD3D_LAYER_FFT"))
+  if(fd_arg("-fd3d_layer_fft"))
     f->layer = fd3d_layer_create_fft(f, -1000.0, 2, 16, 16, -2000.0, 45);
   else
     f->layer = fd3d_layer_create(f, -1000.0, 16, 16, 250.0, 250.0, -2000.0, -2000.0, 45);
@@ -361,7 +361,7 @@ static int run_layer(const char *ref)
   }
   fclose(fr);
   {
-    if(getenv("FD3D_PROF"))
+    if(fd_arg("-fd3d_prof"))
       HEADNODE
         fprintf(stderr, "layer profile: known %.3f s, fault solves %.3f s, layer solves %.3f s, finish %.3f s\n",
             fd3d_layer_prof[0], fd3d_layer_prof[1], fd3d_layer_prof[2], fd3d_layer_prof[3]);
@@ -629,7 +629,7 @@ static int run_tpv10(double dx, double Ls, int q2d, int mg, const char *out)
     yc[q] = ys0 + (q + 0.5)*hs;
     wy[q] = hs;
   }
-  if(getenv("TPV10_NOSURF")){
+  if(fd_arg("-tpv10_nosurf")){
     t = fd3d_tab_create_c(nx, nz, dx, dt, cL, cT, rho, L, 2);
     f = fd3d_create(t);
   } else{
@@ -645,13 +645,13 @@ static int run_tpv10(double dx, double Ls, int q2d, int mg, const char *out)
   f->path = 1;
   f->dpath = calloc(N, sizeof(double));
   f->sw_saturate = 1;
-  if(!getenv("TPV10_NOSURF")){
+  if(!fd_arg("-tpv10_nosurf")){
     f->layer = fd3d_surf_create_rows(f, -0.5*dx, ytop, ztop, dip, 2, m, nxs, nys, -0.5*dx - mg*dx, yc, wy, L, 1.0);
     if(!f->layer){
       fprintf(stderr, "tpv10: surface setup failed\n");
       return 1;
     }
-    if(getenv("TPV10_NONC"))
+    if(fd_arg("-tpv10_nonc"))
       f->layer->normal_coupling = 0;
   }
   HEADNODE
@@ -974,7 +974,7 @@ static void tpv14_friction(struct fd3d *f, int nx, int nz, double dx, double tau
         f->tau0[i*nz + j] = tnuc;
     }
 }
-/* TPV14/15 stations (FD3D_TPV14_STATIONS="k:s:z,...": fault k = 0 main, 1 branch, s metres
+/* TPV14/15 stations (-fd3d_tpv14_stations k:s:z,...: fault k = 0 main, 1 branch, s metres
    along strike from the junction, z metres deep): the cells' values interpolated linearly
    between cell centres (held constant beyond the first and last centres, so a station at the
    surface takes the top row), written per step to tpv<which>_st_<k>_<s>_<z>.dat as time,
@@ -1010,9 +1010,9 @@ static void tpv14_st_setup(struct tpv14_st *st, int which, const int *nx, int nz
   int k, ia, ib, ja, jb;
   double sv, zv, wi, wj;
   st->n = 0;
-  if(!getenv("FD3D_TPV14_STATIONS"))
+  if(!fd_arg("-fd3d_tpv14_stations"))
     return;
-  spec = strdup(getenv("FD3D_TPV14_STATIONS"));
+  spec = strdup(fd_arg("-fd3d_tpv14_stations"));
   for(tok = strtok(spec, ","); tok && st->n < TPV14_MAXST; tok = strtok(NULL, ",")){
     if(sscanf(tok, "%d:%lf:%lf", &k, &sv, &zv) != 3 || k < 0 || k > 1)
       continue;
@@ -1075,7 +1075,7 @@ static void report_multi_memory(const struct fd3d_multi *m)
   MPI_Comm_rank(MPI_COMM_WORLD, &rank);
 #endif
   if(rank == 0)
-    printf("cross tables: lag data %.1f MB, dense windows %.1f MB (partitioned: %s)\n", mm[0]/1e6, mm[1]/1e6, getenv("FD3D_DP") && !atoi(getenv("FD3D_DP")) ? "no" : "yes");
+    printf("cross tables: lag data %.1f MB, dense windows %.1f MB (partitioned: %s)\n", mm[0]/1e6, mm[1]/1e6, !fd_opt.fd3d_dp ? "no" : "yes");
 }
 static int run_tpv14(double dx, int which, double tend, double gap)
 {
@@ -1175,11 +1175,11 @@ static int run_tpv14(double dx, int which, double tend, double gap)
   printf("tpv%d: dx %g m, gap %g m, %g s: main fault ruptured %.0f %% (beyond the junction %.0f %%), branch %.0f %%; largest unclamping of the branch's first column before it slips %.2f MPa\n",
          which, dx, gap, tend, 100.0*nrup[0]/fa[0]->N, 100.0*nrup_beyond/(double)((nxm - (int)(16000.0/dx + 0.5))*nz),
          100.0*nrup[1]/fa[1]->N, tnmax/1e6);
-  if(getenv("FD3D_DUMP")){                        /* exact state for byte comparisons (MPI, fd_plan.md H7) */
-    fd3d_dump_state(getenv("FD3D_DUMP"), "w", 2, fa);
+  if(fd_opt.fd3d_dump[0]){                        /* exact state for byte comparisons (MPI, fd_plan.md H7) */
+    fd3d_dump_state(fd_opt.fd3d_dump, "w", 2, fa);
     for(p = 0; p < 2; p++){
-      fd3d_dump_vec(getenv("FD3D_DUMP"), p ? "rt1" : "rt0", fa[p]->N, rt[p]);
-      fd3d_dump_vec(getenv("FD3D_DUMP"), p ? "tn1" : "tn0", fa[p]->N, m->tn[p]);
+      fd3d_dump_vec(fd_opt.fd3d_dump, p ? "rt1" : "rt0", fa[p]->N, rt[p]);
+      fd3d_dump_vec(fd_opt.fd3d_dump, p ? "tn1" : "tn0", fa[p]->N, m->tn[p]);
     }
   }
   for(p = 0; p < 2; p++){
@@ -1308,7 +1308,7 @@ static int run_tpv14s(double dx, int which, double tend, double gap, int m, doub
   /* strips: cells hs, rows +-band about the trace, 1.5 km beyond the fault ends */
   hs = dx/m;
   nc = (int)ceil(1500.0/hs - 1e-9);
-  grade = getenv("FD3D_TPV14S_GRADE") ? atof(getenv("FD3D_TPV14S_GRADE")) : 1.0;
+  grade = fd_arg("-fd3d_tpv14s_grade") ? atof(fd_arg("-fd3d_tpv14s_grade")) : 1.0;
   th[0] = 0.0;
   th[1] = -30.0;
   for(i = 0; i < 3; i++){
@@ -1382,10 +1382,10 @@ static int run_tpv14s(double dx, int which, double tend, double gap, int m, doub
   printf("tpv%ds: dx %g m, strips dx/%d, branch dip %g, gap %g m, %g s: main fault ruptured %.0f %% (beyond the junction %.0f %%), branch %.0f %%; largest unclamping of the branch's first column before it slips %.2f MPa\n",
          which, dx, m, dipb, gap, tend, 100.0*nrup[0]/fa[0]->N, 100.0*nrup_beyond/(double)((nxm - (int)(16000.0/dx + 0.5))*nz),
          100.0*nrup[1]/fa[1]->N, tnmax/1e6);
-  if(getenv("FD3D_DUMP")){
-    fd3d_dump_state(getenv("FD3D_DUMP"), "w", 2, fa);
+  if(fd_opt.fd3d_dump[0]){
+    fd3d_dump_state(fd_opt.fd3d_dump, "w", 2, fa);
     for(p = 0; p < 2; p++)
-      fd3d_dump_vec(getenv("FD3D_DUMP"), p ? "rt1" : "rt0", fa[p]->N, rt[p]);
+      fd3d_dump_vec(fd_opt.fd3d_dump, p ? "rt1" : "rt0", fa[p]->N, rt[p]);
   }
   for(p = 0; p < 2; p++){
     sprintf(fn, "tpv%ds_rt_%s.dat", which, p ? "branch" : "main");
@@ -1409,7 +1409,7 @@ static int run_tpv14s(double dx, int which, double tend, double gap, int m, doub
 
 /* H10: the main fault of TPV14 alone (vertical, 28 x 15 km, nucleation at x = -8 km), with the
    free surface as (a) images (exact) and (b) one surface layer of cells dx/m, rows +-band about
-   the trace (FD3D_TPV14S_GRADE grades them), FD3D_TPV14S_END metres beyond the fault ends
+   the trace (-fd3d_tpv14s_grade grades them), -fd3d_tpv14s_end metres beyond the fault ends
    (default 1500); prints the differences of rupture time and slip */
 static void tpv14one_run(double dx, double tend, int m, double band, int surf, double *rt, double *slip)
 {
@@ -1436,7 +1436,7 @@ static void tpv14one_run(double dx, double tend, int m, double band, int surf, d
   tpv14_friction(f, nxm, nz, dx, -70e6, -81.6e6, -16000.0);
   if(surf == 2){                                 /* mirror plus opening layer (exact free surface in the limit) */
     hs = dx/m;
-    end = getenv("FD3D_TPV14S_END") ? atof(getenv("FD3D_TPV14S_END")) : 1500.0;
+    end = fd_arg("-fd3d_tpv14s_end") ? atof(fd_arg("-fd3d_tpv14s_end")) : 1500.0;
     nc = (int)ceil(end/hs - 1e-9);
     nxs = (int)floor(nxm*dx/hs + 0.5) + 2*nc;
     nys = 2*(int)ceil(band/hs - 1e-9);
@@ -1457,8 +1457,8 @@ static void tpv14one_run(double dx, double tend, int m, double band, int surf, d
   }
   if(surf == 1){
     hs = dx/m;
-    grade = getenv("FD3D_TPV14S_GRADE") ? atof(getenv("FD3D_TPV14S_GRADE")) : 1.0;
-    end = getenv("FD3D_TPV14S_END") ? atof(getenv("FD3D_TPV14S_END")) : 1500.0;
+    grade = fd_arg("-fd3d_tpv14s_grade") ? atof(fd_arg("-fd3d_tpv14s_grade")) : 1.0;
+    end = fd_arg("-fd3d_tpv14s_end") ? atof(fd_arg("-fd3d_tpv14s_end")) : 1500.0;
     nc = (int)ceil(end/hs - 1e-9);
     nxs = (int)floor(nxm*dx/hs + 0.5) + 2*nc;
     tpv14s_rows(hs, band, grade, &nys, &yc, &wy);
@@ -1471,7 +1471,7 @@ static void tpv14one_run(double dx, double tend, int m, double band, int surf, d
     }
     for(i = 0; i < f->N; i++)
       f->layer->sig0[i] = 120e6;
-    if(getenv("FD3D_TPV14S_NONORMAL"))             /* as the reference: no normal coupling */
+    if(fd_arg("-fd3d_tpv14s_nonormal"))             /* as the reference: no normal coupling */
       f->layer->normal_coupling = 0;
     HEADNODE
       fprintf(stderr, "tpv14one: surface cells dx/%d, %d x %d, band %g m, grade %g, end %g m, L %d\n", m, nxs, nys, band, grade, end, L);
@@ -1541,8 +1541,8 @@ static int run_tpv14one(double dx, double tend, int m, double band)
     rt[i] = malloc(sizeof(double)*N);
     sl[i] = malloc(sizeof(double)*N);
   }
-  /* reference: mirror plus opening layer of 1 km cells over +-FD3D_TPV14ONE_REFBAND (default 20 km) */
-  bref = getenv("FD3D_TPV14ONE_REFBAND") ? atof(getenv("FD3D_TPV14ONE_REFBAND")) : 20000.0;
+  /* reference: mirror plus opening layer of 1 km cells over +--fd3d_tpv14one_refband (default 20 km) */
+  bref = fd_arg("-fd3d_tpv14one_refband") ? atof(fd_arg("-fd3d_tpv14one_refband")) : 20000.0;
   tpv14one_run(dx, tend, 1, bref, 2, rt[2], sl[2]);
   tpv14one_run(dx, tend, m, band, 0, rt[0], sl[0]);
   tpv14one_run(dx, tend, m, band, 1, rt[1], sl[1]);
@@ -1660,10 +1660,10 @@ static int run_multi(double ang, double dip, double tend, int comp, int mir)
         s2 += fa[p]->delta[i];
     printf("fd3d_test multi%s: comp %d, turn %g deg, dip %g deg, %d steps: max |V(two planes) - V(one plane)| %.3e of %.3f m/s; mean slip %.5f (one plane) %.5f (two planes) m; fixed-point iterations last step %d\n",
         mir ? " (half space, images)" : "", comp, ang, dip, ns, emax, smax, s1/f1->N, s2/(2*fa[0]->N), m->last_iters);
-    if(getenv("FD3D_DUMP")){                      /* exact state for byte comparisons (MPI, fd_plan.md H7) */
-      fd3d_dump_state(getenv("FD3D_DUMP"), "w", 2, fa);
+    if(fd_opt.fd3d_dump[0]){                      /* exact state for byte comparisons (MPI, fd_plan.md H7) */
+      fd3d_dump_state(fd_opt.fd3d_dump, "w", 2, fa);
       for(p = 0; p < 2; p++)
-        fd3d_dump_vec(getenv("FD3D_DUMP"), p ? "tn1" : "tn0", fa[p]->N, m->tn[p]);
+        fd3d_dump_vec(fd_opt.fd3d_dump, p ? "tn1" : "tn0", fa[p]->N, m->tn[p]);
     }
     if((ang == 0.0 && dip >= 90.0) || dip < 0.0){
       ok = emax <= (dip < 0.0 ? 1e-7 : 1e-8)*smax;   /* rotated: round-off of the rotations, amplified by the rupture */
@@ -1786,7 +1786,7 @@ static int run_msurf(int comp, double tend)
     return 1;
   }
   f1->layer->normal_coupling = 1;
-  if(getenv("MSURF_ONE")){                         /* debugging: the same single fault through fd3d_msurf */
+  if(fd_arg("-msurf_one")){                         /* debugging: the same single fault through fd3d_msurf */
     h = nz;
     th = fd3d_tab_create_c(nx, h, dx, dt, cL, cT, rho, 0, comp);
     fa[0] = fd3d_create(th);
@@ -1803,8 +1803,8 @@ static int run_msurf(int comp, double tend)
     ztop[0] = -1000.0;
     ytop[1] = -h*dx*cos(d);
     ztop[1] = -1000.0 - h*dx*sin(d);
-    if(getenv("MSURF_DIP2"))
-      dips[1] = atof(getenv("MSURF_DIP2"));     /* a kink in dip at the joint (no reference: runs) */
+    if(fd_arg("-msurf_dip2"))
+      dips[1] = atof(fd_arg("-msurf_dip2"));     /* a kink in dip at the joint (no reference: runs) */
     ms = fd3d_msurf_create(2, fa, ytop, ztop, dips, fs, comp, 0.0, m, nxs, nys, -2000.0, yc, wy, L);
   }
   if(!ms){
@@ -1840,9 +1840,9 @@ static int run_msurf(int comp, double tend)
     printf("fd3d_test msurf: comp %d, dip %g, %d steps: max |V(two faults) - V(one fault)| %.3e of %.3f m/s; mean slip %.5f / %.5f m; outer iterations last step %d\n",
         comp, dip, ns, emax, smax, s1/f1->N, s2/f1->N, ms->last_iters);
     printf("fd3d_test msurf: %s\n", ok ? "PASS" : "FAIL");
-    if(getenv("FD3D_DUMP")){                      /* exact state for byte comparisons (MPI, fd_plan.md H7) */
-      fd3d_dump_state(getenv("FD3D_DUMP"), "w", ms->nf, fa);
-      fd3d_dump_vec(getenv("FD3D_DUMP"), "surf", 3*ms->ly[0]->ns, ms->ly[0]->V3);
+    if(fd_opt.fd3d_dump[0]){                      /* exact state for byte comparisons (MPI, fd_plan.md H7) */
+      fd3d_dump_state(fd_opt.fd3d_dump, "w", ms->nf, fa);
+      fd3d_dump_vec(fd_opt.fd3d_dump, "surf", 3*ms->ly[0]->ns, ms->ly[0]->V3);
     }
     return !ok;
   }
@@ -2161,7 +2161,7 @@ static int main0(int argc, char **argv)
   f->mu_s = 0.677;
   f->mu_d = 0.525;
   f->d0 = 0.40;
-  f->nl = getenv("FD3D_NL") ? 1 : 0;
+  f->nl = fd_arg("-fd3d_nl") ? 1 : 0;
   for(i = 0; i < nx; i++)
     for(j = 0; j < nz; j++){
       x = -15e3 + (i + 0.5)*dx;

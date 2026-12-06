@@ -77,45 +77,20 @@ static PetscErrorCode fd_table_hash(struct fd_vars *fd);
    FD_* environment variables of before 2026-12-06; usage in rsf_init.c and rsf_solve_fd.md) */
 static PetscErrorCode fd_read_opts(struct fd_vars *fd)
 {
-  char method[16];
+  char val[256];
   PetscBool set;
-  PetscInt iv;
+  int k, r;
+  const char *name;
   PetscFunctionBeginUser;
-  PetscCall(PetscOptionsGetString(NULL,NULL,"-fd_hp_method",method,sizeof(method),&set));
-  if(set){
-    PetscCheck(!strcmp(method,"cdh") || !strcmp(method,"dwn"),PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,
-               "-fd_hp_method must be cdh or dwn");
-    fd_opt.hp_method = strcmp(method,"dwn") ? FD_HP_CDH : FD_HP_DWN;
+  /* every setting of fd_opts.h under its own name (a switch without a value counts as 1) */
+  for(k = 0; (name = fd_opts_name(k)) != NULL; k++){
+    val[0] = 0;
+    PetscCall(PetscOptionsGetString(NULL,NULL,name,val,sizeof(val),&set));
+    if(!set)
+      continue;
+    r = fd_opts_set(name, val);
+    PetscCheck(r > 0,PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,"%s: bad value '%s'",name,val);
   }
-  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hp_mem",&fd_opt.hp_mem,NULL));
-  iv = fd_opt.hpcdh_every;
-  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_hpcdh_every",&iv,NULL));
-  fd_opt.hpcdh_every = (int)iv;
-  iv = fd_opt.hpdwn_q;
-  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_hpdwn_q",&iv,NULL));
-  fd_opt.hpdwn_q = (int)iv;
-  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hpdwn_win",&fd_opt.hpdwn_win,NULL));
-  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hpdwn_eva",&fd_opt.hpdwn_eva,NULL));
-  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hpdwn_wit",&fd_opt.hpdwn_wit,NULL));
-  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_hpdwn_mem",&fd_opt.hpdwn_mem,NULL));
-  iv = fd_opt.force_dense;
-  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_force_dense",&iv,NULL));
-  fd_opt.force_dense = (int)iv;
-  iv = fd_opt.poly_full;
-  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_poly_full",&iv,NULL));
-  fd_opt.poly_full = (int)iv;
-  iv = fd_opt.ct_explicit;
-  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_ct_explicit",&iv,NULL));
-  fd_opt.ct_explicit = (int)iv;
-  iv = fd_opt.reorder;
-  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_reorder",&iv,NULL));
-  fd_opt.reorder = (int)iv;
-  iv = fd_opt.profile;
-  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_profile",&iv,NULL));
-  fd_opt.profile = (int)iv;
-  iv = fd_opt.verbose;
-  PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_verbose",&iv,NULL));
-  fd_opt.verbose = (int)iv;
   fd->debug = PETSC_FALSE;
   fd->debug_reentry = PETSC_FALSE;
   fd->surf_trim = 0.0;

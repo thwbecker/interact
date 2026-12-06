@@ -4,6 +4,7 @@
 #include <string.h>
 #include <math.h>
 #include "fd3d.h"
+#include "fd_opts.h"
 
 /* ---------------- Tada (2006) Appendix A ---------------- */
 /* Heaviside step (0 at 0) and sign, as in fd_kernels.c */
@@ -550,7 +551,7 @@ struct fd3d *fd3d_create3(struct fd3d_tab *t, int nzp, int mirror, int next)
   f->nzp = nzp;
   f->mirror = mirror;
   f->next = next;
-  f->nk = getenv("FD3D_NK") ? atoi(getenv("FD3D_NK")) : 0;   /* tests; rsf_solve sets it from -fd_nk */
+  f->nk = fd_opt.fd3d_nk;                            /* tests; rsf_solve sets it from -fd_nk */
   {                                                /* column blocks for the local solves (MPI) */
     size = t->mpi_size;
     f->ccounts = (int *)malloc(sizeof(int)*size);
@@ -566,7 +567,7 @@ struct fd3d *fd3d_create3(struct fd3d_tab *t, int nzp, int mirror, int next)
       }
     }
   }
-  f->kdamp = getenv("FD3D_KDAMP") ? atof(getenv("FD3D_KDAMP")) : 0.5;
+  f->kdamp = fd_opt.fd3d_kdamp;
   size_t M = (size_t)t->Mx*t->Mz;
   f->t = t;
   f->N = N;
@@ -994,7 +995,7 @@ static int step_solve_g(struct fd3d *f, const double *Hx, const double *guess, c
        its solution); this removes most of the cost of the later sweeps */
     chg = (char *)malloc(N);
     act = (char *)malloc(N);
-    use_act = !getenv("FD3D_NO_ACTIVE");
+    use_act = fd_opt.fd3d_active;
     nzp = f->nzp;
     nxx = t->nx;
     i_lo = f->c0*nzp;
@@ -1588,7 +1589,7 @@ int fd3d_step_k(struct fd3d *f, const double *load, int k)
       if(vn > 2.0*vo + 1e-12)
         it = 500;
     }
-    if(getenv("FD3D_DEBUG") && (it >= 500 || !isfinite(Vit[0]))){
+    if(fd_opt.fd3d_debug && (it >= 500 || !isfinite(Vit[0]))){
       vo_2 = 0.0;
       vn_2 = 0.0;
       io = 0;
@@ -3215,7 +3216,7 @@ static int surf_solve(struct fd3d_layer *ly, int nl, double hw, const double Es[
   int jj;
   int nj;
   double s;
-  if(getenv("FD_SURF_JACOBI")){
+  if(fd_opt.surf_jacobi){
     ns = ly->ns;
     for(inner = 0; inner < 500; inner++){
       chi = 0.0;
@@ -4182,13 +4183,12 @@ static void multi_rows(const struct fd3d_multi *m, int p, int *i0, int *i1)
    increment, default 1e-10); FD3D_DP=0 keeps all lags (the dense windows). */
 static int g_dp = -1;
 static double g_dp_tol = 1e-10;
-/* partitioned dense tables on (FD3D_DP, default 1) and their tolerance (FD3D_DP_TOL) */
+/* partitioned dense tables on (-fd3d_dp, default 1) and their tolerance (-fd3d_dp_tol) */
 static int dp_enabled(void)
 {
   if(g_dp < 0){
-    g_dp = getenv("FD3D_DP") ? atoi(getenv("FD3D_DP")) : 1;
-    if(getenv("FD3D_DP_TOL"))
-      g_dp_tol = atof(getenv("FD3D_DP_TOL"));
+    g_dp = fd_opt.fd3d_dp;
+    g_dp_tol = fd_opt.fd3d_dp_tol;
   }
   return g_dp;
 }
@@ -4726,7 +4726,7 @@ struct fd3d_multi *fd3d_multi_create(int np, struct fd3d **f, const struct fd3d_
       dtab_alloc(&c->hn, nr, rid, ns, cid, L, rwn, m->mpi_rank);
       kis = malloc(sizeof(double)*L);
       kin = malloc(sizeof(double)*L);
-      corners = !(getenv("FD3D_CORNERS") && atoi(getenv("FD3D_CORNERS")) == 0);
+      corners = fd_opt.fd3d_corners;
       if(corners){
         /* all source cells per receiver and time at once (cross_resp_all, shared corners): the
            ramp values of every cell at T1, T2 and each lag, then the entries as before */
@@ -4786,7 +4786,7 @@ struct fd3d_multi *fd3d_multi_create(int np, struct fd3d **f, const struct fd3d_
       }
       free(kis);
       free(kin);
-      if(getenv("FD3D_DP_DIAG"))
+      if(fd_opt.fd3d_dp_diag)
         fprintf(stderr, "fd3d_multi: pair %d -> %d: L %d, entries %zu / %zu with a middle (shear) %zu / %zu (normal); lags stored %zu / %zu of %zu / %zu in the windows; entries with all %d runs used %zu / %zu\n",
             q, p, L, c->hs.nmid, c->hs.nent, c->hn.nmid, c->hn.nent, c->hs.nw, c->hn.nw, c->hs.nlag_win, c->hn.nlag_win, FD3D_DP_MAXMID, c->hs.nmaxed, c->hn.nmaxed);
       c->Ks = c->hs.Ks;                                /* own rows, (i - r0) x ns */
@@ -5201,20 +5201,20 @@ struct fd3d_msurf *fd3d_msurf_create(int nf, struct fd3d **f, const double *ytop
       return NULL;
     }
     f[k]->layer = s->ly[k];
-    if(getenv("FD_MSURF_CUT")){
+    if(fd_opt.msurf_cut > 0.0){
       /* experiment (fd_plan.md H2, "local exact, far approximate"): fault k does not interact
          with surface rows farther than the cutoff from its trace (horizontal distance): their
          fault-to-surface tables (all parts) and surface-to-fault tables (dynamic parts) are
          zeroed; the statics stay exact through Is */
       ly = s->ly[k];
-      cut = atof(getenv("FD_MSURF_CUT"));
+      cut = fd_opt.msurf_cut;
       nys_2 = ly->nys;
       nz = ly->nz;
       nkk = ly->nk;
       Lk = ly->L;
       ncut = 0;
       nfs = (size_t)nys_2*nz;
-      taper = getenv("FD_MSURF_TAPER") ? atof(getenv("FD_MSURF_TAPER")) : 0.0;
+      taper = fd_opt.msurf_taper;
       for(q2 = 0; q2 < nys_2; q2++){
         /* weight 1 within the cutoff, a cosine taper over the next `taper` metres, 0 beyond */
         dd = fabs(ly->yc[q2] - ytop[k]);
@@ -5569,7 +5569,7 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
       lx_inv(L0, nys, Ys + (size_t)c*Mh*nys, L0->nxs, 1, -hw, rhs + (size_t)c*ns);
     inner = surf_solve(L0, nl, hw, Es, rhs, V3, S3, P3, tmps);
     L0->n_inner += inner;
-    if(!getenv("FD_SURF_NOAA")){
+    if(fd_opt.surf_aa){
       /* Anderson acceleration of the fault-surface fixed point (fd_plan.md H4): x = the surface
          rates fed into the fault solves, g = the surface rates that come back; with the
          differences of the last aa_m residuals f = g - x, the next x is g - dG gamma where gamma
@@ -5652,7 +5652,7 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
 #undef AA_M
   L0->n_outer += it + 1;
   L0->n_steps++;
-  if(getenv("FD_DEBUG_ITERS") && (L0->n_steps % 20 == 0))
+  if(fd_opt.debug_iters && (L0->n_steps % 20 == 0))
     fprintf(stderr, "fd3d_msurf_step %i: outer iterations %d (mean %.1f), inner mean %.1f\n",
         (int)L0->n_steps, it + 1, (double)L0->n_outer/L0->n_steps, (double)L0->n_inner/L0->n_steps);
   s->last_iters = it + 1;
@@ -5991,23 +5991,13 @@ static void strips_fgather(const struct fd3d_strips *s, int k, double *v)
 static void strips_choose_solver(struct fd3d_strips *s)
 {
   int k, i, na;
-  const char *e;
   na = 0;
   for(k = 0; k < s->nf; k++)
     for(i = 0; i < s->ly[k]->ns; i++)
       na += 3*s->active[k][i];
   s->solver = na <= FD3D_STRIPS_LU_MAX ? 0 : 2;
-  if(getenv("FD_STRIPS_GMRES"))
-    s->solver = 1;
-  e = getenv("FD_STRIPS_SOLVER");
-  if(e){
-    if(!strcmp(e, "lu"))
-      s->solver = 0;
-    else if(!strcmp(e, "circ"))
-      s->solver = 1;
-    else if(!strcmp(e, "bj"))
-      s->solver = 2;
-  }
+  if(fd_opt.strips_solver >= 0)                     /* -fd_strips_solver lu|circ|bj */
+    s->solver = fd_opt.strips_solver;
 }
 /* owners of the receiver cells and the gather lists (after the masks) */
 static void strips_owners(struct fd3d_strips *s)
@@ -6158,7 +6148,7 @@ static void strips_trim(struct fd3d_strips *s)
   double *marg[FD3D_MULTI_MAX], ax[4][2], d[2], *X, *Xi, *Xj;
   double dk, dq, dmin, ck, sk, cq, sq, hxi, hyi, hxj, hyj;
   int changed, k, q, i, j;
-  if(getenv("FD_STRIPS_NOTRIM"))
+  if(!fd_opt.strips_trim)
     return;
   /* margin of each cell: distance to the nearest other trace minus to its own */
   for(k = 0; k < s->nf; k++){
@@ -6459,7 +6449,7 @@ void fd3d_strips_free(struct fd3d_strips *s)
   int k, q;
   if(!s)
     return;
-  if(getenv("FD_STRIPS_DIAG") && s->n_solves > 0 && s->mpi_rank == 0)
+  if(fd_opt.strips_diag && s->n_solves > 0 && s->mpi_rank == 0)
     fprintf(stderr, "fd3d_strips: solver %d, %ld solves, %.1f GMRES iterations per solve\n", s->solver, s->n_solves, (double)s->n_gmres/s->n_solves);
   if(s->mx)
     fd3d_multi_free(s->mx);
@@ -6921,7 +6911,7 @@ static void strips_bj_setup(struct strips_ctx *x)
     dgbtrf_(&n, &n, &kl, &ku, s->bab[k], &ld, s->bpiv[k], &info);
     if(info != 0)
       fprintf(stderr, "fd3d_strips: strip %d band operator singular (dgbtrf %d)\n", k, info);
-    if(getenv("FD_STRIPS_DIAG"))
+    if(fd_opt.strips_diag)
       fprintf(stderr, "fd3d_strips: strip %d: %d unknowns, reach %d cells, band %d, %.1f MB\n", k, n, s->bR[k], kl, 8e-6*ld*(double)n);
     free(bmap);
     free(v);
@@ -7804,12 +7794,12 @@ double fd3d_h6_step_check(int nsteps, int sw, double th_deg, int verbose)
         sv = fmax(sv, fabs(fa[k]->V[i]));
       }
   }
-  if(getenv("FD3D_DUMP")){
-    fd3d_dump_state(getenv("FD3D_DUMP"), "w", 2, fa);
-    fd3d_dump_state(getenv("FD3D_DUMP"), "a", 2, fb);
-    fd3d_dump_vec(getenv("FD3D_DUMP"), "msurf", 3*ms->ly[0]->ns, ms->ly[0]->V3);
+  if(fd_opt.fd3d_dump[0]){
+    fd3d_dump_state(fd_opt.fd3d_dump, "w", 2, fa);
+    fd3d_dump_state(fd_opt.fd3d_dump, "a", 2, fb);
+    fd3d_dump_vec(fd_opt.fd3d_dump, "msurf", 3*ms->ly[0]->ns, ms->ly[0]->V3);
     for(k = 0; k < 2; k++)
-      fd3d_dump_vec(getenv("FD3D_DUMP"), k ? "strip1" : "strip0", 3*st->ly[k]->ns, st->ly[k]->V3);
+      fd3d_dump_vec(fd_opt.fd3d_dump, k ? "strip1" : "strip0", 3*st->ly[k]->ns, st->ly[k]->V3);
   }
   if(verbose)
     printf("h6step: %d steps (%s), strike %g: max |tau(strips) - tau(G3b)| %.3e of %.3e (traction change), max |V diff| %.3e of %.3e; outer iterations %.1f, GMRES %.1f per step\n",
@@ -7871,16 +7861,16 @@ int fd3d_h6_strike_run(double ang, int m, int nsteps, double *tau, int verbose)
   double dmin;
   int a0;
   int a1;
-  /* H9: FD3D_H6_JUNCTION=1 starts fault 1 at the end of fault 0's trace (x = 4 km), so the two
+  /* H9: -fd3d_h6_junction 1 starts fault 1 at the end of fault 0's trace (x = 4 km), so the two
      faults meet at a corner (a bend in map view) instead of being 3 km apart; =2 starts it at
      the middle of fault 0's trace (x = 2 km), a branch */
-  junction = getenv("FD3D_H6_JUNCTION") ? atoi(getenv("FD3D_H6_JUNCTION")) : 0;
+  junction = fd_opt.fd3d_h6_junction;
   if(junction){
     O[1][0] = junction == 2 ? 0.5*nx*dx : nx*dx;
     O[1][1] = 0.0;
-    /* FD3D_H6_GAP=<m>: fault 1 starts that far along its strike from the junction (the gap rule
+    /* -fd3d_h6_gap <m>: fault 1 starts that far along its strike from the junction (the gap rule
        of the branch benchmarks) */
-    gap = getenv("FD3D_H6_GAP") ? atof(getenv("FD3D_H6_GAP")) : 0.0;
+    gap = fd_opt.fd3d_h6_gap;
     O[1][0] += gap*cos(ang*M_PI/180.0);
     O[1][1] += gap*sin(ang*M_PI/180.0);
   }

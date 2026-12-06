@@ -115,13 +115,13 @@ int main(int argc, char **argv)
     return 1;
   }
   s = fd_sys_create(&segs, &pair, 1, NULL, NULL, FD_MODE_INPLANE, dt, AL, BE, RHO, -1);
-  if(getenv("FD_CONV_B") && getenv("FD_CONV_B")[0]){
-    e = fd_sys_set_conv(s, atoi(getenv("FD_CONV_B")), 1);
+  if(fd_arg("-fd_conv_b") && fd_arg("-fd_conv_b")[0]){
+    e = fd_sys_set_conv(s, atoi(fd_arg("-fd_conv_b")), 1);
     fprintf(stderr, "partitioned convolution: %s, B %d, D %d\n", e ? "failed" : (s->conv ? "on" : "not needed"), s->B, s->D);
   }
   st = fd_state_create(n);
   st->normal_coupling = 0;
-  st->nl = (getenv("FD_NL") && getenv("FD_NL")[0]) ? 1 : 0;       /* second-order marching */
+  st->nl = (fd_arg("-fd_nl") && fd_arg("-fd_nl")[0]) ? 1 : 0;       /* second-order marching */
   fr.N = n;
   fr.dugdale = 0;
   fr.d0 = 0.40;
@@ -325,13 +325,13 @@ static int run_hd(int argc, char **argv)
       }
     }
   s = fd_sys_create(&segs, pairs, 2, NULL, NULL, FD_MODE_INPLANE, dt, AL, BE, RHO, -1);
-  if(getenv("FD_CONV_B") && getenv("FD_CONV_B")[0]){
-    e = fd_sys_set_conv(s, atoi(getenv("FD_CONV_B")), 1);
+  if(fd_arg("-fd_conv_b") && fd_arg("-fd_conv_b")[0]){
+    e = fd_sys_set_conv(s, atoi(fd_arg("-fd_conv_b")), 1);
     fprintf(stderr, "partitioned convolution: %s, B %d, D %d\n", e ? "failed" : (s->conv ? "on" : "not needed"), s->B, s->D);
   }
   st = fd_state_create(N);
-  st->normal_coupling = getenv("FD_NOCOUP") ? 0 : 1;
-  st->nl = (getenv("FD_NL") && getenv("FD_NL")[0]) ? 1 : 0;
+  st->normal_coupling = fd_arg("-fd_nocoup") ? 0 : 1;
+  st->nl = (fd_arg("-fd_nl") && fd_arg("-fd_nl")[0]) ? 1 : 0;
   fr.N = N;
   fr.dugdale = 0;
   fr.d0 = 0.10;
@@ -504,7 +504,7 @@ static int run_fsrup(int argc, char **argv)
   segs.seg = seg;
   segs.gidx = gidx;
   fd_tables_set_halfplane(hp ? 1 : 0);
-  tol = getenv("FD_FSRUP_TOL") ? atof(getenv("FD_FSRUP_TOL")) : 1e-12;
+  tol = fd_arg("-fd_fsrup_tol") ? atof(fd_arg("-fd_fsrup_tol")) : 1e-12;
   pairs[0] = fd_pair_build(seg, seg, FD_MODE_INPLANE, dt, 1.0, AL, BE, RHO, tol, nsteps + 2, 1, 0, err);
   if(!pairs[0]){
     fprintf(stderr, "table build failed: %s\n", err);
@@ -516,8 +516,8 @@ static int run_fsrup(int argc, char **argv)
     return 1;
   }
   st = fd_state_create(N);
-  st->nl = getenv("FD_FSRUP_FIRST") ? 0 : 1;
-  st->normal_coupling = getenv("FD_FSRUP_NONORMAL") ? 0 : 1;
+  st->nl = fd_arg("-fd_fsrup_first") ? 0 : 1;
+  st->normal_coupling = fd_arg("-fd_fsrup_nonormal") ? 0 : 1;
   fr.N = N;
   fr.dugdale = 0;
   fr.d0 = 0.40;

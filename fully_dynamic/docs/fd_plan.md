@@ -3685,6 +3685,43 @@ reasonable tolerances; document all code; reassess efficiency and accuracy.
   of 4 (now commented), fd_hpdwn.c 4 of 13, fd_hpcdh.c 5 of 21; 174 of 346 in all (some are
   documented in their headers). To do file by file, with the efficiency and accuracy review.
 
+### Options instead of environment variables, 3-D and test drivers (2026-12-06)
+
+fd_opts.c now holds one table of all settings (name, kind, address): rsf_solve looks each name up
+in its options (fd_read_opts loops over fd_opts_name and calls fd_opts_set; a switch without a
+value counts as 1, a bad value stops with a message), and the test drivers set them from their
+command lines (fd_opts_args). The 3-D library reads fd_opt instead of 27 getenv calls: -fd3d_nk,
+-fd3d_kdamp, -fd3d_active (was FD3D_NO_ACTIVE), -fd3d_dp, -fd3d_dp_tol, -fd3d_corners,
+-fd_strips_solver lu|circ|bj (FD_STRIPS_GMRES was circ), -fd_strips_trim (was FD_STRIPS_NOTRIM),
+-fd_surf_jacobi, -fd_surf_aa (was FD_SURF_NOAA), -fd_msurf_cut, -fd_msurf_taper,
+-fd3d_h6_junction, -fd3d_h6_gap, -fd3d_dump <file>, and the diagnostics -fd3d_debug,
+-fd_debug_iters, -fd_strips_diag, -fd3d_dp_diag. The drivers' own case switches (FD3D_NL,
+FD_CONV_B, FD3D_TPV14_STATIONS, ...) are "-name value" pairs on their command lines with the
+name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2000:0), kept by
+fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
+run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
+
+### History products in row blocks (2026-12-06)
+
+Thor's PD13 run at 250 m with single-precision lag values (16 OpenMP threads, phase 1): lag data
+4115 -> 2548 MB, but history 1155 -> 1120 s and the phase 1263 -> 1237 s; same phase line (8083
+steps, 1.333 m/s, 11.3982 m). So the history product was not limited by the size of the tables.
+The likely cause: fd_ctab_hist summed row by row, and every receiver row read the whole history of
+its source segment (ns sources x L lags, one ring slice per lag), some 6.5 GB per step at 250 m.
+fd_ctab_hist now takes the rows in blocks (8 to 64 rows, at least four blocks per thread) with the
+source elements outermost inside a block, so each source's history column is read once per block;
+each row still sums its terms in the original order (ctab_entry adds into the row's running sum),
+so the result is bit-identical (benchmark checksums equal; two-splay section phase slip file
+identical to the row-by-row run). One core, explicit lags per entry 200 / 400 / 800 / 1500: row
+by row 0.079 / 0.218 / 0.448 / 0.480 s, blocks 0.107 / 0.191 / 0.322 / 0.315 s (the 1500 case
+with 160 x 900 entries, the others 200 x 700). With short windows the blocks lose (per-entry data
+and W chunks are no longer read in order), so by default the blocks are used from 300 explicit
+lags per entry on (c->nw >= 300 ne); -fd_hist_blocks 0 / 1 forces rows / blocks. Tiles of rows x
+sources (16 to 256 sources) were slower than both on long windows (the tile's history no longer
+fits the cache) and dropped. PD13 at 250 m has roughly 300 explicit lags per entry (an estimate
+from the lag data), i.e. near the switch, and the single-core numbers here need not carry over to
+16 threads sharing the cache: to be measured with -fd_hist_blocks 0 and 1.
+
 ### Options instead of environment variables, 2-D and driver (2026-12-06)
 
 Thor's request: no settings through environment variables in rsf_solve. src/includes/fd_opts.h,
@@ -3976,7 +4013,7 @@ the difference cancels. Now theta exp(-x) + dt (1 - exp(-x))/x (series below x =
 to rounding otherwise; TPV101 against the prototype unchanged (1e-8 test).
 TPV14/15 against the SCEC stations was not re-run: at 500 m it takes about 8 minutes on 16 ranks
 (an hour or more on the sandbox's one core) and the 1 km results are recorded (H13); for the
-workstation: FD3D_TPV14_STATIONS="0:2000:0,1:2000:0" fd3d_test tpv14 500 14 12 and
+workstation: fd3d_test tpv14 500 14 12 -fd3d_tpv14_stations 0:2000:0,1:2000:0 and
 benchmarks/tpv14_stcmp.py with the SCEC files.
 
 ### M11: anchors after the last arrival; one element size for straight splays (2026-11-20)

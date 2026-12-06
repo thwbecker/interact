@@ -352,12 +352,18 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -fd_no_poly             2-D: do not join straight runs into polylines\n");
   fprintf(stderr,"  -fd_mpi_allrows         every MPI rank builds all table rows (a check of the row split)\n");
   fprintf(stderr,"  -fd_reorder <0|1>       reverse Cuthill-McKee order of the band of the step operators (default 1)\n");
+  fprintf(stderr,"  -fd_hist_blocks <-1|0|1> history products of the dense tables in row blocks (1), row\n");
+  fprintf(stderr,"                          by row (0) or by the explicit lags per entry (-1, default)\n");
   fprintf(stderr,"  -fd_profile <0|1>       time history, static, solve and push of each phase (default 0)\n");
   fprintf(stderr,"  -fd_verbose <0|1>       set-up details (DWN blocks and frequencies; default 0)\n");
   fprintf(stderr,"  -fd_debug               state and step diagnostics of the phases\n");
   fprintf(stderr,"  -fd_debug_reentry       check the state handed back to QD\n");
   fprintf(stderr,"  -fd_force_msurf         3-D: several-fault surface path even where not needed (a check)\n");
   fprintf(stderr,"  -fd_surf_trim <m>       3-D experiment: virtual surface only within this distance of the traces\n");
+  fprintf(stderr,"  3-D: -fd3d_kdamp <f> (0.5), -fd3d_active <0|1> (1), -fd3d_dp <0|1> (1), -fd3d_dp_tol <f> (1e-10),\n");
+  fprintf(stderr,"       -fd3d_corners <0|1> (1), -fd_strips_solver <lu|circ|bj> (by size), -fd_strips_trim <0|1> (1),\n");
+  fprintf(stderr,"       -fd_surf_jacobi <0|1> (0), -fd_surf_aa <0|1> (1), -fd_msurf_cut <m>, -fd_msurf_taper <m>\n");
+  fprintf(stderr,"       (experiment), diagnostics -fd3d_debug, -fd_debug_iters, -fd_strips_diag, -fd3d_dp_diag <0|1>\n");
   fprintf(stderr,"\n");
   fprintf(stderr,"interaction-matrix backend\n");
   fprintf(stderr,"  -use_hmatrix <0..5>     0 dense (default) 1 HTOOL 2 H2OPUS 3 HACApK 4 hmmvp 5 BigWham\n");

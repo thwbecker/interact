@@ -378,16 +378,25 @@ last arrival (a check). See fd_plan.md M11.
 ## Settings that were environment variables (2026-12-06)
 
 All settings of the fully dynamic code are now `rsf_solve` options (listed by `rsf_solve -h`); the
-code reads no `FD_*` environment variables any more (the 3-D test switches follow). The former names
+code reads no environment variables any more. The former names
 map as follows: FD_HP_METHOD -> `-fd_hp_method cdh|dwn`, FD_HP_MEM -> `-fd_hp_mem`,
 FD_HPCDH_EVERY -> `-fd_hpcdh_every`, FD_HPDWN_Q, _WIN, _EVA, _WIT, _MEM -> `-fd_hpdwn_q`, `-fd_hpdwn_win`,
 `-fd_hpdwn_eva`, `-fd_hpdwn_wit`, `-fd_hpdwn_mem`, FD_HPDWN_VERBOSE -> `-fd_verbose 1`,
 FD_CT_OFF -> `-fd_ctol 0`, FD_CT_EXPLICIT -> `-fd_ct_explicit`, FD_FORCE_DENSE -> `-fd_force_dense 1`,
 FD_POLY_FULL -> `-fd_poly_full 1`, FD_NO_POLY -> `-fd_no_poly`, FD_MPI_ALLROWS -> `-fd_mpi_allrows`,
-FD_REORDER -> `-fd_reorder`, FD_PROFILE -> `-fd_profile 1`, FD_DEBUG -> `-fd_debug`,
+FD_REORDER -> `-fd_reorder`, FD_PROFILE -> `-fd_profile 1` (new: `-fd_hist_blocks -1|0|1`, how the
+history products of the dense tables are ordered, see fd_plan.md), FD_DEBUG -> `-fd_debug`,
 FD_DEBUG_REENTRY -> `-fd_debug_reentry`, FD_FORCE_MSURF -> `-fd_force_msurf`, FD_SURF_BAND ->
 `-fd_surf_trim` (renamed, since `-fd_surface_band` exists), RSF_DEBUG_DOMAIN -> `-rsf_debug_domain`.
 Removed as obsolete: FD_COARSE_OFF (`-fd_coarse 0` already switches the coarse history off),
 FD_HPDWN_ZGEMM (the BLAS product path of the DWN tables), FD_HPDWN_LFULL and FD_HPDWN_HFRAC (DWN
-period and wavenumber experiments). The test drivers (fd_dynamic, fd3d_test, test_fd_*) take the
-same options on their command lines.
+period and wavenumber experiments). 3-D: FD3D_NK -> `-fd3d_nk`, FD3D_KDAMP -> `-fd3d_kdamp`,
+FD3D_NO_ACTIVE -> `-fd3d_active 0`, FD3D_DP, FD3D_DP_TOL -> `-fd3d_dp`, `-fd3d_dp_tol`, FD3D_CORNERS ->
+`-fd3d_corners`, FD_STRIPS_SOLVER and FD_STRIPS_GMRES -> `-fd_strips_solver lu|circ|bj`,
+FD_STRIPS_NOTRIM -> `-fd_strips_trim 0`, FD_SURF_JACOBI -> `-fd_surf_jacobi 1`, FD_SURF_NOAA ->
+`-fd_surf_aa 0`, FD_MSURF_CUT, FD_MSURF_TAPER -> `-fd_msurf_cut`, `-fd_msurf_taper`, FD3D_DUMP ->
+`-fd3d_dump <file>`, FD3D_DEBUG, FD_DEBUG_ITERS, FD_STRIPS_DIAG, FD3D_DP_DIAG -> `-fd3d_debug 1`,
+`-fd_debug_iters 1`, `-fd_strips_diag 1`, `-fd3d_dp_diag 1`. The test drivers (fd_dynamic, fd3d_test,
+test_fd_*) take the same settings, and their own case switches, as `-name value` pairs on their
+command lines (e.g. `fd3d_test tpv14 500 14 12 -fd3d_tpv14_stations 0:2000:0,1:2000:0`,
+`fd_dynamic hd 500 100 8 -fd_nl 1`).

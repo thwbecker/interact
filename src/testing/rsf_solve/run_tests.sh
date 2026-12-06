@@ -109,7 +109,7 @@ if want unit; then
   done
   # the coupled rate-and-state solve of the dynamic phase, slip in both directions (2026-11-18)
   check "rate and state solve, Newton" "../bin/test_fd_rsf"
-  check "rate and state solve, elementwise fallback" "TFR_MAXIT=1 ../bin/test_fd_rsf"
+  check "rate and state solve, elementwise fallback" "../bin/test_fd_rsf -tfr_maxit 1"
   if have_python; then
     # reflected half-plane stresses by DWN (fd_plan.md M10) against the prototype
     check "half plane DWN against the prototype" "python3 ../$d/py/test_fd_hpdwn.py ../bin/test_fd_hpdwn"
@@ -133,7 +133,7 @@ if want unit; then
   # 3-D kernels, surface layer and surface stability, quasi-2-D limit, plane pairs
   check "3-D kernels" "../bin/fd3d_test kernels ../$d/ref/ref_fd3d_kernels.txt"
   check "3-D surface layer" "../bin/fd3d_test layer ../$d/ref/ref_fd3d_layer.txt"
-  check "3-D surface layer (FFT)" "FD3D_LAYER_FFT=1 ../bin/fd3d_test layer ../$d/ref/ref_fd3d_layer.txt"
+  check "3-D surface layer (FFT)" "../bin/fd3d_test layer ../$d/ref/ref_fd3d_layer.txt -fd3d_layer_fft 1"
   check "3-D virtual surface" "../bin/fd3d_test surf ../$d/ref/ref_fd3d_surf.txt"
   check "3-D quasi-2-D limit" "../bin/fd3d_test q2d ../$d/ref/ref_fd3d_q2d.txt"
   check "3-D parallel plane pair" "../bin/fd3d_test pair"
@@ -155,16 +155,16 @@ if want ruptures; then
   echo "== ruptures: test drivers against the prototype and earlier values"
   # TPV205-2D at 100 m against the prototype station series, direct and partitioned convolution
   for B in "" 16; do
-    check "TPV205-2D (convolution ${B:-direct})" "FD_CONV_B=$B ../bin/fd_dynamic tpv205 100 12 ../$d/ref/ref_tpv205_dx100.txt"
+    check "TPV205-2D (convolution ${B:-direct})" "../bin/fd_dynamic tpv205 100 12 ../$d/ref/ref_tpv205_dx100.txt ${B:+-fd_conv_b $B}"
   done
   # Harris and Day case D, two segments with normal-stress coupling, both step senses
   for W in 500 -500; do
     ref=$d/ref/ref_hd_D_W`echo $W | sed 's/-/m/'`_dx100.txt
-    check "Harris and Day D (W $W)" "FD_CONV_B=16 ../bin/fd_dynamic hd $W 100 8 ../$ref"
+    check "Harris and Day D (W $W)" "../bin/fd_dynamic hd $W 100 8 ../$ref -fd_conv_b 16"
   done
   # second-order marching (Stepper.enable_nl)
-  check "Harris and Day D (W 500), second order" "FD_NL=1 ../bin/fd_dynamic hd 500 100 8 ../$d/ref/ref_hd_nl_W500_dx100.txt"
-  check "TPV205-2D, second order" "FD_NL=1 ../bin/fd_dynamic tpv205 100 12 ../$d/ref/ref_tpv205_nl_dx100.txt"
+  check "Harris and Day D (W 500), second order" "../bin/fd_dynamic hd 500 100 8 ../$d/ref/ref_hd_nl_W500_dx100.txt -fd_nl 1"
+  check "TPV205-2D, second order" "../bin/fd_dynamic tpv205 100 12 ../$d/ref/ref_tpv205_nl_dx100.txt -fd_nl 1"
   # 2-D in-plane half plane with exact kernels (M10, M11): spontaneous rupture on a 3 km fault
   # of 200 m dipping 30 degrees, buried (top 400 m) or reaching the surface, thrust and normal.
   # Cagniard-de Hoop tables (the default since 2026-11-22): within 1 cm of the values of
@@ -187,7 +187,7 @@ if want ruptures; then
   check "3-D virtual surface stability" "../bin/fd3d_test surfstab 4"
   # 3-D mirror-image free surface against the explicit doubled fault
   check "3-D mirror surface" "../bin/fd3d_test mirror 500 6"
-  check "3-D mirror surface, second order" "FD3D_NL=1 ../bin/fd3d_test mirror 500 6"
+  check "3-D mirror surface, second order" "../bin/fd3d_test mirror 500 6 -fd3d_nl 1"
   # 3-D stepover smoke test: case-B strength, 500 m step, 500 m elements: segment 1 must rupture
   check "3-D stepover (segment 1 triggered)" "../bin/fd3d_test stepover -500 500 12 0.25 0.645 > so.out; grep -q 'segment 1 triggered' so.out && grep -q 'ruptured 2[0-9].[0-9] km (max slip 1.1' so.out && echo 'segment 1 triggered: PASS'"
   # several faults with one virtual surface (G3b): a dipping fault split along dip reproduces it
@@ -200,8 +200,8 @@ if want ruptures; then
   if have_python; then
     # D1: partitioned dense lag tables against all lags, TPV14 at 1 km over 10 s, exact dumps
     # within 1e-7 relative; H8: band block-Jacobi strip solve against dense LU within 1e-10
-    check "3-D TPV14 partitioned tables against all lags" "FD3D_DP=0 FD3D_DUMP=dp0.txt ../bin/fd3d_test tpv14 1000 14 10 > /dev/null 2>&1 && FD3D_DP=1 FD3D_DUMP=dp1.txt ../bin/fd3d_test tpv14 1000 14 10 > /dev/null 2>&1 && python3 ../$d/py/fd3d_dumpdiff.py dp0.txt dp1.txt 1e-7"
-    check "3-D strips, band preconditioned solve against LU" "FD_STRIPS_SOLVER=lu FD3D_DUMP=sv0.txt ../bin/fd3d_test h6step 12 2 > /dev/null 2>&1 && FD_STRIPS_SOLVER=bj FD3D_DUMP=sv1.txt ../bin/fd3d_test h6step 12 2 > /dev/null 2>&1 && python3 ../$d/py/fd3d_dumpdiff.py sv0.txt sv1.txt 1e-10"
+    check "3-D TPV14 partitioned tables against all lags" "../bin/fd3d_test tpv14 1000 14 10 -fd3d_dp 0 -fd3d_dump dp0.txt > /dev/null 2>&1 && ../bin/fd3d_test tpv14 1000 14 10 -fd3d_dp 1 -fd3d_dump dp1.txt > /dev/null 2>&1 && python3 ../$d/py/fd3d_dumpdiff.py dp0.txt dp1.txt 1e-7"
+    check "3-D strips, band preconditioned solve against LU" "../bin/fd3d_test h6step 12 2 -fd_strips_solver lu -fd3d_dump sv0.txt > /dev/null 2>&1 && ../bin/fd3d_test h6step 12 2 -fd_strips_solver bj -fd3d_dump sv1.txt > /dev/null 2>&1 && python3 ../$d/py/fd3d_dumpdiff.py sv0.txt sv1.txt 1e-10"
   else
     skip "3-D dump comparisons (TPV14, strips)" "no python3"
   fi
@@ -229,14 +229,14 @@ if want mpi; then
     mkdir -p $tmp/mpi1 $tmp/mpi3
     # the 3-D marcher, bit-identical on 1 and 3 ranks (S2); the virtual surface split by
     # wavenumber (S3): TPV10 at 1 km for 3 s
-    check "3-D marcher on 1 and 3 ranks" "cd mpi1 && FD3D_NL=1 ../../bin/fd3d_test tpv101 500 - 4 > out 2>/dev/null; cd ../mpi3 && FD3D_NL=1 $mpi -np 3 ../../bin/fd3d_test tpv101 500 - 4 > out 2>/dev/null; cd .. && cmp mpi1/tpv101_rt.dat mpi3/tpv101_rt.dat && echo identical"
+    check "3-D marcher on 1 and 3 ranks" "cd mpi1 && ../../bin/fd3d_test tpv101 500 - 4 -fd3d_nl 1 > out 2>/dev/null; cd ../mpi3 && $mpi -np 3 ../../bin/fd3d_test tpv101 500 - 4 -fd3d_nl 1 > out 2>/dev/null; cd .. && cmp mpi1/tpv101_rt.dat mpi3/tpv101_rt.dat && echo identical"
     check "3-D virtual surface on 1 and 3 ranks" "cd mpi1 && ../../bin/fd3d_test tpv10 1000 30000 0 2 tv > /dev/null 2>&1; cd ../mpi3 && $mpi -np 3 ../../bin/fd3d_test tpv10 1000 30000 0 2 tv > /dev/null 2>&1; cd .. && cmp mpi1/tv_st12000.dat mpi3/tv_st12000.dat && cmp mpi1/tv_st00000.dat mpi3/tv_st00000.dat && echo identical"
     # dense couplings split by receiver rows (H7): several planes (30 degree bend, images),
     # several faults with one surface, strips of different strikes, TPV14 at 1 km; exact dumps
     # of the final state on 1, 2 and 4 ranks identical
     for c in "multi 30 90 2 1 1" "msurf 1 2" "h6step 8 2" "tpv14 1000 14 2"; do
       t=`echo $c | cut -d' ' -f1`
-      check "3-D dense couplings, $t, on 1, 2 and 4 ranks" "for n in 1 2 4; do mkdir -p h7_$t/n\$n; ( cd h7_$t/n\$n && rm -f dump.txt && FD3D_DUMP=dump.txt $mpi -np \$n ../../../bin/fd3d_test $c > out 2>/dev/null ); done; [ -s h7_$t/n1/dump.txt ] && cmp h7_$t/n1/dump.txt h7_$t/n2/dump.txt && cmp h7_$t/n1/dump.txt h7_$t/n4/dump.txt && echo identical"
+      check "3-D dense couplings, $t, on 1, 2 and 4 ranks" "for n in 1 2 4; do mkdir -p h7_$t/n\$n; ( cd h7_$t/n\$n && rm -f dump.txt && $mpi -np \$n ../../../bin/fd3d_test $c -fd3d_dump dump.txt > out 2>/dev/null ); done; [ -s h7_$t/n1/dump.txt ] && cmp h7_$t/n1/dump.txt h7_$t/n2/dump.txt && cmp h7_$t/n1/dump.txt h7_$t/n4/dump.txt && echo identical"
     done
     # rsf_solve: 2-D faults (M8, M10; curved fault and half plane) and 3-D (H7)
     check "rsf_solve 2-D faults on 1, 2 and 4 ranks" "cd .. && $d/e2e/test_fd_mpi2d.sh \"$mpi\""

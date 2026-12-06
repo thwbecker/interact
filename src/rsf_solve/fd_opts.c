@@ -1,53 +1,137 @@
-/* the settings of the fully dynamic code (fd_opts.h): defaults and the test drivers' parser */
+/* the settings of the fully dynamic code (fd_opts.h): defaults, one table of names, and the
+   parsers for rsf_solve (by name, rsf_fd.c) and the test drivers (fd_opts_args) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "fd_opts.h"
 
 struct fd_opts fd_opt = {
-  FD_HP_CDH,              /* hp_method */
-  0.0,                    /* hp_mem */
-  0,                      /* hpcdh_every */
-  4,                      /* hpdwn_q */
-  1.5,                    /* hpdwn_win */
-  25.0,                   /* hpdwn_eva */
-  18.0,                   /* hpdwn_wit */
-  0.0,                    /* hpdwn_mem */
-  1e-7,                   /* ctol */
-  0,                      /* force_dense */
-  0,                      /* poly_full */
-  -1,                     /* ct_explicit */
-  1,                      /* reorder */
-  0,                      /* profile */
-  0                       /* verbose */
+  FD_HP_CDH, 0.0, 0, 4, 1.5, 25.0, 18.0, 0.0,       /* half-plane tables */
+  1e-7, 0, 0, -1,                                 /* 2-D tables */
+  1, -1, 0, 0,                                    /* 2-D marching */
+  0, 0.5, 1, 1, 1e-10, 1,                          /* 3-D: nk, kdamp, active, dp, dp_tol, corners */
+  -1, 1, 0, 1, 0.0, 0.0,                           /* strips and surfaces */
+  0, 0.0, "",                                     /* h6step test */
+  0, 0, 0, 0                                      /* diagnostics */
 };
 
-/* one option and its value (every option takes one); returns 1 if the name is one of fd_opts */
-static int fd_opts_one(const char *arg, const char *val)
+#define FD_OI 0                 /* int */
+#define FD_OD 1                 /* double */
+#define FD_OS 2                 /* string */
+#define FD_OM 3                 /* -fd_hp_method */
+#define FD_OL 4                 /* -fd_strips_solver */
+struct fd_opt_entry {
+  const char *name;
+  int kind;
+  void *p;
+};
+static const struct fd_opt_entry fd_opt_table[] = {
+  {"-fd_hp_method", FD_OM, &fd_opt.hp_method},
+  {"-fd_hp_mem", FD_OD, &fd_opt.hp_mem},
+  {"-fd_hpcdh_every", FD_OI, &fd_opt.hpcdh_every},
+  {"-fd_hpdwn_q", FD_OI, &fd_opt.hpdwn_q},
+  {"-fd_hpdwn_win", FD_OD, &fd_opt.hpdwn_win},
+  {"-fd_hpdwn_eva", FD_OD, &fd_opt.hpdwn_eva},
+  {"-fd_hpdwn_wit", FD_OD, &fd_opt.hpdwn_wit},
+  {"-fd_hpdwn_mem", FD_OD, &fd_opt.hpdwn_mem},
+  {"-fd_ctol", FD_OD, &fd_opt.ctol},
+  {"-fd_force_dense", FD_OI, &fd_opt.force_dense},
+  {"-fd_poly_full", FD_OI, &fd_opt.poly_full},
+  {"-fd_ct_explicit", FD_OI, &fd_opt.ct_explicit},
+  {"-fd_reorder", FD_OI, &fd_opt.reorder},
+  {"-fd_hist_blocks", FD_OI, &fd_opt.hist_blocks},
+  {"-fd_profile", FD_OI, &fd_opt.profile},
+  {"-fd_verbose", FD_OI, &fd_opt.verbose},
+  {"-fd3d_nk", FD_OI, &fd_opt.fd3d_nk},
+  {"-fd3d_kdamp", FD_OD, &fd_opt.fd3d_kdamp},
+  {"-fd3d_active", FD_OI, &fd_opt.fd3d_active},
+  {"-fd3d_dp", FD_OI, &fd_opt.fd3d_dp},
+  {"-fd3d_dp_tol", FD_OD, &fd_opt.fd3d_dp_tol},
+  {"-fd3d_corners", FD_OI, &fd_opt.fd3d_corners},
+  {"-fd_strips_solver", FD_OL, &fd_opt.strips_solver},
+  {"-fd_strips_trim", FD_OI, &fd_opt.strips_trim},
+  {"-fd_surf_jacobi", FD_OI, &fd_opt.surf_jacobi},
+  {"-fd_surf_aa", FD_OI, &fd_opt.surf_aa},
+  {"-fd_msurf_cut", FD_OD, &fd_opt.msurf_cut},
+  {"-fd_msurf_taper", FD_OD, &fd_opt.msurf_taper},
+  {"-fd3d_h6_junction", FD_OI, &fd_opt.fd3d_h6_junction},
+  {"-fd3d_h6_gap", FD_OD, &fd_opt.fd3d_h6_gap},
+  {"-fd3d_dump", FD_OS, fd_opt.fd3d_dump},
+  {"-fd3d_debug", FD_OI, &fd_opt.fd3d_debug},
+  {"-fd_debug_iters", FD_OI, &fd_opt.debug_iters},
+  {"-fd_strips_diag", FD_OI, &fd_opt.strips_diag},
+  {"-fd3d_dp_diag", FD_OI, &fd_opt.fd3d_dp_diag},
+};
+#define FD_NOPT ((int)(sizeof(fd_opt_table)/sizeof(fd_opt_table[0])))
+
+/* the name of setting k, NULL beyond the last */
+const char *fd_opts_name(int k)
 {
-  if(!strcmp(arg, "-fd_hp_method")){
-    fd_opt.hp_method = (val && !strcmp(val, "dwn")) ? FD_HP_DWN : FD_HP_CDH;
-    return 1;
+  return (k >= 0 && k < FD_NOPT) ? fd_opt_table[k].name : NULL;
+}
+
+int fd_opts_set(const char *name, const char *val)
+{
+  int k;
+  const struct fd_opt_entry *o;
+  for(k = 0; k < FD_NOPT; k++)
+    if(!strcmp(name, fd_opt_table[k].name))
+      break;
+  if(k == FD_NOPT)
+    return 0;
+  o = &fd_opt_table[k];
+  if(o->kind == FD_OI)
+    *(int *)o->p = (val && val[0]) ? atoi(val) : 1;
+  else if(o->kind == FD_OD)
+    *(double *)o->p = (val && val[0]) ? atof(val) : 0.0;
+  else if(o->kind == FD_OS){
+    snprintf((char *)o->p, 256, "%s", val ? val : "");
+  }else if(o->kind == FD_OM){
+    if(val && !strcmp(val, "dwn"))
+      *(int *)o->p = FD_HP_DWN;
+    else if(val && !strcmp(val, "cdh"))
+      *(int *)o->p = FD_HP_CDH;
+    else
+      return -1;
+  }else{
+    if(val && !strcmp(val, "lu"))
+      *(int *)o->p = 0;
+    else if(val && !strcmp(val, "circ"))
+      *(int *)o->p = 1;
+    else if(val && !strcmp(val, "bj"))
+      *(int *)o->p = 2;
+    else
+      return -1;
   }
-#define FD_OPT_I(n, f) if(!strcmp(arg, n)){ fd_opt.f = val ? atoi(val) : 1; return 1; }
-#define FD_OPT_D(n, f) if(!strcmp(arg, n)){ fd_opt.f = val ? atof(val) : 0.0; return 1; }
-  FD_OPT_D("-fd_ctol", ctol)
-  FD_OPT_D("-fd_hp_mem", hp_mem)
-  FD_OPT_I("-fd_hpcdh_every", hpcdh_every)
-  FD_OPT_I("-fd_hpdwn_q", hpdwn_q)
-  FD_OPT_D("-fd_hpdwn_win", hpdwn_win)
-  FD_OPT_D("-fd_hpdwn_eva", hpdwn_eva)
-  FD_OPT_D("-fd_hpdwn_wit", hpdwn_wit)
-  FD_OPT_D("-fd_hpdwn_mem", hpdwn_mem)
-  FD_OPT_I("-fd_force_dense", force_dense)
-  FD_OPT_I("-fd_poly_full", poly_full)
-  FD_OPT_I("-fd_ct_explicit", ct_explicit)
-  FD_OPT_I("-fd_reorder", reorder)
-  FD_OPT_I("-fd_profile", profile)
-  FD_OPT_I("-fd_verbose", verbose)
-#undef FD_OPT_I
-#undef FD_OPT_D
-  return 0;
+  return 1;
+}
+
+/* the test drivers' own switches (case variants, reference stations, ...): "-name value" pairs of
+   their command lines that are not settings of fd_opts, looked up with fd_arg */
+#define FD_NARG 64
+static int fd_narg = 0;
+static const char *fd_arg_name[FD_NARG], *fd_arg_val[FD_NARG];
+
+const char *fd_arg(const char *name)
+{
+  int k;
+  for(k = 0; k < fd_narg; k++)
+    if(!strcmp(name, fd_arg_name[k]))
+      return fd_arg_val[k];
+  return NULL;
+}
+
+/* -name with name a lower-case letter followed by letters, digits or _ (not a negative number or
+   the placeholder "-") */
+static int fd_is_option(const char *a)
+{
+  int i;
+  if(a[0] != '-' || a[1] < 'a' || a[1] > 'z')
+    return 0;
+  for(i = 2; a[i]; i++)
+    if(!((a[i] >= 'a' && a[i] <= 'z') || (a[i] >= '0' && a[i] <= '9') || a[i] == '_'))
+      return 0;
+  return 1;
 }
 
 int fd_opts_args(int argc, char **argv)
@@ -55,8 +139,13 @@ int fd_opts_args(int argc, char **argv)
   int i, k;
   k = 1;
   for(i = 1; i < argc; i++){
-    if(!strncmp(argv[i], "-fd_", 4) && fd_opts_one(argv[i], i + 1 < argc ? argv[i + 1] : NULL)){
-      i++;                                      /* every option takes a value */
+    if(fd_is_option(argv[i]) && i + 1 < argc){
+      if(fd_opts_set(argv[i], argv[i + 1]) == 0 && fd_narg < FD_NARG){
+        fd_arg_name[fd_narg] = argv[i];
+        fd_arg_val[fd_narg] = argv[i + 1];
+        fd_narg++;
+      }
+      i++;                                      /* every option takes a value on a driver's line */
       continue;
     }
     argv[k++] = argv[i];

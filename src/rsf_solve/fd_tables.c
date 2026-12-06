@@ -9,6 +9,9 @@
 #include <string.h>
 #include <unistd.h>
 #include <math.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 #include "fd_kernels.h"
 #include "fd_tables.h"
 #include "fd_hpdwn.h"
@@ -1200,57 +1203,67 @@ void fd_ctab_prefix(const double *ring, int Lbuf, long pos0, int lag0, int lav, 
   }
 }
 
-/* the history of receiver row i of a compressed table (explicit lags and runs) */
-static double ctab_row(const struct fd_ctab *c, int i, int ns, const double *P0, const double *P1, const double *P2,
-    const double *const *vl, int lag0, int lav)
+/* the history of one entry e (receiver row i, source j) of a compressed table, explicit lags and
+   runs within lag0 .. lav, added term by term to *acc (the row's running sum, so that the sums are
+   those of a row-by-row loop) */
+static void ctab_entry(const struct fd_ctab *c, size_t e, int j, int ns, const double *P0, const double *P1,
+    const double *P2, const double *const *vl, int lag0, int lav, double *acc)
 {
-  int j, k, l, pos, hi, u, ma, mb, l0, l1;
-  size_t e;
+  int k, l, pos, hi, u, ma, mb, l0, l1;
   double a, b, bs;
   const fd_ctab_real *w;
   const struct fd_crun *r;
-  a = 0.0;
-  for(j = 0; j < ns; j++){
-    e = (size_t)i*ns + j;
-    hi = c->hi[e];
-    if(hi < 1)
-      continue;
-    w = c->W + c->woff[e];
-    bs = c->kb[e];                               /* the stored values are W + bs */
-    r = c->run + c->moff[e];
-    u = 0;                                       /* w[u] is the explicit value of lag pos */
-    pos = 1;
-    for(k = 0; k < c->nm[e]; k++){
-      ma = r[k].a;
-      mb = r[k].b;
-      /* explicit lags pos .. ma - 1, those within lag0 .. lav (no test in the loop) */
-      l0 = pos > lag0 ? pos : lag0;
-      l1 = ma - 1 < lav ? ma - 1 : lav;
-      for(l = l0; l <= l1; l++)
-        a += ((double)w[u + l - pos] - bs)*vl[l][j];
-      u += ma - pos;
-      if(ma <= lav && mb >= lag0){
-        b = r[k].c[0]*(P0[(size_t)mb*ns + j] - P0[(size_t)(ma - 1)*ns + j]);
-        b += r[k].c[1]*(P1[(size_t)mb*ns + j] - P1[(size_t)(ma - 1)*ns + j]);
-        b += r[k].c[2]*(P2[(size_t)mb*ns + j] - P2[(size_t)(ma - 1)*ns + j]);
-        a += b;
-      }
-      pos = mb + 1;
-    }
+  a = *acc;
+  hi = c->hi[e];
+  if(hi < 1)
+    return;
+  w = c->W + c->woff[e];
+  bs = c->kb[e];                                 /* the stored values are W + bs */
+  r = c->run + c->moff[e];
+  u = 0;                                         /* w[u] is the explicit value of lag pos */
+  pos = 1;
+  for(k = 0; k < c->nm[e]; k++){
+    ma = r[k].a;
+    mb = r[k].b;
+    /* explicit lags pos .. ma - 1, those within lag0 .. lav (no test in the loop) */
     l0 = pos > lag0 ? pos : lag0;
-    l1 = hi < lav ? hi : lav;
+    l1 = ma - 1 < lav ? ma - 1 : lav;
     for(l = l0; l <= l1; l++)
       a += ((double)w[u + l - pos] - bs)*vl[l][j];
+    u += ma - pos;
+    if(ma <= lav && mb >= lag0){
+      b = r[k].c[0]*(P0[(size_t)mb*ns + j] - P0[(size_t)(ma - 1)*ns + j]);
+      b += r[k].c[1]*(P1[(size_t)mb*ns + j] - P1[(size_t)(ma - 1)*ns + j]);
+      b += r[k].c[2]*(P2[(size_t)mb*ns + j] - P2[(size_t)(ma - 1)*ns + j]);
+      a += b;
+    }
+    pos = mb + 1;
   }
-  return a;
+  l0 = pos > lag0 ? pos : lag0;
+  l1 = hi < lav ? hi : lav;
+  for(l = l0; l <= l1; l++)
+    a += ((double)w[u + l - pos] - bs)*vl[l][j];
+  *acc = a;
 }
 
+/* largest number of rows per block of fd_ctab_hist: a source element's history (one cache line per
+   lag) is read once per block of rows instead of once per row. One core, 160 x 900 entries of 1500
+   explicit lags: 0.480 s row by row, 0.332 / 0.317 / 0.311 / 0.287 s with blocks of 8 / 16 / 32 /
+   64 rows */
+#define FD_CT_ROWBLOCK 64
+
 /* the history product of a compressed dense pair (fd_tables.h): explicit lags directly, runs
-   through the prefix moments of fd_ctab_prefix */
+   through the prefix moments of fd_ctab_prefix. Rows in blocks (OpenMP threads over the blocks;
+   blocks of 8 to FD_CT_ROWBLOCK rows, at least four per thread where the rows allow), source
+   elements outermost within a block; each row still sums its entries term by term in the order
+   j = 0 .. ns - 1, as row by row, so the result does not depend on the blocks or on the choice
+   between blocks and rows below (2026-12-06: the row-by-row loop read the whole history, ns x L
+   values, once per receiver row) */
 void fd_ctab_hist(const struct fd_ctab *c, int nr, int ns, const double *P, const double *const *vl, int lag0, int lav, int L, double *out)
 {
-  int i;
+  int ib, nb, i, i0, i1, j, rb, nt;
   size_t L1;
+  double acc[FD_CT_ROWBLOCK];
   const double *P0, *P1, *P2;
   L1 = (size_t)L + 1;
   P0 = P;
@@ -1258,8 +1271,40 @@ void fd_ctab_hist(const struct fd_ctab *c, int nr, int ns, const double *P, cons
   P2 = P + 2*L1*ns;
   if(lav > L)
     lav = L;
-  /* receiver rows on OpenMP threads: each row's sum is the same as on one thread */
-#pragma omp parallel for schedule(dynamic, 4) if((size_t)nr*ns > 4096)
-  for(i = 0; i < nr; i++)
-    out[i] += ctab_row(c, i, ns, P0, P1, P2, vl, lag0, lav);
+  nt = 1;
+#ifdef _OPENMP
+  nt = omp_get_max_threads();
+#endif
+  /* blocks pay off for long explicit windows only (one core: 200 / 400 / 800 explicit lags per
+     entry, 0.079 / 0.218 / 0.448 s row by row against 0.107 / 0.191 / 0.322 s in blocks): by
+     default blocks when the table holds 300 or more explicit lags per entry; -fd_hist_blocks 0 or
+     1 to choose */
+  if(fd_opt.hist_blocks == 0 || (fd_opt.hist_blocks < 0 && c->nw < (size_t)300*c->ne)){
+#pragma omp parallel for schedule(dynamic, 4) private(j, acc) if((size_t)nr*ns > 4096)
+    for(i = 0; i < nr; i++){
+      acc[0] = 0.0;
+      for(j = 0; j < ns; j++)
+        ctab_entry(c, (size_t)i*ns + j, j, ns, P0, P1, P2, vl, lag0, lav, &acc[0]);
+      out[i] += acc[0];
+    }
+    return;
+  }
+  rb = nr/(4*nt);
+  if(rb > FD_CT_ROWBLOCK)
+    rb = FD_CT_ROWBLOCK;
+  if(rb < 8)
+    rb = 8;
+  nb = (nr + rb - 1)/rb;
+#pragma omp parallel for schedule(dynamic, 1) private(i, i0, i1, j, acc) if((size_t)nr*ns > 4096)
+  for(ib = 0; ib < nb; ib++){
+    i0 = ib*rb;
+    i1 = i0 + rb < nr ? i0 + rb : nr;
+    for(i = i0; i < i1; i++)
+      acc[i - i0] = 0.0;
+    for(j = 0; j < ns; j++)
+      for(i = i0; i < i1; i++)
+        ctab_entry(c, (size_t)i*ns + j, j, ns, P0, P1, P2, vl, lag0, lav, &acc[i - i0]);
+    for(i = i0; i < i1; i++)
+      out[i] += acc[i - i0];
+  }
 }

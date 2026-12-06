@@ -75,14 +75,17 @@ the compiler, the flags or a reorganisation of the code (fused multiply-add);
   statement per line, loops on separate lines.
 - Dense lag tables are partitioned (D1, default on): changes to how they
   are built must keep the per-entry verification against the full
-  increments; FD3D_DP=0 gives the unpartitioned reference, and
+  increments; -fd3d_dp 0 gives the unpartitioned reference, and
   src/testing/rsf_solve/py/fd3d_dumpdiff.py compares exact dumps.
 - MPI: every 3-D path splits its tables over the ranks; the dense couplings
   by receiver rows (H7). A receiver row is always computed whole on its
   owner and the results are gathered, so results do not depend on the
   number of ranks; any new code that touches a dense table must keep that
   rule (own rows only, then gather) or the 1/2/4-rank checks will fail.
-  `FD3D_DUMP=<file>` makes fd3d_test write exact dumps for these checks.
+  `-fd3d_dump <file>` makes fd3d_test write exact dumps for these checks.
+- Settings: no environment variables (2026-12-06); library settings are in
+  src/includes/fd_opts.h, set by rsf_solve options or the test drivers'
+  command lines (`-name value`), see rsf_solve_fd.md.
 - Patches: every change is delivered as a `git apply --index` patch against
   the current GitHub master.
 

@@ -2,7 +2,7 @@
 """Compare an on-fault station file of the SCEC benchmark (time, h-slip, h-slip-rate,
 h-shear-stress, v-slip, v-slip-rate, v-shear-stress, n-stress, as saved from the SCEC
 web site with the HTML removed or as plain text) with station files of fd3d_test
-tpv14/tpv14s (FD3D_TPV14_STATIONS; time, slip, slip rate, shear, normal).
+tpv14/tpv14s (-fd3d_tpv14_stations; time, slip, slip rate, shear, normal).
 
 Usage: tpv14_stcmp.py scec_file our_file [our_file ...]
 Prints rupture time (slip rate above 1 mm/s), peak slip rate, slip at 6, 8, 10 and

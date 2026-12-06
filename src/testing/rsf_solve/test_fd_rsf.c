@@ -3,7 +3,7 @@
    negative diagonal (the instantaneous response) and smaller neighbours, H mixing positive and
    negative stresses. Checks: the residual H + K V - tau_f(V) is small; each V has the sign of the
    element's stress at rest; V(-H) = -V(H) (the friction law is odd); for H > 0 everywhere every
-   V > 0. TFR_MAXIT=1 forces the elementwise fallback. Prints PASS or FAIL. usage: test_fd_rsf [N] */
+   V > 0. -tfr_maxit 1 forces the elementwise fallback. Prints PASS or FAIL. usage: test_fd_rsf [N] */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -84,7 +84,7 @@ int main(int argc, char **argv)
   f.v0 = 1e-6;
   f.f0 = 0.6;
   f.tol = 1e-12;
-  f.max_iter = (getenv("TFR_MAXIT") ? atoi(getenv("TFR_MAXIT")) : 50);
+  f.max_iter = (fd_arg("-tfr_maxit") ? atoi(fd_arg("-tfr_maxit")) : 50);
   /* stresses about the strength at 1 mm/s, every third element reversed */
   for(i = 0; i < N; i++)
     H[i] = ((i % 3) == 2) ? -1.05 * fd_rsf_tau(&f, i, 1e-3, psi[i], sig[i]) : 1.02 * fd_rsf_tau(&f, i, 1e-3, psi[i], sig[i]);
@@ -122,7 +122,7 @@ int main(int argc, char **argv)
   printf("test_fd_rsf: reversed stresses: %d iterations, residual %.1e, %d wrong signs, |V(-H) + V(H)| / |V| %.1e\n", it2, r2, bad2, sym);
   printf("test_fd_rsf: all positive: %d iterations, residual %.1e, %d wrong signs\n", it3, r3, bad3);
   fail = (r1 > 1e-6) || (r2 > 1e-6) || (r3 > 1e-6) || bad1 || bad2 || bad3 || (sym > 1e-8);
-  if(!getenv("TFR_MAXIT") && ((it1 < 0) || (it2 < 0) || (it3 < 0)))
+  if(!fd_arg("-tfr_maxit") && ((it1 < 0) || (it2 < 0) || (it3 < 0)))
     fail = 1;                                    /* Newton expected to converge */
   printf("test_fd_rsf: %s\n", fail ? "FAIL" : "PASS");
   return fail;
