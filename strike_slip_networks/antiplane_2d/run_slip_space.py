@@ -2,7 +2,7 @@
 """
 run_slip_space.py [options]: Cattania-setup runs with her S1 settings (as
 run_cattania_si.py: events above 0.1 m/s, min(L_inf, L_b)/dx = 7.7 for one
-state variable, creeping region of depth W, no all-cell series), either
+state variable, and for two state variables cells of at most L_inf/7.7, creeping region of depth W, no all-cell series), either
 over user-chosen ranges or for the predefined final study (--plan final);
 all runs are made in order of estimated cost.
 
@@ -121,8 +121,7 @@ def name(law, b, ab, x, rho, q):
 def gen(law, b, ab, x, rho, q, out):
     cmd = ["python3", os.path.join(sdir, "gen_antiplane.py"), "cattania", "%g" % x, "--law", law, "--b", "%g" % b,
            "--a_over_b", "%g" % ab, "--rho", "%g" % rho, "--b2_b1", "%g" % q, "--out", out]
-    if law != "two":
-        cmd += ["--cmin", "7.7"]
+    cmd += ["--cmin", "7.7"]
     w = subprocess.run(cmd, capture_output=True, text=True).stdout.split()
     return int(w[w.index("VW") - 1]) + int(w[w.index("VS") - 1])
 

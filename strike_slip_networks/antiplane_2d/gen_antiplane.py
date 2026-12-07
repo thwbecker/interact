@@ -60,8 +60,8 @@ p.add_argument("--a_over_b", type=float, default=0.0,
                     "0.75 Cattania)")
 p.add_argument("--cpl", type=float, default=4.0, help="cells per L_b")
 p.add_argument("--cmin", type=float, default=0.0,
-               help="if > 0, cells per min(L_inf, L_b) instead of --cpl (Cattania used 7.7 or more; "
-                    "one state variable only)")
+               help="if > 0, cells per min(L_inf, L_b) instead of --cpl (Cattania used 7.7 or more); "
+                    "for two state variables the cell size is also limited to L_inf/cmin")
 p.add_argument("--b", type=float, default=0.0,
                help="cattania: b of the velocity-weakening part (default 0.02; she also used 0.01)")
 p.add_argument("--vs_W", type=float, default=1.0, help="cattania: creeping-region extent / W")
@@ -112,6 +112,11 @@ if a.law == "two":
     dc2 = dc1 / rho
     # cells: G dc2/(b2 sigma)/(8 cpl), i.e. /32 for the default cpl 4
     ds = G * dc2 / (b2 * sig) / (8.0 * a.cpl)
+    # with --cmin also resolve L_inf (of the equivalent one-state law); at
+    # small a/b the rule above alone gives only about one cell per L_inf
+    # (a/b 0.3: 1.6 m cells for L_inf 1.95 m)
+    if a.cmin > 0 and a.model == "cattania":
+        ds = min(ds, lscale / a.cmin)
 nvw = max(2, int(math.ceil(W / ds)))
 ds = W / nvw
 nvs = 0 if a.model == "wuchen" else int(math.ceil(a.vs_W * W / ds))

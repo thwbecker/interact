@@ -3,7 +3,8 @@
 run_cattania_si.py [rundir] [maxcells] [ncycles] [laws ...]: the Cattania
 (2019) setup with the settings of her supporting text S1: earthquakes
 above 0.1 m/s (-vel_event 0.1), cells with min(L_inf, L_b)/dx = 7.7
-(gen_antiplane.py --cmin 7.7; two state variables keep their cell rule),
+(gen_antiplane.py --cmin 7.7; for two state variables cells of at most
+L_inf/7.7),
 b = 0.02 and 0.01, a/b = 0.3, 0.5, 0.625, 0.75 and W/L_inf = 1 ... 32,
 for the aging, slip and two-state slip laws (default all three). Runs
 are made in order of estimated cost (cells, times 2 for the slip law and
@@ -36,8 +37,7 @@ if os.path.exists(cfg):
 def gen(law, b, ab, x, out):
     cmd = ["python3", os.path.join(sdir, "gen_antiplane.py"), "cattania", str(x), "--law", law, "--b", str(b),
            "--a_over_b", str(ab), "--out", out]
-    if law != "two":
-        cmd += ["--cmin", "7.7"]
+    cmd += ["--cmin", "7.7"]
     w = subprocess.run(cmd, capture_output=True, text=True).stdout.split()
     return int(w[w.index("VW") - 1]) + int(w[w.index("VS") - 1])
 

@@ -690,3 +690,18 @@ same directory therefore share the runs instead of starting the same
 run twice or deleting a run another driver is working on. Tested with
 two drivers and a stand-in for rsf_solve: each of three runs was made
 once, and no lock files were left.
+
+## Two-state runs under-resolved at small a/b (fixed 2026-12-08)
+
+The two-state cell rule, G dc2/(b2 sigma)/32, does not depend on L_inf.
+At a/b 0.3 it gave cells of 1.6 m for L_inf 1.95 m, about 1.2 cells per
+L_inf (at a/b 0.5: 0.64 m for 3.8 m, about 6 cells per L_inf). The
+two-state run at a/b 0.3, W/L_inf 128 (308 cells) then ran for two days
+at full CPU load without writing a single checkpoint. With --cmin,
+gen_antiplane.py now also limits the two-state cell size to L_inf/cmin,
+and run_slip_space.py and run_cattania_si.py pass --cmin 7.7 for all
+laws (a/b 0.3: 0.25 m cells; a/b 0.5: 0.50 m; one-state runs and runs
+without --cmin are unchanged). The two-state results reported above for
+a/b 0.3 (W/L_inf up to 64) and those of cattania_si.txt at a/b 0.3 were
+made with the old rule and should be redone; at a/b 0.5 the old cells
+were about 20 percent larger than the new ones.
