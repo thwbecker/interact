@@ -6,7 +6,7 @@
 #include "fd_march.h"
 #include "fd_opts.h"
 #include <time.h>
-double fd_prof[6];   /* history, static, solve, push, history gather (MPI), other: seconds (-fd_profile) */
+double fd_prof[8];   /* history, static, solve, push, history gather (MPI), other, prefix moments, dense products: seconds (-fd_profile) */
 static double fd_now(void)
 {
   struct timespec ts;
@@ -186,6 +186,7 @@ void fd_sys_free(struct fd_sys *s)
   free(s->histr);
   free(s->ctP);
   free(s->ctV);
+  free(s->gbuf);
   free(s->spec);
   if(s->conv){
     np = s->nsrc * s->nseg;
@@ -662,12 +663,16 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
             s->ctV = (const double **)malloc(sizeof(double *)*(Lp + 1));
             s->ctV_cap = Lp + 1;
           }
+          tg = fd_now();
           fd_ctab_prefix(s->histr[a], s->Lbuf, (long)hk + sh, lag0, hk + sh, Lp, nsr, s->ctP, s->ctV);
+          fd_prof[6] += fd_now() - tg;
           have_pref = 1;
         }
+        tg = fd_now();
         fd_ctab_hist(&p->cs, p->rcv->n, nsr, s->ctP, s->ctV, lag0, lmax, Lp, ts + s->off[b]);
         if(p->has_normal && tn)
           fd_ctab_hist(&p->cn, p->rcv->n, nsr, s->ctP, s->ctV, lag0, lmax, Lp, tn + s->off[b]);
+        fd_prof[7] += fd_now() - tg;
         continue;
       }
       if(p->dense){
@@ -791,9 +796,24 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
   }
   if(s->gather){                                 /* MPI: the rows of the other ranks */
     tg = fd_now();
-    s->gather(s->gather_ctx, ts, 1);
-    if(tn)
-      s->gather(s->gather_ctx, tn, 1);
+    if(tn){
+      /* shear and normal together, one collective instead of two */
+      if((size_t)2*s->N > s->gbuf_cap){
+        free(s->gbuf);
+        s->gbuf_cap = (size_t)2*s->N;
+        s->gbuf = (double *)malloc(sizeof(double)*s->gbuf_cap);
+      }
+      for(i = 0; i < s->N; i++){
+        s->gbuf[2*i] = ts[i];
+        s->gbuf[2*i + 1] = tn[i];
+      }
+      s->gather(s->gather_ctx, s->gbuf, 2);
+      for(i = 0; i < s->N; i++){
+        ts[i] = s->gbuf[2*i];
+        tn[i] = s->gbuf[2*i + 1];
+      }
+    }else
+      s->gather(s->gather_ctx, ts, 1);
     fd_prof[4] += fd_now() - tg;                   /* waiting for the other ranks included (profile) */
   }
 }

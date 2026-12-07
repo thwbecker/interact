@@ -68,6 +68,7 @@ struct fd_ctab {
   struct fd_crun *run;
   size_t nrun, nruncap;
   size_t nlag_win;      /* statistics: lags 1..hi summed over the entries */
+  unsigned char *rowon; /* per receiver row: 1 if any entry has lags (MPI: this rank's rows), set by fd_ctab_rows */
 };
 
 struct fd_pair {
@@ -130,5 +131,8 @@ double fd_pair_dense_bytes(const struct fd_pair *p, double *win);
 void fd_ctab_prefix(const double *ring, int Lbuf, long pos0, int lag0, int lav, int L, int n, double *P, const double **vl);
 /* history of a compressed dense pair: out[i] += sum over source j and lags lag0..lav, receiver i
    of nr, source of ns elements */
+/* mark the rows of c (nr x ns entries) that hold any lags, so that fd_ctab_hist skips the others
+   (under MPI the other ranks' rows, empty here) */
+void fd_ctab_rows(struct fd_ctab *c, int nr, int ns);
 void fd_ctab_hist(const struct fd_ctab *c, int nr, int ns, const double *P, const double *const *vl, int lag0, int lav, int L, double *out);
 #endif

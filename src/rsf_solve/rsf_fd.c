@@ -110,13 +110,15 @@ static PetscErrorCode fd_read_opts(struct fd_vars *fd)
    history without the gather is each rank's own rows, so its range shows the load balance) */
 static PetscErrorCode fd_profile_report(struct fd_vars *fd)
 {
-  extern double fd_prof[6];
+  extern double fd_prof[8];
   double own, lo, hi, sum;
   int i;
   PetscFunctionBeginUser;
   own = fd_prof[0] - fd_prof[4];
   PetscCall(PetscPrintf(PETSC_COMM_WORLD,"FD_PROFILE phase: history %.1f s, static %.1f s, solve %.1f s, push %.1f s, other %.1f s (rank 0)\n",
       fd_prof[0],fd_prof[1],fd_prof[2],fd_prof[3],fd_prof[5]));
+  PetscCall(PetscPrintf(PETSC_COMM_WORLD,"FD_PROFILE phase: history parts: dense products %.1f s, their prefix moments %.1f s, the rest (other pairs, gather) %.1f s (rank 0)\n",
+      fd_prof[7],fd_prof[6],fd_prof[0] - fd_prof[7] - fd_prof[6]));
   if(fd->mpi_size > 1){
     PetscCallMPI(MPI_Allreduce(&own,&lo,1,MPI_DOUBLE,MPI_MIN,PETSC_COMM_WORLD));
     PetscCallMPI(MPI_Allreduce(&own,&hi,1,MPI_DOUBLE,MPI_MAX,PETSC_COMM_WORLD));
@@ -124,7 +126,7 @@ static PetscErrorCode fd_profile_report(struct fd_vars *fd)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,"FD_PROFILE phase: own-row history over %d ranks: min %.1f s, mean %.1f s, max %.1f s (gather and waiting on rank 0: %.1f s)\n",
         fd->mpi_size,lo,sum/fd->mpi_size,hi,fd_prof[4]));
   }
-  for(i = 0;i < 6;i++)
+  for(i = 0;i < 8;i++)
     fd_prof[i] = 0.0;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3206,7 +3208,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   int a_3;
   char fn_2[128];
   FILE *fp;
-  extern double fd_prof[6];
+  extern double fd_prof[8];
   PetscFunctionBeginUser;
   PetscCall(PetscTime(&t_wall0));
   fr.N = N;

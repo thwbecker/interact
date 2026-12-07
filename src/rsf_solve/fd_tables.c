@@ -638,6 +638,8 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
   free(hon);
   free(hks);
   free(hkn);
+  fd_ctab_rows(&p->cs, nr, ns);
+  fd_ctab_rows(&p->cn, nr, ns);
   p->L = L;
   return p;
 }
@@ -1014,6 +1016,7 @@ static void ct_free(struct fd_ctab *c)
   free(c->woff);
   free(c->moff);
   free(c->kb);
+  free(c->rowon);
   free(c->W);
   free(c->run);
   memset(c, 0, sizeof(*c));
@@ -1168,6 +1171,8 @@ static void ct_compress_pair(struct fd_pair *p, const double *xr, const double *
   p->Wd_s = NULL;
   p->Wd_n = NULL;
   p->compressed = 1;
+  fd_ctab_rows(&p->cs, p->rcv->n, p->src->n);
+  fd_ctab_rows(&p->cn, p->rcv->n, p->src->n);
 }
 
 /* bytes of a dense pair's lag data, and in win those of the uncompressed windows (setup report) */
@@ -1264,6 +1269,19 @@ static void ctab_entry(const struct fd_ctab *c, size_t e, int j, int ns, const d
   *acc = a;
 }
 
+void fd_ctab_rows(struct fd_ctab *c, int nr, int ns)
+{
+  int i, j;
+  free(c->rowon);
+  c->rowon = (unsigned char *)calloc(nr > 0 ? nr : 1, 1);
+  for(i = 0; i < nr; i++)
+    for(j = 0; j < ns; j++)
+      if(c->hi[(size_t)i*ns + j] > 0){
+        c->rowon[i] = 1;
+        break;
+      }
+}
+
 /* the history product of a compressed dense pair (fd_tables.h): explicit lags directly, runs
    through the prefix moments of fd_ctab_prefix; receiver rows on OpenMP threads, each row's sum
    the same as on one thread. (Rows in blocks with the sources outermost were tried on 2026-12-06:
@@ -1283,6 +1301,8 @@ void fd_ctab_hist(const struct fd_ctab *c, int nr, int ns, const double *P, cons
     lav = L;
 #pragma omp parallel for schedule(dynamic, 4) private(j, a) if((size_t)nr*ns > 4096)
   for(i = 0; i < nr; i++){
+    if(c->rowon && !c->rowon[i])
+      continue;                                    /* no lags in this row (MPI: another rank's) */
     a = 0.0;
     for(j = 0; j < ns; j++)
       ctab_entry(c, (size_t)i*ns + j, j, ns, P0, P1, P2, vl, lag0, lav, &a);

@@ -60,6 +60,8 @@ struct fd_sys {
                                    hist[k] is kept only then (a source with dense pairs only, such as a
                                    single element of a curved fault, has none) */
   int ndense;
+  double *gbuf;                 /* MPI: shear and normal rows interleaved for one gather */
+  size_t gbuf_cap;
   double *ctP;                  /* prefix moments of one source's history (compressed dense pairs, D2) */
   const double **ctV;
   size_t ctP_cap;

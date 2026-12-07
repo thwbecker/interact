@@ -3701,6 +3701,21 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### MPI phase: one gather, rows without lags skipped, history parts profiled (2026-12-06)
+
+Thor's run with the rows dealt out in turn (PD13 at 250 m, 16 ranks): table build 565 to 587 s per
+rank (the set-up now as fast as 16 OpenMP threads, 587 s), lag data 203 to 207 MB per rank (3.3 GB
+in all against 2.5 GB in one process: every rank keeps the per-entry data of all entries); phase 1
+1629 s against 1209 s with OpenMP, history 1518 s on rank 0 of which 212 s gather and waiting,
+own-row history 1272 / 1300 / 1344 s (min, mean, max), solve 92 s; phase line as before. The
+history work in all, 16 x 1300 rank-seconds, is about that of OpenMP, 16 x 1097 thread-seconds.
+Changes: fd_sys_history gathers shear and normal rows in one collective (interleaved in
+s->gbuf) instead of two; fd_ctab_rows marks the rows of a compressed table that hold any lags,
+and fd_ctab_hist skips the others (under MPI the other ranks' rows, which it scanned entry by entry
+before); -fd_profile now also prints the history's parts: dense products (fd_prof[7]), their
+prefix moments (fd_prof[6], computed by every rank for all sources) and the rest (other pairs and
+the gather). 2-D MPI identity on 1, 2, 4 ranks unchanged.
+
 ### MPI: receiver rows dealt out in turn; per-rank profile (2026-12-06)
 
 Thor prefers MPI to OpenMP. On PD13 at 250 m the set-up took 1472 s on 16 MPI ranks against 587 s
@@ -3718,6 +3733,17 @@ marcher's hook and for the static values (fd_pair_share). Same section, 4 ranks:
 270.0 s, lag data 18.6 to 18.8 MB per rank; table hash 5cbe69d02a7ac08e and static gates identical
 to the contiguous split (the tables do not depend on the split). On one shared core the times only
 show the balance, not the speed; the real test is PD13 on 16 ranks on walter.
+
+Thor's MPI run of PD13 at 250 m with the contiguous split (16 ranks, before this patch): set-up
+about 1480 s (whole run 3068 s minus the 1585 s phase), lag data 213.7 MB on rank 0 against 159 MB
+on average (2548 MB / 16), phase 1 1585 s (8087 steps, 1.332 m/s, 11.3982 m) against 1209 s on 16
+OpenMP threads (8083 steps, 1.333 m/s; the differences are rounding). To be repeated with the rows
+dealt out in turn.
+Compression tolerance, two-splay section at 1 km (one core): -fd_ctol 1e-7 / 1e-6: lag data 60.8 /
+59.2 MB, history 75.7 / 77.2 s, phase 103.6 / 108.4 s, peak slip rate 1.728 / 1.725 m/s, mean slip
+11.6913 m both. A tenfold looser tolerance removes 3 percent of the lag data and no history time:
+the explicit lags that remain are where the response is not quadratic (the fronts), not marginal
+fits. Not pursued; 1e-7 stays.
 
 ### History products in row blocks (2026-12-06; removed again the same day)
 
