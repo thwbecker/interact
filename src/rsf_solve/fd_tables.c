@@ -1200,27 +1200,49 @@ double fd_pair_dense_bytes(const struct fd_pair *p, double *win)
    prefix sums, so a run costs three products however long it is */
 void fd_ctab_prefix(const double *ring, int Lbuf, long pos0, int lag0, int lav, int L, int n, double *P, const double **vl)
 {
-  int l, k, j;
-  double y, yk, acc;
-  double *Pk;
+  int l, j, j0, j1, nb, ib;
+  double y, y2;
+  double *P0, *P1, *P2;
+  const double *v;
   if(lav > L)
     lav = L;
   for(l = 0; l <= L; l++)
     vl[l] = (l >= lag0 && l <= lav) ? ring + (size_t)((pos0 - l) % Lbuf)*n : NULL;
-  for(k = 0; k < 3; k++){
-    Pk = P + (size_t)k*(L + 1)*n;
-    /* one source element per thread; the sum over the lags runs in the same order as before */
-#pragma omp parallel for private(l, y, yk, acc) schedule(static) if((size_t)n*L > 20000)
-    for(j = 0; j < n; j++){
-      acc = 0.0;
-      Pk[j] = 0.0;
-      for(l = 1; l <= L; l++){
-        if(vl[l]){
-          y = l/FD_CT_LNORM;
-          yk = (k == 0) ? 1.0 : (k == 1 ? y : y*y);
-          acc = acc + yk*vl[l][j];
+  P0 = P;
+  P1 = P + (size_t)(L + 1)*n;
+  P2 = P + (size_t)2*(L + 1)*n;
+  /* the three moments in one pass over the lags, the lags outermost so that the history slice of a
+     lag and the moments' rows are read and written contiguously (2026-12-07: the moments were
+     summed source by source along the lags, one ring slice per lag and per moment; 351 of 1419 s
+     of history per rank for PD13 at 250 m on 16 MPI ranks; one core, 900 sources x 1500 lags:
+     0.0417 -> 0.0033 s). Each source's sums still add the lags in the same order, so the values
+     are the same. Sources in blocks of 256 over the OpenMP threads */
+  nb = (n + 255)/256;
+#pragma omp parallel for private(l, j, j0, j1, y, y2, v) schedule(static) if((size_t)n*L > 20000)
+  for(ib = 0; ib < nb; ib++){
+    j0 = ib*256;
+    j1 = j0 + 256 < n ? j0 + 256 : n;
+    for(j = j0; j < j1; j++){
+      P0[j] = 0.0;
+      P1[j] = 0.0;
+      P2[j] = 0.0;
+    }
+    for(l = 1; l <= L; l++){
+      v = vl[l];
+      if(v){
+        y = l/FD_CT_LNORM;
+        y2 = y*y;
+        for(j = j0; j < j1; j++){
+          P0[(size_t)l*n + j] = P0[(size_t)(l - 1)*n + j] + 1.0*v[j];
+          P1[(size_t)l*n + j] = P1[(size_t)(l - 1)*n + j] + y*v[j];
+          P2[(size_t)l*n + j] = P2[(size_t)(l - 1)*n + j] + y2*v[j];
         }
-        Pk[(size_t)l*n + j] = acc;
+      }else{
+        for(j = j0; j < j1; j++){
+          P0[(size_t)l*n + j] = P0[(size_t)(l - 1)*n + j];
+          P1[(size_t)l*n + j] = P1[(size_t)(l - 1)*n + j];
+          P2[(size_t)l*n + j] = P2[(size_t)(l - 1)*n + j];
+        }
       }
     }
   }

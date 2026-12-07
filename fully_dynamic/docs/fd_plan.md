@@ -3701,6 +3701,17 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### Prefix moments in one pass (2026-12-07)
+
+Thor's run with fd_mpi_phase.patch (PD13 at 250 m, 16 MPI ranks): phase 1 1528 s (from 1628), gather
+and waiting 134.5 s (from 193 to 212), own-row history 1243 / 1274 / 1298 s; history parts on rank
+0: dense products 934 s, prefix moments 351 s, rest 135 s. Every rank computes the prefix moments
+of all sources, so under MPI they are repeated 16 times. fd_ctab_prefix summed source by source
+along the lags, three passes, one ring slice per lag: now one pass with the lags outermost and the
+sources contiguous (blocks of 256 sources over OpenMP threads); each source's sums keep the order of
+the lags, so the values are bit-identical (benchmark checksums equal). One core, 900 sources x
+1500 lags: 0.0417 -> 0.0033 s per call.
+
 ### MPI phase: one gather, rows without lags skipped, history parts profiled (2026-12-06)
 
 Thor's run with the rows dealt out in turn (PD13 at 250 m, 16 ranks): table build 565 to 587 s per
