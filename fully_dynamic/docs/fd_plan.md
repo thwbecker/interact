@@ -3701,6 +3701,25 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### Thomas et al. (2014) set-up; why QD and FD are close on the Cascadia megathrust (2026-12-08)
+
+fully_dynamic/benchmarks/run_thomas2014.sh and plot_thomas2014.py: the standard rate-and-state case
+of Thomas et al. (2014) (240 km antiplane fault, whole space, VW a - b = -0.005 between VS ends and
+a 15 km VS middle patch, L 8 mm, sigma 50 MPa, 50 mm/yr), QD and FD, with their Figures 2 to 4 as
+analogues and a table of event slip, prestress, stress drop and peak slip rate. Differences from
+their set-up are listed in the script (finite fault with back-slip loading instead of periodic;
+VS ends of 40 km as their Table 1; middle a - b 0.004 as their Figures 2 and 5; initial slip rate
+Vpl). Their numbers: FD stress drop 1.26 against 0.99 MPa, rupture speed 3.56 against 0.98 km/s,
+peak slip rate about ten times higher in FD. Running at 100 m in the sandbox (slow; walter at 50 m).
+The Cascadia sections differ in the parameters that set the QD-FD contrast: PD13's velocity
+weakening megathrust has L = 0.05 m (6 times Thomas's), b - a = 0.0035 (0.005), sigma 50 MPa,
+L_b = mu L/(b sigma) = 2 km (320 m), and its events are large (slip about 12 m over 50 km or more).
+With rate and state the dynamic friction at slip rate V is lower by (b - a) sigma ln(V_FD/V_QD),
+so the extra stress drop of FD is of that order: Thomas et al. (b - a) sigma = 0.25 MPa per e-fold
+with V_FD/V_QD about 10, i.e. about 0.6 MPa on a stress drop of about 1 MPa; PD13 0.175 MPa per
+e-fold, FD peak slip rates of 1.3 to 2.1 m/s, on stress drops of several MPa. A few percent is
+what that estimate gives; to be checked against the QD peak slip rates of the Cascadia runs.
+
 ### Cascadia runs at 500 m; comparison figures; BP3 with constant normal stress (2026-12-08)
 
 Thor's run_cascadia_cycles.sh 500 16 1500 (PD13, PD06, PD07; nosigma and sigma): in all six, FD
