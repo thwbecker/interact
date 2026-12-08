@@ -3701,6 +3701,25 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### BP3: normal stress coupled after all; summary against Erickson et al. (2023) (2026-12-08)
+
+Correction: BP3 includes the slip-induced normal stress change (SEAS_BP3.pdf eq. 15; Erickson et al.
+2023: the dipping fault "induces changes in normal stress"; seas_bp_tests/bp3/README_bp3.md had
+recorded this in August). The constant-normal-stress default of run_bp3.sh of earlier on 2026-12-08
+was wrong and is reverted; Thor's runs with it (30 and 60 degrees thrust, 60 normal, 100 m) are a
+variant, not BP3. In that variant thrust and normal are exact mirror images (as linear elasticity
+requires without the normal stress change), which BP3 is not (the paper: the free surface breaks
+the symmetry). The coupled runs from before match the paper: 60 degrees thrust QD four-event cycle
+63.2, 87.1, 90.8, 97.5 yr (100 m) and 63.3, 87.1, 91.1, 97.6 yr (50 m), against about 60, 87, 90,
+95 yr in the paper and 63.3, 87.1, 91.1, 97.5 yr at 25 m in seas_bp_tests/bp3. The same coupled
+runs with dynamic phases: one characteristic event every 83.5 yr (100 m) and 83.0 yr (50 m).
+run_bp3.sh now writes centres at full precision (seas_bp_tests/bp3 found 1/dz normal-traction
+artefacts at %.6e) and the all-cell series; bp3_summary.py lists events, times between them,
+moments per unit length and peak slip rates of QD and FD with the paper's values (merging
+sub-events within 1 yr). Smoke test at 500 m, 400 yr: log10 M0' about 15.2 for full events, as the
+paper's about 15. Thor recalls BP3-FD results from another paper found in an earlier session; not
+found in the session transcripts, the past-chat search or the repository (open).
+
 ### Thomas et al. (2014) set-up; why QD and FD are close on the Cascadia megathrust (2026-12-08)
 
 fully_dynamic/benchmarks/run_thomas2014.sh and plot_thomas2014.py: the standard rate-and-state case

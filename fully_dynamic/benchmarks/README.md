@@ -26,13 +26,19 @@ machines that have them; checks that need them are skipped elsewhere.
 `run_bp3.sh [dip] [thrust|normal] [dz] [tend] [parts] [extra]` (added 2026-12-07) sets up BP3
 (Erickson et al., BSSA 2023; problem description on the SEAS platform, strike.scec.org/cvws/seas):
 a fault from the free surface dipping at 30, 60 or 90 degrees, rate and state down to 40 km down
-dip, back-slip loading at Vp (equal to the creep below Wf for a fault reaching the surface), constant
-effective normal stress as BP3 specifies (until 2026-12-08 the script coupled the normal stress,
--calc_sigma_dot 1, which BP3 does not; such runs are not comparable with the BP3 references; an
-updated BP3 with variable normal traction is being prepared by the SEAS group, Romanet et al., EGU
-2026), and runs QD (BP3-QD, radiation damping) and with dynamic phases (BP3-FD). The descriptions
-are at https://strike.scec.org/cvws/seas/download/ (SEAS_BP3.pdf, SEAS_BP3-QD-FD.pdf), the groups'
-results on the SEAS online platform https://strike.scec.org/cvws/seas/. The 12 on-fault stations are written as rsf_solve stations. Checked here only as a smoke
+dip, back-slip loading at Vp (equal to the creep below Wf for a fault reaching the surface), initial
+effective normal stress 50 MPa that changes with slip (-calc_sigma_dot 1; the BP3 description's
+eq. 15 includes the change, and seas_bp_tests/bp3/README_bp3.md found that runs without it go to a
+different attractor; a version of this script of 2026-12-08 held the normal stress constant by
+mistake, and runs from it are not BP3), and runs QD (BP3-QD, radiation damping) and with dynamic
+phases (BP3-FD). Segment centres are written at full precision (the same notes: at %.6e the
+centres of a dipping fault are collinear only to about 1 cm and produce a spurious normal traction
+that grows as 1/dz). bp3_summary.py lists the events of both runs with the paper's long-term
+metrics (time between events, moment per unit length) next to the BP3-QD results of Erickson et
+al. (2023). The QD side was validated earlier at 25 m in seas_bp_tests/bp3 (dip 30 thrust within
+0.23 yr of the HBI station series over 1500 yr; dip 60 thrust the four-event cycle). BP3-FD has
+no community comparison in that paper. Descriptions: https://strike.scec.org/cvws/seas/download/
+(SEAS_BP3.pdf), the groups' results on the SEAS online platform https://strike.scec.org/cvws/seas/. The 12 on-fault stations are written as rsf_solve stations. Checked here only as a smoke
 test at 500 m (60 degrees, thrust): QD and FD run; at 500 m the events flicker across the 1e-3 m/s
 threshold and the dynamic phases come in short pieces, i.e. the cell is far too large (the benchmark
 suggests 25 m). No comparison with the platform's reference results yet; those need the on-fault
