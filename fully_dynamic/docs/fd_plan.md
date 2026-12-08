@@ -3701,6 +3701,15 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### BP3 driver and a Cascadia suite driver (2026-12-07)
+
+fully_dynamic/benchmarks/run_bp3.sh: SEAS BP3 (dipping fault in a half plane, QD and FD), see
+benchmarks/README.md; smoke test at 500 m only. fully_dynamic/subduction2d/run_cascadia_suite.sh:
+run_2d_cascadia.sh "q m c" on several of the Cascadia sections in test_twod/cascadia (PD13 with 4
+splays, PD06 and PD07 with 10 each; _nosigma by default) and a table of the QD against FD event
+comparisons. run_2d_cascadia.sh's summary now also keeps the "tables over N ranks" and FD_PROFILE
+lines.
+
 ### Prefix moments in one pass (2026-12-07)
 
 Thor's run with fd_mpi_phase.patch (PD13 at 250 m, 16 MPI ranks): phase 1 1528 s (from 1628), gather
@@ -3711,6 +3720,13 @@ along the lags, three passes, one ring slice per lag: now one pass with the lags
 sources contiguous (blocks of 256 sources over OpenMP threads); each source's sums keep the order of
 the lags, so the values are bit-identical (benchmark checksums equal). One core, 900 sources x
 1500 lags: 0.0417 -> 0.0033 s per call.
+
+Thor's run with fd_prefix.patch (PD13 at 250 m, 16 MPI ranks): phase 1 1032 s (1528 before, 1628
+before the gather and row changes; 1209 s on 16 OpenMP threads without the one-pass prefix), same
+phase line (8087 steps, 1.332 m/s, 11.3982 m). History 924 s on rank 0: dense products 758 s,
+prefix moments 92 s (351), rest 73.5 s (135); own-row history 818 / 837 / 864 s; table build 561
+to 581 s per rank. MPI is now the faster layout for 2-D sections; the dense products, about three
+quarters of a phase, are what remains.
 
 ### MPI phase: one gather, rows without lags skipped, history parts profiled (2026-12-06)
 

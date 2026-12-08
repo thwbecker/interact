@@ -20,3 +20,17 @@ results within the tolerances below.
 
 Untracked reference data (TPV205-2D and BP1 series) live in `fully_dynamic/proto/ref/` on the
 machines that have them; checks that need them are skipped elsewhere.
+
+## SEAS BP3 (dipping fault, plane strain, half plane; QD and FD)
+
+`run_bp3.sh [dip] [thrust|normal] [dz] [tend] [parts] [extra]` (added 2026-12-07) sets up BP3
+(Erickson et al., BSSA 2023; problem description on the SEAS platform, strike.scec.org/cvws/seas):
+a fault from the free surface dipping at 30, 60 or 90 degrees, rate and state down to 40 km down
+dip, back-slip loading at Vp (equal to the creep below Wf for a fault reaching the surface), normal
+stress coupled (-calc_sigma_dot 1), and runs QD (BP3-QD, radiation damping) and with dynamic phases
+(BP3-FD). The 12 on-fault stations are written as rsf_solve stations. Checked here only as a smoke
+test at 500 m (60 degrees, thrust): QD and FD run; at 500 m the events flicker across the 1e-3 m/s
+threshold and the dynamic phases come in short pieces, i.e. the cell is far too large (the benchmark
+suggests 25 m). No comparison with the platform's reference results yet; those need the on-fault
+station files in the SEAS format (not written by rsf_solve yet) or a download of the reference
+series from the platform.
