@@ -3,13 +3,16 @@
 # strike.scec.org/cvws/seas): a planar fault dipping at psi from the free surface, plane strain,
 # rate and state (aging law) down to a down-dip distance Wf = 40 km, creeping at Vp below (here the
 # equivalent back-slip loading -vpl of the fault 0 .. Wf, exact for a fault that reaches the
-# surface), effective normal stress 50 MPa that changes with slip (-calc_sigma_dot 1). QD (BP3-QD,
-# radiation damping) and with dynamic phases (BP3-FD), into bp3_<sense>_<dip>_dz<dz>/qd and /fd.
+# surface), effective normal stress 50 MPa held constant, as BP3 specifies (an updated BP3 with normal
+# stress that changes with slip is being prepared by the SEAS group; add "-calc_sigma_dot 1" as
+# extra for that). QD (BP3-QD, radiation damping) and with dynamic phases (BP3-FD), into
+# bp3_<sense>_<dip>_dz<dz>[_<tag>]/qd and /fd.
 #
-# usage: fully_dynamic/benchmarks/run_bp3.sh [dip_deg] [thrust|normal] [dz_m] [tend_yr] [parts] [extra]
+# usage: fully_dynamic/benchmarks/run_bp3.sh [dip_deg] [thrust|normal] [dz_m] [tend_yr] [parts] [extra] [tag]
 #   dip 30, 60 or 90 (default 60); sense thrust (default) or normal; dz 100 (the benchmark suggests
 #   25 m; the dynamic phases cost more with smaller dz); tend 1500 (the benchmark's); parts "q f"
-#   (QD, FD; default both); extra: further rsf_solve options for both runs.
+#   (QD, FD; default both); extra: further rsf_solve options for both runs (e.g. "-calc_sigma_dot 1");
+#   tag: appended to the output directory name (e.g. sigdot, to keep such runs apart).
 # Run from the repository root after make bin/rsf_solve. Sign convention as the Cascadia sections:
 # the fault dips towards +x, positive shear stress and loading give thrust motion; normal faulting
 # uses negative ones (signed slip, rsf_solve). The 12 on-fault stations of the benchmark (0 to 35 km
@@ -20,6 +23,7 @@ dz=${3-100}
 tend=${4-1500}
 parts=${5-q f}
 extra=${6-}
+tag=${7-}
 bin=`pwd`/bin/rsf_solve
 [ -x $bin ] || { echo "run from the repository root (bin/rsf_solve not found)"; exit 1; }
 case $sense in
@@ -27,7 +31,7 @@ case $sense in
   normal) sgn=-1 ;;
   *) echo "sense must be thrust or normal"; exit 1 ;;
 esac
-out=bp3_${sense}_${dip}_dz$dz
+out=bp3_${sense}_${dip}_dz$dz${tag:+_$tag}
 mkdir -p $out
 cd $out
 python3 - $dip $sgn $dz << 'PY'
@@ -64,7 +68,7 @@ PY
 st=`cat stations.idx`
 common="-geom_file ../geom.in -rsf_file ../rsf_ab.in -rsf_ic_file ../rsf_ic.in -rsf_vpl_file ../rsf_vpl.in \
   -rsf_stations ../stations.in -dc 0.008 -sigma_init 50e6 -v0 1e-6 -f0 0.6 -shear_modulus 3.2038e10 \
-  -s_wave_speed 3464 -calc_sigma_dot 1 -rtol 1e-6 -stop_time_yr $tend -track_events 1 -vel_event 1e-3 \
+  -s_wave_speed 3464 -rtol 1e-6 -stop_time_yr $tend -track_events 1 -vel_event 1e-3 \
   -dt_monitor_yr 50 $extra"
 for p in $parts; do
   case $p in

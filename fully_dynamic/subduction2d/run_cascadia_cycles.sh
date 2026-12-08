@@ -11,9 +11,11 @@
 #   test_twod/cascadia/<name>_nosigma and <name>_sigma are identical, so both variants read the
 #   _nosigma directory and differ only in that option.
 # Output: 2d_<section>_<variant>_<h>m/ (run_2d_cascadia.sh's summary.txt, qd/, fd_mpi/, and
-#   cycles.png, cycles.txt from plot_cascadia_cycles.py) and cascadia_cycles_<h>m.txt, which
-#   collects the QD against FD comparisons and event slips. Run from the repository root after
-#   make bin/rsf_solve.
+#   cycles.png, cycles.txt from plot_cascadia_cycles.py, compare.png from plot_cascadia_compare.py),
+#   cascadia_geometry_<h>m.png (the sections' faults) and cascadia_cycles_<h>m.txt, which collects
+#   the QD against FD comparisons and event slips. Run from the repository root after
+#   make bin/rsf_solve. For runs already done, the figures alone:
+#   python3 fully_dynamic/subduction2d/plot_cascadia_compare.py 2d_PD*_500m --geometry cascadia_geometry_500m.png
 h=${1-500}
 np=${2-16}
 years=${3-1500}
@@ -23,6 +25,7 @@ mpi=${6-mpirun}
 [ -x bin/rsf_solve ] || { echo "run from the repository root (bin/rsf_solve not found)"; exit 1; }
 d=fully_dynamic/subduction2d
 sum=cascadia_cycles_${h}m.txt
+outs=""
 echo "run_cascadia_cycles `date`, h $h m, $np ranks, $years yr, sections '$sections', variants '$variants'" > $sum
 for s in $sections; do
   sec=test_twod/cascadia/${s}_nosigma
@@ -39,9 +42,12 @@ for s in $sections; do
       "$opt -rsf_series_file rsf_series.bin -rsf_series_dt_yr 1" > /dev/null 2>&1
     python3 $d/plot_cascadia_cycles.py $out --runs qd fd_mpi --title "$s, $v, $h m" > /dev/null 2>&1 \
       || echo "  plotting failed for $out" | tee -a $sum
+    python3 $d/plot_cascadia_compare.py $out >> $sum 2>&1 || echo "  comparison figure failed for $out" | tee -a $sum
+    outs="$outs $out"
     echo "== $s $v ($out)" >> $sum
     grep -E 'coarsen_2d|: rc |tables over|rsf_fd: phase|^c: ' $out/summary.txt >> $sum
     [ -f $out/cycles.txt ] && sed 's/^/   /' $out/cycles.txt >> $sum
   done
 done
+python3 $d/plot_cascadia_compare.py $outs --geometry cascadia_geometry_${h}m.png > /dev/null 2>&1
 cat $sum

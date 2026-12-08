@@ -3701,6 +3701,28 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### Cascadia runs at 500 m; comparison figures; BP3 with constant normal stress (2026-12-08)
+
+Thor's run_cascadia_cycles.sh 500 16 1500 (PD13, PD06, PD07; nosigma and sigma): in all six, FD
+events come earlier and are slightly smaller: onsets -2.0 to -2.2 % of the QD recurrence at the
+second event and -3.6 to -3.7 % at the third without normal coupling, -0.6 to -1.6 % and -1.2 to
+-2.7 % with it; event slip -0.6 to -1.7 % (later events), -2.6 to -3.9 % (first event). With
+coupling the recurrence is 10 to 15 percent shorter (PD13 595 -> 527 yr). Splays slip only in the
+first event, in PD06 and PD07 mostly backwards (-1 to -2.5 m, normal sense on faults loaded as
+thrusts; with coupling -0.1 to -1.6 m), QD and FD alike; not at all later. PD13 at 250 m production
+("q m c", 700 yr): as before (FD -3.03 yr, -0.58 percent; slips -0.9, -0.3 percent); its timings
+and those of a profile run overlapped the suite on walter and are not comparable.
+plot_cascadia_compare.py: per run, FD minus QD onsets (years, percent of the QD recurrence), event
+slip of each fault (QD filled, FD open), mean cumulative slip of each fault against time, and the
+shear stress change and slip on the megathrust in the last common event (for the overshoot
+question: a lower final stress in FD where it slipped at least as much would be overshoot); with
+--geometry one figure of all sections' faults (velocity weakening thick). run_cascadia_cycles.sh
+calls it for every run and for the geometry.
+BP3: the problem description holds the effective normal stress constant; run_bp3.sh had
+-calc_sigma_dot 1, so the BP3 runs so far (60 degrees thrust at 500, 100 and 50 m) are a variable
+normal stress variant, not BP3. The script now runs BP3 as specified; extra "-calc_sigma_dot 1" and
+a tag give the variant.
+
 ### Cascadia cycles with figures (2026-12-07)
 
 fully_dynamic/subduction2d/run_cascadia_cycles.sh replaces run_cascadia_suite.sh: for each Cascadia
