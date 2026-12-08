@@ -3701,6 +3701,23 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### Cascadia cycles with figures (2026-12-07)
+
+fully_dynamic/subduction2d/run_cascadia_cycles.sh replaces run_cascadia_suite.sh: for each Cascadia
+section (PD13, PD06, PD07 by default) and variant, run_2d_cascadia.sh "q m c" with the all-cell
+series (-rsf_series_file rsf_series.bin -rsf_series_dt_yr 1), then plot_cascadia_cycles.py, and a
+collected table cascadia_cycles_<h>m.txt. The test_twod/cascadia <name>_nosigma and <name>_sigma
+directories hold identical input files (diff -r: only a figure differs), so the variants are taken
+to mean the run option: nosigma, normal stress fixed; sigma, -calc_sigma_dot 1. plot_cascadia_cycles.py
+draws, for QD and FD side by side, the log10 slip rate on the megathrust against time and depth,
+cumulative slip profiles every 50 yr and after each event, and the mean slip of each fault group
+in each event (events from rsf_events.dat, merged within a day as in compare_runs_2d.py, slips from
+the series records before onset and after arrest; the dynamic phases write no series records).
+Test: idealized two-splay section at 1 km, 600 yr, -calc_sigma_dot 1: QD events at 156.328 and
+503.019 yr, FD at 156.328 and 499.118 yr; megathrust event slip 16.29 / 2.76 m (QD) against 15.89 /
+9.17 m (FD): the second event is three times larger with inertia (compare_runs_2d.py: event slip
+2.03 against 6.74 m), rupturing to the top where the QD event stops near 8 km depth.
+
 ### BP3 driver and a Cascadia suite driver (2026-12-07)
 
 fully_dynamic/benchmarks/run_bp3.sh: SEAS BP3 (dipping fault in a half plane, QD and FD), see
