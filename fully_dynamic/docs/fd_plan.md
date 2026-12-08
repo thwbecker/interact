@@ -3722,6 +3722,20 @@ BP3: the problem description holds the effective normal stress constant; run_bp3
 -calc_sigma_dot 1, so the BP3 runs so far (60 degrees thrust at 500, 100 and 50 m) are a variable
 normal stress variant, not BP3. The script now runs BP3 as specified; extra "-calc_sigma_dot 1" and
 a tag give the variant.
+Revised layout (2026-12-08, Thor's request): compare.png per run with the section's faults on top,
+event magnitude against time (QD filled, FD open; 2-D moment per unit length M0' = mu sum(slip ds)
+over all faults, Mw for an assumed along-strike length, --strike_km, default 1000 km, so Mw is
+relative), and the mean cumulative slip of each fault against time (QD solid, FD dashed); the
+events with M0', Mw and the slip per fault in compare.txt.
+Thomas et al. (2014, JGR 119, 1986-2004; 2-D antiplane, standard rate and state, no enhanced
+weakening): FD events have fractionally larger slip and stress drop than QD (mean stress drop 1.26
+against 0.99 MPa) and nucleate at slightly lower prestress. The Cascadia sections here give FD
+events that start earlier (consistent) but are 1 to 4 percent smaller (not consistent). BP1 (2-D
+antiplane, here and with the SEAS groups) has fewer, larger FD events, in line with Thomas et al.,
+so the difference may come from the subduction setting (free surface, deep velocity-strengthening
+creep, splays, in-plane) rather than from the FD code; not checked. A Thomas-style check: the mean
+shear stress over the velocity-weakening megathrust against time, QD and FD (prestress before and
+stress drop in each event).
 
 ### Cascadia cycles with figures (2026-12-07)
 
