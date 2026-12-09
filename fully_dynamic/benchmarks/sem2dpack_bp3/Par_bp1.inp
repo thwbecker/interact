@@ -1,0 +1,42 @@
+# SEAS BP1-FD (antiplane, the same friction, loading and fault as BP3); one-sided (antisymmetric
+# mode III) model, the same mesh and fault as Par_bp3_90.inp, as a check of the sem2dpack set-up
+# against the BP1-FD community results (Erickson et al. 2023) and rsf_solve:
+# x = distance down dip (free surface x = 0), y = distance from the fault (fault plane y = 0)
+&GENERAL iexec=1, ngll=5, fmax=0.05d0, ndof=1,
+         title = 'BP1-FD one-sided', verbose='1111', itInfo = 2000 /
+
+&MESH_DEF  Method = 'MESH2D' /
+&MESH_MESH2D File= 'MESHFILE'/
+
+&MATERIAL tag=1, kind='ELAST' /
+&MAT_ELASTIC rho=2670.d0, cp=5999.8d0, cs=3464.d0/
+
+# far boundaries: Dirichlet in quasi-static phases, absorbing in dynamic phases
+&BC_DEF  Tag = 2, Kind = 'DIRABS' /
+&BC_DIRNEU v='D',h='D'/
+&BC_DEF  Tag = 3, Kind = 'DIRABS' /
+&BC_DIRNEU v='D',h='D'/
+# tag 4: free surface (no condition)
+
+&BC_DEF  Tag = 5, Kind = 'DYNFLT'/
+# fault plane: frictional down to Wf = 40 km, locked beyond (vlock > 0: zero slip relative to the
+# plate, i.e. creep at Vp in the back-slip frame, BP3 eq. 19 for xd >= Wf)
+&BC_DYNFLT friction='RSF', Tn=-50d6, Tt=26.546122d6, V=1.0d-9, vlockH='LINEAR',
+         ot1 = 0d0, otdD=0.1d0, otdS = 3.15576d6 /
+&DIST_LINEAR n=4, dim=1 /
+  0.0d0       0.0d0
+  39999.0d0   0.0d0
+  39999.5d0   1.0d0
+  1.0d7       1.0d0
+&BC_DYNFLT_RSF kind=2, Dc=0.008d0, MuS=0.6d0, aH='LINEAR', b=0.015d0, Vstar=1.0d-6, vplate=1.0d-9,
+               theta=0d0, vmaxS2D=3d-3, vmaxD2S=2d-3, NRTol=1.0d-6 /
+&DIST_LINEAR n=4, dim=1 /
+  0.0d0     0.010d0
+  15000.0d0 0.010d0
+  18000.0d0 0.025d0
+  40000.0d0 0.025d0
+
+&TIME kind='adaptive', Courant=0.5d0, TotalTime=TTOTAL, kind_dyn='leapfrog',
+      dt_incf=1.2, dtev_max=3.15576d6, TolLin=1d-6, MaxIterLin=4000, EQNumMax=EQMAX /
+
+&SNAP_DEF fields='',itd=1, ps=F, bin=T /

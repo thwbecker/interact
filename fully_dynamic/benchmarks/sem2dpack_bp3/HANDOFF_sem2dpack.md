@@ -165,6 +165,30 @@ lags (22.92 s)" reports the compressed window, not the bound.
        python3 fully_dynamic/benchmarks/bp3_summary.py bp3_thrust_90_dz100
        python3 fully_dynamic/benchmarks/sem2dpack_bp3/sem_events.py sem_bp3_90_h0.4
 
+## Walter results (2026-12-09)
+
+sem2dpack BP3-FD 90 degrees, 1500 yr, h0 = 400 m and 200 m (node spacing about 100 and 50 m):
+- event 1 at both resolutions: onset 183.53 / 183.99 yr, mean slip 1.723 / 1.715 m, log10 M0' 15.344 /
+  15.342 (peak slip rates 9.8 / 16.9 m/s, not converged). rsf_solve FD (100 m): onset 183.93 yr,
+  1.027 m, 5.86 m/s. The first event's slip is robust in sem2dpack and 40 percent smaller in ours.
+- later events: h0 = 400 m irregular at first (alternating 2.4 and 0.3 m events), then about 96 yr;
+  h0 = 200 m settles after two events into a two-event cycle of 92.89 / 93.76 yr (mean 93.3 yr),
+  mean slip 1.24 / 1.28 m (log10 M0' 15.20 / 15.215). rsf_solve FD (100 m): three-event cycle 89.1,
+  107.9, 76.2 yr (mean 91.1), phase slips 0.95, 1.05, 1.25 m; rsf_solve QD 89.94 yr. So in
+  sem2dpack too the long-term FD recurrence is only a few percent longer than QD (93.3 against about
+  90 yr), unlike BP1 (antiplane, +50 percent); the long-term in-plane difference is physical, not an
+  rsf_solve artefact. What differs is event size, most clearly in the first event.
+- -fd_hpdwn_win 3 and 6 change nothing in rsf_solve (same compressed window of 1588 lags and the
+  same results to all digits): the reflected-wave window is not the cause. The compressed window
+  shows that the tables are static within 1e-7 of the envelope after 22.9 s anyway.
+
+Next checks: (1) rsf_solve resolution (event 1 at 50 m; at 60 degrees event 1 changed from 0.39 to
+0.86 m between 100 and 50 m); (2) rsf_solve QD event slips (bp3_summary.py) to see whether our FD
+events exceed QD at all; (3) the sem2dpack set-up checked against BP1-FD with `Par_bp1.inp`
+(antiplane, same mesh, fault and friction; run_sem_bp3_90.sh ... bp1): if it gives the BP1-FD
+community sequence (FD about 120 yr against QD about 78 yr; rsf_solve 196.36, 302.55, 421.43 yr), the
+one-sided set-up and the switching are validated and the event-size difference is in-plane specific.
+
 ## Open
 
 - First results of the 90 degree run (running in the sandbox at the time of writing).

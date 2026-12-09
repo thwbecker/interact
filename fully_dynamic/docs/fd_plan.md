@@ -3701,6 +3701,15 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### sem2dpack BP3-FD 90 degrees against rsf_solve (2026-12-09)
+
+Walter runs (benchmarks/sem2dpack_bp3/HANDOFF_sem2dpack.md, "Walter results"): sem2dpack's first
+event slips 1.72 m on average (both resolutions) against 1.03 m in rsf_solve; long term sem2dpack
+(h0 200 m) gives a two-event cycle of mean 93.3 yr against rsf_solve FD 91.1 (QD 89.9): the small
+long-term QD-FD difference of in-plane cycles holds in sem2dpack too. The reflected-wave window
+(-fd_hpdwn_win 3, 6) changes nothing. Open: resolution of rsf_solve's first event, QD event slips,
+and the sem2dpack set-up against BP1-FD (Par_bp1.inp).
+
 ### Orientation study and sem2dpack reference (2026-12-08)
 
 Thor's question: why QD and FD differ so little on the Cascadia megathrust. BP3 at 100 m with
