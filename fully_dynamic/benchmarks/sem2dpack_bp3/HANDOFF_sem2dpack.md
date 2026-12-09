@@ -38,6 +38,7 @@ one-sided (symmetric) faults. Not checked: whether this is the version used for 
 
        git clone https://github.com/jpampuero/sem2dpack.git && cd sem2dpack
        git checkout -b cyc origin/cycle_TP_ndof2
+       git apply <interact>/fully_dynamic/benchmarks/sem2dpack_bp3/sem2dpack_petsc_ge322.patch
        cp <interact>/fully_dynamic/benchmarks/sem2dpack_bp3/Makefile.sem2dpack SRC/
        cd SRC && make -f Makefile.sem2dpack PETSC=/opt/petsc319f
 
@@ -136,10 +137,14 @@ lags (22.92 s)" reports the compressed window, not the bound.
 
 ## Walter recipe
 
-1. PETSc with Fortran bindings. If walter's PETSc has them (`ls $PETSC_DIR/include/petsc/finclude`)
-   and is older than 3.22 it may work as is (untested); otherwise build 3.19.6 as above into a
-   prefix of your choice (configure with `--with-mpi-dir=` or `--with-cc=mpicc --with-fc=mpif90`,
-   and an optimized BLAS if available).
+1. PETSc with Fortran bindings. PETSc 3.22 and later changed the Fortran interface; the branch then
+   needs `sem2dpack_petsc_ge322.patch` (this directory, apply in the sem2dpack clone with
+   `git apply`): KSPConvergedReason as a derived type (`%v`), `PETSC_NULL_INTEGER_ARRAY` for the
+   preallocation arrays, `VecGetArrayRead` instead of `VecGetArrayReadF90` (from 3.23 on). The
+   changes are inside `#if PETSC_VERSION_GE` blocks, so the patched sources also compile with older
+   PETSc. Checked in the sandbox: builds with 3.19.6 and 3.25.5, and a 100 s run of the coarse BP3
+   case gives bit-identical fault output with both. Not checked: 3.22 itself (the array routine
+   switch is placed at 3.23 from the 3.25 headers, without the 3.22/3.23 release notes).
 2. sem2dpack, branch `cycle_TP_ndof2`, with `Makefile.sem2dpack` (`PETSC=<prefix>`), as above.
 3. sem2dpack BP3-FD 90 degrees, 1500 yr (serial; a few hours expected from the sandbox speed of
    about 30 yr of quasi-static stepping per 150 s plus the dynamic phases, not measured beyond 293 yr):

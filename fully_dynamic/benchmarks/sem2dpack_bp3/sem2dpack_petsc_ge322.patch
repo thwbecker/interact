@@ -1,0 +1,101 @@
+diff --git a/SRC/bc_gen.F90 b/SRC/bc_gen.F90
+index d87fb4d..152cf2a 100644
+--- a/SRC/bc_gen.F90
++++ b/SRC/bc_gen.F90
+@@ -610,9 +610,15 @@ subroutine BC_build_transform_mat(bc, X, Xinv, ndof, npoin, ierr)
+   CHKERRQ(ierr)
+ 
+ ! Multiple ways of allocating memory
++#if PETSC_VERSION_GE(3,22,0)
++  call MatMPIAIJSetPreallocation(X, 2, &
++       PETSC_NULL_INTEGER_ARRAY, 2, PETSC_NULL_INTEGER_ARRAY,ierr);
++  call MatSeqAIJSetPreallocation(X, 2, PETSC_NULL_INTEGER_ARRAY,ierr);
++#else
+   call MatMPIAIJSetPreallocation(X, 2, &
+        PETSC_NULL_INTEGER, 2, PETSC_NULL_INTEGER,ierr);
+   call MatSeqAIJSetPreallocation(X, 2, PETSC_NULL_INTEGER,ierr);
++#endif
+   call MatSetUp(X, ierr); CHKERRQ(ierr)
+ 
+   call MatDuplicate(X, MAT_DO_NOT_COPY_VALUES, Xinv, ierr)
+diff --git a/SRC/fields.F90 b/SRC/fields.F90
+index bd0a39a..c07220a 100644
+--- a/SRC/fields.F90
++++ b/SRC/fields.F90
+@@ -201,7 +201,11 @@ subroutine FIELD_SetFieldFromVec(field, v0, ierr)
+   end do
+   
+   ! get the data from petsc vector (just for read)
++#if PETSC_VERSION_GE(3,23,0)
++  call VecGetArrayRead(v0, xx_v, ierr)
++#else
+   call VecGetArrayReadF90(v0, xx_v, ierr)
++#endif
+ 
+   ! set values for fortran fields
+   do i = 1, ndof
+@@ -210,7 +214,11 @@ subroutine FIELD_SetFieldFromVec(field, v0, ierr)
+   end do
+ 
+   ! restore array
++#if PETSC_VERSION_GE(3,23,0)
++  call VecRestoreArrayRead(v0,xx_v,ierr)
++#else
+   call VecRestoreArrayReadF90(v0,xx_v,ierr)
++#endif
+ end subroutine
+ 
+ 
+diff --git a/SRC/mat_gen.F90 b/SRC/mat_gen.F90
+index 1c2712c..2b51af2 100644
+--- a/SRC/mat_gen.F90
++++ b/SRC/mat_gen.F90
+@@ -940,9 +940,15 @@ subroutine MAT_init_KG(KG, ndof, npoin, ngll, ierr)
+   call MatSetBlockSize(KG, ndof, ierr)
+ 
+ ! Multiple ways of allocating memory
++#if PETSC_VERSION_GE(3,22,0)
++  call MatMPIAIJSetPreallocation(KG, int(5*ndof*ngll*ngll), &
++       PETSC_NULL_INTEGER_ARRAY, int(5*ndof*ngll*ngll), PETSC_NULL_INTEGER_ARRAY,ierr);
++  call MatSeqAIJSetPreallocation(KG, int(5*ndof*ngll*ngll), PETSC_NULL_INTEGER_ARRAY,ierr);
++#else
+   call MatMPIAIJSetPreallocation(KG, int(5*ndof*ngll*ngll), &
+        PETSC_NULL_INTEGER, int(5*ndof*ngll*ngll), PETSC_NULL_INTEGER,ierr);
+   call MatSeqAIJSetPreallocation(KG, int(5*ndof*ngll*ngll), PETSC_NULL_INTEGER,ierr);
++#endif
+ !  call MatSeqSBAIJSetPreallocation(KG, 2, ndof*ngll*ngll, PETSC_NULL_INTEGER,ierr);
+ !  call MatMPISBAIJSetPreallocation(KG, 1, ndof*ngll*ngll, &
+ !       PETSC_NULL_INTEGER, ndof*ngll*ngll, PETSC_NULL_INTEGER,ierr);
+diff --git a/SRC/solver.F90 b/SRC/solver.F90
+index 362b929..57715ac 100644
+--- a/SRC/solver.F90
++++ b/SRC/solver.F90
+@@ -482,9 +482,15 @@ subroutine solve_quasi_static_petsc(pb, petobj)
+     call KSPGetConvergedReason(petobj%ksp, reason, ierr)
+     pb%time%reasons(i) = reason
+ 
++#if PETSC_VERSION_GE(3,22,0)
++    if (reason%v < 0 .and. rank==0) then
++        write(*, *) "KSP solver diverges, with reason = ", reason%v
++    end if
++#else
+     if (reason<0 .and. rank==0) then
+         write(*, *) "KSP solver diverges, with reason = ", reason
+     end if
++#endif
+ 
+     ! copy the displacement from converged solution in petsc to d
+     start_time = MPI_Wtime()
+diff --git a/SRC/time.F90 b/SRC/time.F90
+index 621d77e..b737995 100644
+--- a/SRC/time.F90
++++ b/SRC/time.F90
+@@ -240,7 +240,7 @@ contains
+   t%isUsePetsc = isUsePetsc
+   t%isUpdateKsp = isUpdateKsp
+   t%writeStep = .false.
+-  t%reasons   = 1
++  t%reasons   = KSP_CONVERGED_RTOL   ! converged; PETSc >= 3.22 enums are derived types
+   t%solver_converge_stat = 1
+ 
+   select case (kind)
