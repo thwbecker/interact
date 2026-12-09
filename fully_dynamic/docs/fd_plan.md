@@ -3701,6 +3701,22 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### Orientation study and sem2dpack reference (2026-12-08)
+
+Thor's question: why QD and FD differ so little on the Cascadia megathrust. BP3 at 100 m with
+normal stress coupling, all four cases (30, 60 thrust, 60 normal, 90): QD matches the community
+(30 thrust 64.65 / 86.53 yr against HBI 64.68 / 86.58; 60 thrust 63.2, 87.1, 90.8, 97.5; 60
+normal 95.03; 90 89.94). FD changes the sequences in all four (30 thrust: 7-event cycle, mean
+84.3 against 75.6 yr; 60 thrust periodic 83.5 against a 4-cycle of mean 84.7; 60 normal 3-cycle
+mean 90.0 against 95.0; 90 3-cycle mean 91.1 against 89.9), but the mean recurrence changes by
+-5 to +12 percent, against +50 percent in BP1 (antiplane, same friction; community and here).
+Whether in-plane FD differs that little from QD physically, or our in-plane FD is wrong, needs an
+independent reference: sem2dpack (benchmarks/sem2dpack_bp3, HANDOFF_sem2dpack.md) for BP3-FD at
+90 degrees, and run_orient2d.sh for a systematic set (strike-slip antiplane against thrusts of
+different dip in cross section; map-view strike-slip at 30, 45, 60 degrees to the compression).
+The sandbox stops long background jobs between sessions (the sem2dpack run was stopped twice, at
+163 yr); long runs go to walter.
+
 ### BP3: normal stress coupled after all; summary against Erickson et al. (2023) (2026-12-08)
 
 Correction: BP3 includes the slip-induced normal stress change (SEAS_BP3.pdf eq. 15; Erickson et al.

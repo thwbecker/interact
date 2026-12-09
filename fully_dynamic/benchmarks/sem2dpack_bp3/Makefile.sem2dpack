@@ -1,0 +1,13 @@
+# Plain makefile for the sem2dpack branch cycle_TP_ndof2 (its own Makefile includes an old copy of
+# PETSc conf/rules). Copy into sem2dpack/SRC and run: make -f Makefile.sem2dpack PETSC=<prefix>
+# where <prefix> is a PETSc installation with Fortran bindings (see HANDOFF_sem2dpack.md).
+FC = mpif90
+PETSC ?= /opt/petsc319f
+FFLAGS = -O3 -cpp -ffree-line-length-none -I$(PETSC)/include
+LIBS = -L$(PETSC)/lib -Wl,-rpath,$(PETSC)/lib -lpetsc -llapack -lblas
+OBJS := $(patsubst %.F90,%.o,$(wildcard *.F90))
+sem2dpack: $(OBJS)
+	$(FC) $(FFLAGS) -o $@ $(OBJS) $(LIBS)
+%.o: %.F90
+	$(FC) $(FFLAGS) -c $<
+include Makefile.depend

@@ -44,3 +44,26 @@ threshold and the dynamic phases come in short pieces, i.e. the cell is far too 
 suggests 25 m). No comparison with the platform's reference results yet; those need the on-fault
 station files in the SEAS format (not written by rsf_solve yet) or a download of the reference
 series from the platform.
+
+## sem2dpack as an independent BP3-FD reference
+
+`sem2dpack_bp3/` (added 2026-12-08): set-up for BP3-FD at 90 degrees with the earthquake-cycle
+branch of sem2dpack (one-sided antisymmetric model, graded mesh, direct solver for the
+quasi-static phases), with build notes for PETSc with Fortran bindings; see
+`sem2dpack_bp3/HANDOFF_sem2dpack.md`. No comparison results yet.
+
+## Orientation study: QD against FD for single faults
+
+`run_orient2d.sh [cases] [dz] [tend] [s] [mpi]` (added 2026-12-08) runs QD and FD for single 2-D
+faults with the BP3 friction: in cross section (half plane, back-slip) a vertical strike-slip fault
+(antiplane, `ss90`) and thrusts dipping 90, 60, 45 and 30 degrees (in-plane, normal stress coupled,
+`th90 th60 th45 th30`, through run_bp3.sh); in map view (full plane, in-plane) an 80 km strike-slip
+fault loaded by a far-field deviatoric stress rate at 45, 30 and 60 degrees from the maximum
+compression (`mv45 mv30 mv60`: maximum shear; rotated towards the compression axis, unclamping;
+rotated away from it, clamping), with -rsf_stress_rate_file and -calc_sigma_dot. In a full plane a
+straight fault's own slip changes no normal stress, so the angle enters only through the shear and
+normal loading rates (s sin 2 theta, -s cos 2 theta). `orient2d_summary.py dirs` prints events,
+mean time between events, mean moment and peak slip rate of QD and FD with their ratios.
+Smoke test at 500 m, 400 yr (too coarse for conclusions): all cases run; at 30 degrees the normal
+stress drops as prescribed (3.77 MPa in 150 yr).
+
