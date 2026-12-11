@@ -1138,6 +1138,61 @@ PetscErrorCode rsf_read_checkpoint(const char *file, Vec X, struct rsf_out_ctx *
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/*
+   write a checkpoint if one is due at this (absolute) step: every
+   -rsf_checkpoint_every steps, or once -rsf_checkpoint_wall seconds of
+   wall clock have passed since the last one, but never while an event is
+   in progress (deferred to the first step after the arrest).
+
+   The wall clock is read on rank 0 only and the decision broadcast:
+   with each rank testing its own clock, ranks could decide differently
+   on the same step, and those that entered the collective checkpoint
+   write waited forever for the others (16-rank runs hung this way, with
+   some ranks in rsf_write_checkpoint and the rest in the monitor's
+   VecNorm).  All other inputs to the decision (step, uc->slipping, the
+   pending flag) are the same on all ranks.
+*/
+static PetscErrorCode rsf_checkpoint_if_due(TS ts,PetscInt step,Vec X,struct rsf_out_ctx *uc)
+{
+  PetscBool do_ck;
+  PetscLogDouble now;
+  PetscMPIInt rank;
+  int wall_due;
+  PetscFunctionBeginUser;
+  do_ck = PETSC_FALSE;
+  if((uc->ckpt_every > 0) && (step > uc->ckpt_step0 + uc->step_offset) &&
+     (step % uc->ckpt_every == 0))
+    do_ck = PETSC_TRUE;
+  if((!do_ck) && (uc->ckpt_wall > 0.0) && (step > uc->ckpt_step0 + uc->step_offset)){
+    PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD,&rank));
+    wall_due = 0;
+    if(rank == 0){
+      PetscCall(PetscTime(&now));
+      if(now - uc->ckpt_last_wtime > (PetscLogDouble)uc->ckpt_wall)
+        wall_due = 1;
+    }
+    PetscCallMPI(MPI_Bcast(&wall_due,1,MPI_INT,0,PETSC_COMM_WORLD));
+    if(wall_due)
+      do_ck = PETSC_TRUE;
+  }
+  /* no checkpoints mid-event: defer to the first step after the arrest.
+     A restart from a mid-event checkpoint cannot rebuild the per-event
+     tracker state (which cells have ruptured, the onset snapshots), so
+     that event would be lost from the catalog or mis-logged. */
+  if(do_ck && uc->slipping){
+    uc->ckpt_pending = PETSC_TRUE;
+    do_ck = PETSC_FALSE;
+  }else if(uc->ckpt_pending && (!uc->slipping) && (step > uc->ckpt_step0 + uc->step_offset)){
+    uc->ckpt_pending = PETSC_FALSE;
+    do_ck = PETSC_TRUE;
+  }
+  if(do_ck){
+    PetscCall(rsf_write_checkpoint(ts,X,uc));
+    PetscCall(PetscTime(&uc->ckpt_last_wtime));
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr)
 {
   const PetscScalar *x;
@@ -1157,34 +1212,7 @@ PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr
      are tested on the raw value below. */
   if(step >= 0)
     step += ((struct rsf_out_ctx *)ptr)->step_offset;
-  {
-    struct rsf_out_ctx *uc_ck = (struct rsf_out_ctx *)ptr;
-    PetscBool do_ck = PETSC_FALSE;
-    if((uc_ck->ckpt_every > 0) && (step > uc_ck->ckpt_step0 + uc_ck->step_offset) &&
-       (step % uc_ck->ckpt_every == 0))
-      do_ck = PETSC_TRUE;
-    if((!do_ck) && (uc_ck->ckpt_wall > 0.0) && (step > uc_ck->ckpt_step0 + uc_ck->step_offset)){
-      PetscLogDouble now;
-      PetscCall(PetscTime(&now));
-      if(now - uc_ck->ckpt_last_wtime > (PetscLogDouble)uc_ck->ckpt_wall)
-	do_ck = PETSC_TRUE;
-    }
-    /* no checkpoints mid-event: defer to the first step after the arrest.
-       A restart from a mid-event checkpoint cannot rebuild the per-event
-       tracker state (which cells have ruptured, the onset snapshots), so
-       that event would be lost from the catalog or mis-logged. */
-    if(do_ck && uc_ck->slipping){
-      uc_ck->ckpt_pending = PETSC_TRUE;
-      do_ck = PETSC_FALSE;
-    }else if(uc_ck->ckpt_pending && (!uc_ck->slipping) && (step > uc_ck->ckpt_step0 + uc_ck->step_offset)){
-      uc_ck->ckpt_pending = PETSC_FALSE;
-      do_ck = PETSC_TRUE;
-    }
-    if(do_ck){
-      PetscCall(rsf_write_checkpoint(ts,X,uc_ck));
-      PetscCall(PetscTime(&uc_ck->ckpt_last_wtime));
-    }
-  }
+  PetscCall(rsf_checkpoint_if_due(ts,step,X,(struct rsf_out_ctx *)ptr));
   uc = (struct rsf_out_ctx *)ptr;
   medium = uc->par->medium;
   rsf = medium->rsf;

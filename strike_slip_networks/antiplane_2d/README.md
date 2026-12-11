@@ -705,3 +705,18 @@ without --cmin are unchanged). The two-state results reported above for
 a/b 0.3 (W/L_inf up to 64) and those of cattania_si.txt at a/b 0.3 were
 made with the old rule and should be redone; at a/b 0.5 the old cells
 were about 20 percent larger than the new ones.
+
+## MPI hang with wall-clock checkpoints (fixed in rsf_solve, 2026-12-10)
+
+Several 16-rank runs stopped producing output for days while all ranks
+stayed at 100 percent CPU. Stack traces of a hung run showed 13 ranks in
+the monitor's VecNorm and 3 in rsf_write_checkpoint: with
+-rsf_checkpoint_wall each rank compared its own wall clock with the
+interval, so ranks could decide differently on the same step, and those
+that started the (collective) checkpoint waited for the others forever.
+rsf_output.c now decides on rank 0 and broadcasts the decision
+(rsf_checkpoint_if_due). Test here, two-state setup, 4 MPI ranks, a
+checkpoint every second: the previous code hung in one of two runs, the
+fixed code finished all five runs with 20 to 23 checkpoints each and the
+same catalog. Runs that "hung" earlier (no new output, no checkpoint)
+were this deadlock; they can be rerun as they are.
