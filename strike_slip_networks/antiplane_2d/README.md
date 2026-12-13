@@ -720,3 +720,46 @@ checkpoint every second: the previous code hung in one of two runs, the
 fixed code finished all five runs with 20 to 23 checkpoints each and the
 same catalog. Runs that "hung" earlier (no new output, no checkpoint)
 were this deadlock; they can be rerun as they are.
+
+## Final slip-law study: results (2026-12-12)
+
+All 104 runs of `run_slip_final` (Cattania setup with her S1 settings;
+table in slip_space.txt; single runs, 30 recurrence estimates each).
+W/L_inf interval in which partial ruptures begin (between grid points
+16, 32, 64, 128, 256), and the same in units of L_b = G dc/(b sigma)
+(L_inf/L_b = 1/(pi (1 - a/b)^2)):
+
+| a/b | aging, b 0.02 | slip, b 0.02 | slip, b 0.01 |
+|---|---|---|---|
+| 0.1 | 32 to 64 (W/L_b 13 to 25) | none to 256 (101) | - |
+| 0.2 | 16 to 32 (8 to 16) | none to 256 (127) | - |
+| 0.3 | 16 to 32 (10 to 21) | none to 256 (166) | 128 to 256 (83 to 166) |
+| 0.4 | at or below 16 (14) | 128 to 256 (113 to 226) | - |
+| 0.5 | at or below 16 (20; 8 to 16 in the earlier sweep) | 128 to 256 (163 to 326) | 128 to 256 (163 to 326) |
+| 0.625 | - | 64 to 128 (145 to 290) | - |
+| 0.75 | - | none to 64 (326) | - |
+
+- With the slip law, partial ruptures do occur, but at W/L_inf 64 to 256,
+  about 8 to 16 times larger than with the aging law at the same a/b.
+  In units of L_b the onsets group at W/L_b of about 10 to 25 for the
+  aging law and about 80 to 330 for the slip law; the slip-law runs
+  without partial ruptures (a/b 0.1 to 0.3 with b 0.02, 0.75) stop
+  below or within that range (W/L_b 101 to 326). With b 0.01 the slip
+  law has partial ruptures at a/b 0.3 and W/L_inf 256, where b 0.02 has
+  none, so b (with the creeping region's a - b fixed at +0.005) shifts
+  the onset somewhat.
+- Above the onset the slip law gives 1.5 to 2 events per full-rupture
+  cycle with periods 2 to 6 (CV 0.56 to 0.68). Before it, the full
+  ruptures of the slip law are often not periodic in the simple sense:
+  periods 3, 4, 11 and 14 occur (a/b 0.2 to 0.3 at W/L_inf 32 to 256,
+  CV up to 0.19).
+- The aging law has about 2 events per cycle at W/L_inf 32 to 128 (3 at
+  a/b 0.5, W/L_inf 128); the sequences that did not repeat at W/L_inf 64
+  (a/b 0.1, 0.2) repeat with period 2 at 128.
+- Two state variables (cells now resolving L_inf): no partial ruptures up
+  to W/L_inf 128 (a/b 0.3, 0.5) and 32 (ratio variants dc1/dc2 0.048 to
+  0.5, b2/b1 0.5 to 2), with periods up to 3 (CV up to 0.12); with the
+  stiffness-matched dc1 (see above) the two-state runs at W/L_inf 128 are
+  at W/L_b 83 (a/b 0.3) and 163 (a/b 0.5), i.e. below or at the start of
+  the range where the one-state slip law begins to have partial
+  ruptures.
