@@ -763,3 +763,26 @@ W/L_inf interval in which partial ruptures begin (between grid points
   at W/L_b 83 (a/b 0.3) and 163 (a/b 0.5), i.e. below or at the start of
   the range where the one-state slip law begins to have partial
   ruptures.
+
+## Regime diagrams for the three laws (`run_phase_diagram`)
+
+`run_phase_diagram [ncpus] [rundir]` runs everything needed for regime
+diagrams of the Cattania setup with her S1 settings, in the layout of her
+Figure 2a, for the aging law, the slip law and two state variables:
+W/L_inf = 1, 1.4, 2, 2.8, ... 512 (steps of about 2^(1/2)) against a/b =
+0.1, 0.2, 0.3, 0.4, 0.5, 0.625, 0.75, 0.875 with b = 0.02 (aging up to
+W/L_inf 128, slip law and two state variables up to 512), plus the slip
+law with b = 0.01 at a/b 0.3 and 0.5 from W/L_inf 16 to 512; runs above
+8000 cells are left out (399 runs in a new directory; the runs of the
+final slip-law study are reused). run_phase_diagram.py keeps ncpus cores
+busy: each run gets min(16, cells/125) MPI ranks, the largest runs are
+started first and smaller ones fill the remaining cores, and runs are
+claimed through lock files as in run_slip_space.py (restartable;
+interrupted runs continue from their checkpoints). At the end
+plot_slip_space.py writes slip_space.txt and plot_phase_diagram.py the
+figures phase_diagram.png (W/L_inf against a/b, one panel per law),
+phase_diagram_Lb.png (the same against W/L_b) and the onset table
+phase_diagram_onsets.txt. plot_phase_diagram.py also reads a
+slip_space.txt table instead of run directories. Tested here with a
+stand-in for rsf_solve (concurrent starts never exceeded the given cores,
+no locks left by finished runs).

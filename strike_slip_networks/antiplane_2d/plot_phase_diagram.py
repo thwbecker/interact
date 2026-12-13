@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""
+plot_phase_diagram.py [rundir | table.txt] [-o phase_diagram]: regime
+diagrams of the Cattania setup for the aging law, the slip law and two
+state variables (b = 0.02; slip law with b = 0.01 as diamonds), from the
+si_* run directories in rundir (plot_antiplane.stats) or from a table
+written by plot_slip_space.py (columns law b a/b W/Linf events full alpha
+CV nlen period).
+
+Per run:
+  open circle       no catalog events
+  small grey dot    periodic full ruptures (period 1)
+  grey triangle     full ruptures only, longer period or none (period
+                    shown next to it, 0: no repetition within 16 events)
+  coloured circle   partial ruptures, colour = events per full-rupture
+                    cycle; thick black edge if the sequence does not
+                    repeat (period 0)
+Lines: the onset of partial ruptures per law (geometric mean of the
+largest W/L_inf without and the smallest with partial ruptures at each
+a/b), lines of constant W/L_b (L_b = G dc/(b sigma), L_inf/L_b =
+1/(pi (1 - a/b)^2)), and Cattania's onset W/L_inf = 5 +- 2 (grey band).
+
+Writes <o>.png (W/L_inf axis) and <o>_Lb.png (W/L_b axis), and
+<o>_onsets.txt with the onset intervals.
+"""
+import glob
+import math
+import os
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+LAWS = (("aging", "aging law"), ("slip", "slip law"), ("two", "two state variables (slip law)"))
+
+
+def ratio(ab):
+    """L_inf / L_b"""
+    return 1.0 / (math.pi * (1.0 - ab) ** 2)
+
+
+def read(src):
+    res = {}
+    if src.endswith(".txt"):
+        for line in open(src).readlines()[1:]:
+            w = line.split()
+            if len(w) < 10:
+                continue
+            res[(w[0], float(w[1]), float(w[2]), float(w[3]))] = dict(
+                n=int(w[4]), nfull=int(w[5]), alpha=float(w[6]), cv=float(w[7]), nlen=int(w[8]), period=int(w[9]))
+        return res
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import plot_antiplane as pa
+    for d in sorted(glob.glob(os.path.join(src, "si_*_b*_ab*_X*"))):
+        if not pa.run_finished(d):
+            continue
+        nm = os.path.basename(d)
+        law = nm.split("_")[1]
+        try:
+            p, r = pa.analyze(d)
+        except Exception:               # noqa: BLE001
+            continue
+        res[(law, float(nm.split("_b")[1].split("_ab")[0]), float(nm.split("_ab")[1].split("_X")[0]),
+             float(nm.split("_X")[1]))] = pa.stats(p, r)
+    return res
+
+
+def partial(s):
+    return s["n"] > 0 and np.isfinite(s["alpha"]) and s["alpha"] > 1.05
+
+
+def onsets(res, law, b):
+    out = {}
+    for ab in sorted(set(k[2] for k in res if k[0] == law and k[1] == b)):
+        ks = sorted(k for k in res if k[0] == law and k[1] == b and k[2] == ab)
+        first = next((k[3] for k in ks if partial(res[k])), None)
+        below = [k[3] for k in ks if not partial(res[k]) and (first is None or k[3] < first)]
+        out[ab] = (max(below) if below else None, first, max(k[3] for k in ks))
+    return out
+
+
+def draw(res, xlb, fn):
+    fig, ax = plt.subplots(1, 3, figsize=(17, 5.2), sharey=True)
+    norm = matplotlib.colors.Normalize(1, 4)
+    cmap = plt.cm.viridis_r
+    xmin, xmax = (0.7, 700) if not xlb else (0.3, 2000)
+    for j, (law, title) in enumerate(LAWS):
+        a = ax[j]
+        abs_line = np.linspace(0.05, 0.92, 100)
+        if not xlb:
+            a.axvspan(3, 7, color="0.92", zorder=0)
+            for c, ls in ((10, ":"), (30, "--"), (100, ":"), (300, "--")):
+                a.plot(c / ratio(abs_line), abs_line, ls, color="0.6", lw=0.8, zorder=1)
+                a.text(c / ratio(0.06) * 1.05, 0.06, "W/L_b=%g" % c, fontsize=7, color="0.45", ha="left")
+        for b, mk, off in ((0.02, "o", 0.0), (0.01, "D", 0.012)):
+            ks = [k for k in res if k[0] == law and k[1] == b]
+            for k in ks:
+                s = res[k]
+                x = k[3] * (ratio(k[2]) if xlb else 1.0)
+                y = k[2] + off
+                if s["n"] == 0:
+                    a.scatter(x, y, marker=mk, s=40, facecolor="w", edgecolor="k", lw=0.8, zorder=3)
+                elif partial(s):
+                    a.scatter(x, y, marker=mk, s=70, c=[s["alpha"]], cmap=cmap, norm=norm,
+                              edgecolor="k", lw=2.0 if s["period"] == 0 else 0.6, zorder=4)
+                elif s["period"] == 1:
+                    a.scatter(x, y, marker="." if b == 0.02 else "d", s=40, color="0.5", zorder=3)
+                else:
+                    a.scatter(x, y, marker="^", s=45, color="0.55", edgecolor="k", lw=0.4, zorder=3)
+                    a.text(x * 1.08, y + 0.012, "%i" % s["period"], fontsize=6, color="0.3", zorder=5)
+            on = onsets(res, law, b)
+            pts = [(ab, math.sqrt(v[0] * v[1])) for ab, v in on.items() if v[0] and v[1]]
+            if len(pts) > 1 and b == 0.02:
+                yy = [q[0] for q in pts]
+                xx = [q[1] * (ratio(q[0]) if xlb else 1.0) for q in pts]
+                a.plot(xx, yy, "-", color="C3", lw=1.5, zorder=2, label="onset of partial ruptures")
+        a.set_xscale("log")
+        a.set_xlim(xmin, xmax)
+        a.set_ylim(0.03, 0.93)
+        a.set_xlabel("W/L_b" if xlb else "W/L_inf")
+        a.set_title(title, fontsize=11)
+    ax[0].set_ylabel("a/b")
+    sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
+    fig.colorbar(sm, ax=ax, fraction=0.02, label="events per full-rupture cycle (partial ruptures)")
+    fig.text(0.01, 0.01, "open: no events; grey dot: periodic full ruptures; triangle: full ruptures with longer "
+             "period (number; 0 = none); coloured: partial ruptures (thick edge: no repetition); diamonds: b 0.01; "
+             "red: onset of partial ruptures" + ("" if xlb else "; dashed/dotted: constant W/L_b; grey band: "
+                                                  "Cattania's onset W/L_inf 5 +- 2"), fontsize=7, color="0.35")
+    fig.savefig(fn, dpi=150, bbox_inches="tight")
+
+
+def main():
+    args = [v for v in sys.argv[1:]]
+    out = "phase_diagram"
+    if "-o" in args:
+        i = args.index("-o")
+        out = args[i + 1]
+        del args[i:i + 2]
+    src = args[0] if args else "."
+    res = read(src)
+    draw(res, False, out + ".png")
+    draw(res, True, out + "_Lb.png")
+    lines = ["%-6s %5s %6s %22s %22s %8s" % ("law", "b", "a/b", "onset W/L_inf", "onset W/L_b", "max X")]
+    for law, _ in LAWS:
+        for b in (0.02, 0.01):
+            for ab, (lo, hi, xm) in onsets(res, law, b).items():
+                r = ratio(ab)
+                if hi is None:
+                    s1, s2 = "none up to %g" % xm, "none up to %.0f" % (xm * r)
+                elif lo is None:
+                    s1, s2 = "at or below %g" % hi, "at or below %.0f" % (hi * r)
+                else:
+                    s1, s2 = "%g to %g" % (lo, hi), "%.0f to %.0f" % (lo * r, hi * r)
+                lines.append("%-6s %5.2f %6.3f %22s %22s %8g" % (law, b, ab, s1, s2, xm))
+    open(out + "_onsets.txt", "w").write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()
