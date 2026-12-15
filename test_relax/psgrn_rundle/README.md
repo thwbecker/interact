@@ -100,6 +100,15 @@ no-gravity case (run_psgrn_convergence.sh; basin depths x 1e-2 slip,
     all of the above              -26.0      -87.6     same as the depth grid alone
     all, 2.5 x 1 km patches       -26.0      -87.6     same
 
+(Note added 2026-12-15: PSGRN 2020 reads "nzs zs1 zs2" as the edges
+of the depth range and places the sources at zs1 + (k + 1/2)(zs2 -
+zs1)/nzs (psggetinp.f).  "29 0.5 14.5" therefore gives sources at
+0.741 to 14.259 km in steps of 0.483 km, not on the patch centres as
+stated below; "8 1 15" gave 1.875 to 14.125 km.  The conclusion that
+the depth grid was the parameter that mattered stands, but the
+residuals quoted for the "29 depths on the patch centres" grid were
+obtained with this offset grid.  Not re-run.)
+
 The depth grid was the only parameter that mattered: the shallowest
 PSCMP patch row has its centres at 0.5 km depth, below the first
 Green's function depth of 1 km, and was extrapolated; since the

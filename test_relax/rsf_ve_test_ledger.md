@@ -226,3 +226,17 @@ automated gates at master 6682543 (run_inplane_proto_test including
 T5, run_tau_scaling_test, run_ve_normal_test: all pass).  T5
 (rundle_relax_test.py), previously recorded as never run, completed
 in about 200 s.
+
+## UPDATE, 2026-12-15 (appended): 3-D uniform-Maxwell benchmark
+
+test_relax/ve3d_uniform: the exact three-pole Prony kernels of
+prony_kernel.c, evaluated for finite rectangular faults (new binary
+ve_uniform_3d), against PSGRN/PSCMP for a vertical strike-slip fault
+and a 30 deg thrust in a uniform Maxwell half-space.  Coseismic
+agreement 1e-4; postseismic displacement and surface stress within
+0.3 to 0.7 percent of the postseismic change at stations at least
+5 km from the fault, larger next to the fault ends (PSGRN point-source
+discretization).  Requires matching PSGRN's low-pass smoothing of the
+postseismic part.  rsf_solve does not use the 3-D three-pole form;
+3-D layered kernels are not implemented (README_ve3d_uniform.md,
+section 6, lists a possible route).

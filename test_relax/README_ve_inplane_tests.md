@@ -16,6 +16,9 @@ indicative only.  Entries marked "not re-run" quote the number from
 the README named in the entry and have not been reproduced since.
 
 The antiplane counterpart is test_twod/anti_plane/README_ve_antiplane.md.
+The 3-D benchmark (finite faults in a uniform Maxwell half-space
+against PSGRN/PSCMP) and the status of 3-D layered kernels, which do
+not exist yet, are in test_relax/ve3d_uniform/README_ve3d_uniform.md.
 
 ## 1. Kernel machinery gates (automated, pass/fail)
 
@@ -121,6 +124,12 @@ meaningful.
   repository as a script.
 - The PSGRN comparisons have no pass criterion and need an external
   build; they are documented as one-off validations.
+- PSGRN 2020 reads the source-depth line as range edges, so the
+  "29 0.5 14.5" templates put sources at 0.741 to 14.259 km rather
+  than on the 0.5 to 14.5 km patch centres stated in
+  psgrn_rundle/README.md (see ve3d_uniform/README_ve3d_uniform.md,
+  section 2).  The effect on the quoted 0.2 to 0.5 percent has not
+  been checked.
 - No independent cycle-level benchmark exists for the in-plane VE path
   (the kernel is validated, the cycle results are not compared with
   another code).

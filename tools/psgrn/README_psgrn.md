@@ -18,7 +18,17 @@ smoke-tests the binaries.  Two roles in this repository:
    test_relax/inplane_ve_proto/psgrn_inputs/).  A long PSCMP fault
    evaluated at mid-strike gives the 2-D plane-strain limit.
 
+   test_relax/ve3d_uniform compares interact's 3-D uniform-Maxwell
+   kernels (finite rectangular faults, surface displacements and
+   stresses) with PSGRN/PSCMP; its README documents two PSGRN
+   conventions that affect any such comparison (source depths are
+   given as range edges; a low-pass smoothing of the postseismic part
+   is applied when the spectrum decays slowly).
+
 2. 3-D KERNEL GENERATION for rsf_solve -ve_mode 3 (-ve_prony_file).
+   STATUS: TO BE DEVELOPED, nothing of this is implemented.  A
+   possible sequence of steps is in
+   test_relax/ve3d_uniform/README_ve3d_uniform.md, section 6.
    The file contract is generator-agnostic: shared relaxation times
    tau_p plus per-pair amplitude matrices C_p with K(t) = C_inf +
    sum_p C_p exp(-t/tau_p) and C_inf implicit (the assembled elastic

@@ -98,6 +98,10 @@ Benchmark and viscoelastic test directories:
   displacements of a thrust in an elastic layer over a Maxwell
   half-space, and `test_relax/psgrn_rundle/` the comparison of the
   2-D codes with PSGRN/PSCMP and Rundle (1982).
+- `test_relax/ve3d_uniform/` 3-D benchmark: finite faults in a
+  uniform Maxwell half-space, interact's Prony kernels against
+  PSGRN/PSCMP; its README also records that 3-D layered
+  viscoelastic kernels are still to be developed.
 - `test_relax/README_ve_inplane_tests.md` index of all in-plane
   viscoelastic tests and comparisons, with pass criteria, run
   commands and recent results.

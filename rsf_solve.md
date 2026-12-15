@@ -58,6 +58,13 @@ safe far from relaxation-critical regimes). The coseismic operator
 stays exactly the assembled elastic matrix; option-absent runs are
 bit-identical to the elastic code path.
 
+There is no 3-D viscoelastic generator: -ve_mode 1 and 2 accept only
+2-D antiplane elements.  The 3-D uniform-Maxwell kernels exist in
+src/relax/prony_kernel.c and are benchmarked against PSGRN/PSCMP in
+test_relax/ve3d_uniform, but are not wired into rsf_solve; 3-D layered
+kernels are to be developed (test_relax/ve3d_uniform/
+README_ve3d_uniform.md, section 6).
+
 `-ve_mode 3` takes the kernel from a FILE instead of an internal
 generator: `-ve_prony_file <f>` supplies shared relaxation times and
 per-pair amplitude matrices (same K(t) = C_inf + sum_p C_p

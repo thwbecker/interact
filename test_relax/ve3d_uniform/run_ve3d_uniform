@@ -1,0 +1,77 @@
+#!/bin/bash
+#
+# run_ve3d_uniform: 3-D uniform-Maxwell-half-space benchmark of
+# interact's viscoelastic (Prony) kernels against PSGRN/PSCMP.
+# See README_ve3d_uniform.md.
+#
+# For each case: write the inputs (gen_ve3d_uniform.py), compute the
+# PSGRN Green's functions (skipped if grn_<case>/ was made from the
+# same input), run PSCMP, read PSGRN's effective postseismic smoothing
+# (psgrn_rise_time.py), run interact's ve_uniform_3d with the same
+# smoothing (built-in exactness checks), and compare
+# (compare_ve3d_uniform.py, exit nonzero above tolerance).
+#
+# usage: run_ve3d_uniform [psgrn_bindir] [cases] [workdir] [tol] [nt] [nsub] [near_km]
+#        defaults          ../../tools/psgrn/psgrn_pscmp/bin  "ss thrust"  tmp_ve3d_uniform  0.01  32  1  5
+#
+#   psgrn_bindir : psgrn2020 and pscmp2020 (tools/psgrn/install_psgrn)
+#   cases        : ss (vertical strike slip) and/or thrust (30 deg)
+#   nt           : PSGRN time samples, 0.5 t_M apart (nt = 1: coseismic only,
+#                  seconds instead of minutes)
+#   nsub         : PSGRN source depths per patch row (2 halves the
+#                  misfit next to the fault ends and doubles the cost)
+#   tol, near_km : postseismic tolerance (fraction of the largest
+#                  postseismic change) at stations at least near_km
+#                  from the surface projection of the fault
+#
+# Cost (2-core container, one core used): PSGRN about 3 min (ss) and
+# 4 min (thrust) at the defaults, PSCMP and interact a few seconds.
+# Run from this directory after building bin/ve_uniform_3d
+# (make bin/ve_uniform_3d, or make testing).
+#
+psbin=${1-../../tools/psgrn/psgrn_pscmp/bin}
+cases=${2-"ss thrust"}
+dir=${3-tmp_ve3d_uniform}
+tol=${4-0.01}
+nt=${5-32}
+nsub=${6-1}
+near=${7-5}
+sdir=`cd \`dirname $0\` && pwd`
+bindir=`cd $sdir/../../bin && pwd`
+psbin=`cd "$psbin" 2> /dev/null && pwd` || { echo "$0: no PSGRN bin directory $1"; exit 1; }
+[ -x $psbin/psgrn2020 ] && [ -x $psbin/pscmp2020 ] || { echo "$0: psgrn2020/pscmp2020 not in $psbin"; exit 1; }
+[ -x $bindir/ve_uniform_3d ] || { echo "$0: $bindir/ve_uniform_3d not built"; exit 1; }
+twin=`awk -v n=$nt 'BEGIN{printf "%g", (n > 1) ? 0.5*(n-1) : 1}'`
+mkdir -p $dir && cd $dir
+fail=0
+for c in $cases;do
+    echo "=== case $c"
+    python3 $sdir/gen_ve3d_uniform.py $c $nt $twin 121 150 0.05 $nsub || exit 1
+    # Green's functions are reused only if they were made for the same input
+    if [ -f grn_$c/done ] && cmp -s psgrn_$c.inp grn_$c/done;then
+	echo "  PSGRN Green's functions present, reused"
+    else
+	rm -rf grn_$c && mkdir -p grn_$c
+	echo "  PSGRN (minutes) ..."
+	echo psgrn_$c.inp | $psbin/psgrn2020 > psgrn_$c.log 2>&1 || { echo "  PSGRN failed, see psgrn_$c.log"; fail=1; continue; }
+	cp psgrn_$c.inp grn_$c/done
+    fi
+    rm -rf out_$c && mkdir -p out_$c
+    echo pscmp_$c.inp | $psbin/pscmp2020 > pscmp_$c.log 2>&1 || { echo "  PSCMP failed, see pscmp_$c.log"; fail=1; continue; }
+    mode=`awk '$1=="mode"{print $2}' case_$c.txt`
+    slip=`awk '$1=="slip_int"{print $2}' case_$c.txt`
+    mu=`awk '$1=="mu"{print $2}' case_$c.txt`
+    nu=`awk '$1=="nu"{print $2}' case_$c.txt`
+    tr=0
+    if [ $nt -gt 1 ];then
+	tr=`python3 $sdir/psgrn_rise_time.py psgrn_$c.log $nt $twin 1.0 2> rise_$c.log` || { cat rise_$c.log; fail=1; continue; }
+	sed 's/^/  /' rise_$c.log
+    fi
+    $bindir/ve_uniform_3d geom_$c.in sta.in times.in $mode $slip $mu $nu 1 int_$c 1e-8 $tr 2> int_$c.log
+    st=$?
+    tail -2 int_$c.log | sed 's/^/  /'
+    [ $st -eq 0 ] || fail=1
+    python3 $sdir/compare_ve3d_uniform.py $c $tol 1 $near || fail=1
+done
+[ $fail -eq 0 ] && echo "run_ve3d_uniform: ALL PASS" || echo "run_ve3d_uniform: FAILURES (see above)"
+exit $fail

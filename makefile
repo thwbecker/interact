@@ -445,7 +445,8 @@ geom_converters: $(BDIR)/points2patch $(BDIR)/tri2patch  $(BDIR)/patchquad2patch
 #testing:  $(ODIR)/test_triangle_stress $(ODIR)/test_triangle_stress $(ODIR)/noda_crack_test
 
 testing:	$(BDIR)/noda_crack_test $(BDIR)/ve_check $(BDIR)/ve_laplace_check \
-	$(BDIR)/ve_layered_check $(BDIR)/ve_pom_compare $(BDIR)/ve_pom_compare2
+	$(BDIR)/ve_layered_check $(BDIR)/ve_pom_compare $(BDIR)/ve_pom_compare2 \
+	$(BDIR)/ve_uniform_3d
 
 # tests of the rsf_solve extensions (src/testing/rsf_solve)
 rsf_testing: $(BDIR)/test_fd_fft $(BDIR)/test_fd_rsf $(BDIR)/test_fd_hpdwn $(BDIR)/test_fd_hpdwn_batch $(BDIR)/test_fd_dense $(BDIR)/test_fd_tables $(BDIR)/test_fd_segments $(BDIR)/fd_dynamic $(BDIR)/fd3d_test
@@ -526,6 +527,10 @@ $(BDIR)/$(INTERACT_BINARY_NAME).dbg: $(OBJ_DEBUG) $(GEN_P_INC)  $(PETSC_OBJS) $(
 $(BDIR)/ve_check: $(ODIR)/ve_check.o $(VE_OBJS) $(GEN_P_INC)  $(LIBLIST)   
 	$(MPILD) $(ODIR)/ve_check.o $(VE_OBJS) $(MY_LIBDIR_SPEC)$(ODIR)/  \
 	-o $(BDIR)/ve_check $(LIBS)  $(LDFLAGS)
+
+$(BDIR)/ve_uniform_3d: $(ODIR)/ve_uniform_3d.o $(VE_OBJS) $(GEN_P_INC)  $(LIBLIST)
+	$(MPILD) $(ODIR)/ve_uniform_3d.o $(VE_OBJS) $(MY_LIBDIR_SPEC)$(ODIR)/  \
+	-o $(BDIR)/ve_uniform_3d $(LIBS)  $(LDFLAGS)
 
 $(BDIR)/ve_laplace_check: $(ODIR)/ve_laplace_check.o $(VE_OBJS) $(GEN_P_INC) $(LIBLIST) 
 	$(MPILD) $(ODIR)/ve_laplace_check.o $(VE_OBJS) $(MY_LIBDIR_SPEC)$(ODIR)/  \
