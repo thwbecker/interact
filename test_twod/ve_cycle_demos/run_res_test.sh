@@ -29,9 +29,8 @@ tag=`echo $ds | sed 's/^0*//; s/\.//'`	# 0.05 -> 05, 0.0125 -> 0125
 dT=res_${tag}_g1; dN=res_${tag}_g1_normal
 [ -x ./run_bp3ve_demo ] || { echo "$0: run from test_twod/ve_cycle_demos"; exit 1; }
 if [ "$dip" != "60" ];then
-    # needs the dip argument of the patched run_bp3ve_demo (see
-    # run_bp3ve_demo_dip.patch); the unpatched script ignores it and
-    # would silently run dip 60
+    # needs the dip argument of run_bp3ve_demo (tenth argument); an
+    # older copy without it would silently run dip 60
     grep -q '^dip=' run_bp3ve_demo || { echo "$0: run_bp3ve_demo has no dip argument"; exit 1; }
 fi
 for tm in $tms;do

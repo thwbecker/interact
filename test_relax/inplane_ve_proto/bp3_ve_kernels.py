@@ -3,7 +3,8 @@
 bp3_ve_kernels.py: build a -ve_prony_file (rsf_solve -ve_mode 3) for
 a 2-D PLANE-STRAIN dipping fault in an ELASTIC PLATE over a MAXWELL
 half-space (+ optional gravity), from the validated kernel machinery
-in inplane2d.py (PSGRN-cross-checked at the 1-3 percent level; the
+in inplane2d.py (cross-checked against PSGRN/PSCMP to 0.2 to 0.5
+percent without gravity, see test_relax/psgrn_rundle/README.md; the
 same file contract is intended for PSGRN-derived 3-D kernels later).
 
 Method: for each source segment j (unit slip), the RELAXATION part of

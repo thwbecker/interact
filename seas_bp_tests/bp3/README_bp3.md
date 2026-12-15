@@ -1,6 +1,6 @@
 # SEAS BP3-QD (dipping fault, plane strain) for rsf_solve
 
-OFF-BRANCH working directory (untracked).  2026-08-29.  Spec:
+Started 2026-08-29; results below as of 2026-09-07.  Spec:
 SEAS_BP3-QD-FD.pdf (Erickson & Jiang); reference behavior: Erickson
 et al., BSSA 2023 (bssa-2022066.1.pdf).
 
@@ -101,9 +101,15 @@ physics of rsf_solve was never affected, only the labels.
 - Catalogs from chained restarts can carry duplicate/out-of-order
   rows at restart boundaries; sort on onset time and dedupe.
 - Station time series (12 stations at fixed down-dip distances, spec
-  section 6) are the next comparison level once the community data
-  files are in hand (strike.scec.org).
+  section 6) are written with -rsf_stations; the dip-30 thrust
+  comparison above uses the HBI fltst_dp125 file.  The other community
+  station files have not been compared systematically.
 
 ## Files
 
-gen_bp3.py, run_bp3, README_bp3.md; run dirs bp3_*.
+gen_bp3.py (inputs), run_bp3 (driver), run_many_bp3_tests (batch of
+cases), plot_bp3.py (station and catalog plots), bp3_25m_final.png
+(the 25 m results above), README_bp3.md; run dirs bp3_*.  These runs
+are the elastic references for the viscoelastic sweep in
+test_twod/ve_cycle_demos; an index of the in-plane viscoelastic tests
+is in test_relax/README_ve_inplane_tests.md.

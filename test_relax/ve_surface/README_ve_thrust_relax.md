@@ -69,6 +69,13 @@ of the horizontal field are removed in k and added back analytically.
 
 ## Verification
 
+The checks below were run by hand when the code was written
+(2026-10-05/06).  Except for the PSGRN comparison (scripts in
+test_relax/psgrn_rundle), the scripts that produced them are not in
+the repository and there is no automated pass/fail driver for this
+directory; see ../README_ve_inplane_tests.md for the index of
+in-plane tests.
+
 - Basis vectors satisfy A v1 = -k v1, (A + k) v2 = v1 and the
   growing counterparts to 1e-16, also for complex moduli.
 - Talbot: 1/(s(s+1)) -> 1 - e^{-t} to 3e-12; complex-valued test
@@ -84,8 +91,8 @@ of the horizontal field are removed in k and added back analytically.
   including +-0.2 H: max difference 4.6e-5 slip in u_x and 3.9e-5 in
   u_z.  Jumps at the trace: u_z 0.45 (slip sin 30 = 0.5 smoothed over
   the source spacing), u_x 0.85 (cos 30 = 0.866).
-- Literature and the interact generator (rundle82_compare_both.png,
-  made with `--H 30 --mu1 30 --rho1 3300 --rho2 3800 --g 9.8
+- Literature and the interact generator (figure
+  rundle82_compare_both.png, not in the repository, made with `--H 30 --mu1 30 --rho1 3300 --rho2 3800 --g 9.8
   --lam-const --times 10 90`): Rundle (JGR 1982) Figures 2 and 3 are
   this configuration (30 deg surface-breaking thrust to 0.5 H, lambda
   held constant), at 5 and 45 tau_a = 10 and 90 tM.  Against the
@@ -170,6 +177,8 @@ gravity at the given Maxwell times, writes GMT-ready profile tables
 and calls `plot_ve_thrust_gmt.sh` for a near-field and a full-window
 PDF with u_x and u_z against gravity off and on.  Run it from a
 scratch directory; it finds the Python tool through its own location.
+thrust_near.pdf and thrust_far.pdf in this directory are the figures
+of the default run (needs GMT 6).
 
 ## Usage
 

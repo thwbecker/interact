@@ -59,9 +59,15 @@ creep, and writes a summary table and figures plus a small tarball
 of the catalogs.  bp3ve_overview.py draws event slip vs time for
 elastic and selected Maxwell times (bp3ve_overview.png).  Supporting
 tests: test_restart_ve.sh (continuous vs checkpoint-extended run,
-bitwise identical at 100 m) and run_res_test.sh with bp3ve_compare.py
-(50 m vs 25 m: settled states and transition times agree to within
-one cycle).
+bitwise identical at 100 m; check_restart.py does the comparison)
+and run_res_test.sh with bp3ve_compare.py (50 m vs 25 m: settled
+states and transition times agree to within one cycle; run 2026-10-05
+for t_M = 50 and 250 yr, both branches).  bp3ve_compare.py treats
+every catalog row as an event and has no event-size filter, so it is
+meaningful for the 25 and 50 m runs, where rows are system-size
+events, and not at demonstration resolution.  Pass criteria and
+recorded results of these and the kernel-level tests are collected in
+test_relax/README_ve_inplane_tests.md.
 
 ### What the 25 m, 15000 yr sweep shows (rtol 1e-5, 3bs; read 2026-10-24)
 
@@ -112,8 +118,11 @@ Dip 60 (the elastic thrust cycle is a 4-cycle {63.3, 87.1, 91.2,
   comes at 10200 yr.
 - Per-event slip and stress drop scale with the interval; the
   ruptured extent changes by less than 1 percent.  None of this
-  identifies a mechanism; the station-series reading (HANDOFF 6)
-  excluded the interseismic sigma path.
+  identifies a mechanism; a reading of the station series (10 to
+  15 km depth, el vs t_M = 100 yr, 2026-09-27) found the interseismic
+  sigma_n path scaled by 4 to 9 percent without a change of shape,
+  too small to account for the recurrence change, so that path is
+  not considered the mechanism.
 
 Reading.  For a simple cycle, viscoelastic relaxation of the
 substrate changes recurrence by at most a few percent with the
@@ -124,6 +133,15 @@ to arbitrarily long t_M while the time to switch grows linearly with
 t_M.  The dip-60 BP3 thrust is in the second regime.  A recurrence
 versus t_M curve is therefore the wrong summary for it; the attractor
 map is.
+
+## Files
+
+run_bp3ve_demo, run_many_bp3ve_demo (drivers), plot_bp3ve_demo.py
+(the per-directory figure run_bp3ve_demo writes), bp3ve_analyze.py,
+bp3ve_overview.py (sweep analysis and figure), bp3ve_compare.py
+(coarse-state comparison of two case directories), test_restart_ve.sh
+with check_restart.py (restart fidelity), run_res_test.sh (resolution
+test); run_mn19_demo and plot_mn19_demo.py (section 1).
 
 ## Conventions
 

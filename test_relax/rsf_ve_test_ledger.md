@@ -217,3 +217,12 @@ attractor (-5 percent thrust, -8 percent normal) for every t_M up to
 of the machinery used: restart (bitwise), resolution (50 vs 25 m
 within a cycle), tolerance (rtol 1e-6 and dt_max unchanged),
 kernel physics vs PSGRN (0.5 percent, no gravity).
+
+## UPDATE, 2026-12-15 (appended): in-plane test index
+
+The in-plane tests, comparisons and their pass criteria are indexed
+in test_relax/README_ve_inplane_tests.md, with a re-run of the
+automated gates at master 6682543 (run_inplane_proto_test including
+T5, run_tau_scaling_test, run_ve_normal_test: all pass).  T5
+(rundle_relax_test.py), previously recorded as never run, completed
+in about 200 s.

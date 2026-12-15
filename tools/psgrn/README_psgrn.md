@@ -6,10 +6,15 @@ smoke-tests the binaries.  Two roles in this repository:
 
 1. REFERENCE SOLUTIONS.  PSGRN/PSCMP is the community standard for
    co-/postseismic deformation of layered viscoelastic-gravitational
-   half-spaces.  test_relax/inplane_ve_proto/psgrn_compare.py
+   half-spaces.  test_relax/psgrn_rundle (README.md there)
    cross-validates the in-plane plate-over-Maxwell(+gravity) kernel
-   machinery against it (postseismic uplift-change profiles agree to
-   1-3 percent of peak, gravity on and off; input templates in
+   machinery against it: without gravity the postseismic uplift
+   change agrees to 0.2 to 0.5 percent in the 2-D limit; with gravity
+   PSCMP is 4.5 percent deeper at 10 tau_M and 1.3 percent shallower
+   at 90 tau_M, attributed to the simpler buoyancy-row gravity of the
+   2-D codes.  The older test_relax/inplane_ve_proto/psgrn_compare.py
+   gave 1 to 3 percent with a source-depth grid that has since been
+   corrected (input templates in
    test_relax/inplane_ve_proto/psgrn_inputs/).  A long PSCMP fault
    evaluated at mid-strike gives the 2-D plane-strain limit.
 

@@ -13,8 +13,8 @@
 #
 # e.g.  ./bp3_ve_kernels_par bp3_geom.in 40e3 45 bp3_tm45.prony 8
 #
-# The 25 m BP3 case (1600 columns) is about 5-6 h on one core, so
-# roughly 45 min on 8.
+# The 25 m BP3 case (1600 columns) took about 0.5 h on one core
+# after the batched evaluation (measured 2026-08-31; 5 h before).
 #
 # tM_yr may be a comma-separated LIST, and out_file then needs a
 # %TM% placeholder: the sampling pass does not depend on the Maxwell

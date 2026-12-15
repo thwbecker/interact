@@ -15,8 +15,8 @@
 # elastic reference gets -calc_sigma_dot too, so the comparison is
 # like for like.  Pass sigma=0 for the older behaviour (frozen
 # sigma_n, shear-only kernels), which is worth running once: the
-# SIGN of the viscoelastic effect on recurrence depends on it, see
-# test_relax/inplane_ve_proto/README_inplane_ve_proto.md.
+# effect on recurrence depends on it, see README_ve_cycle_demos.md
+# section 2 for the converged 25 m results.
 #
 # Each run also writes the 12 SEAS station time series, kept per
 # case in st_el/ and st_tm<tM>/ (t, slip, log10 V, tau, sigma_n,

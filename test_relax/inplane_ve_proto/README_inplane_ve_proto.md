@@ -1,11 +1,16 @@
 # Standalone prototype: plane-strain (in-plane) viscoelastic kernels for thrust faults in cross section
 
-Status 2026-08-29.  DELIBERATELY OFF THE MAIN BRANCH: this directory
-is a self-contained python prototype plus its validation gates, the
-groundwork for implementation-plan step 7b (plane-strain layered
-kernels for rsf_solve via -ve_prony_file).  Nothing here touches
-tracked code.  Gravity IS included in the standard local-buoyancy
-form (see below).
+Started 2026-08-29 as a standalone python prototype; it is now the
+kernel generator for rsf_solve -ve_mode 3 (bp3_ve_kernels.py writes
+the -ve_prony_file) together with its validation gates.  The python
+code here does not modify the C sources.  Gravity is included in the
+local-buoyancy form (see below).
+
+A list of all in-plane viscoelastic tests and comparisons, with pass
+criteria, run commands and the most recent results, is in
+../README_ve_inplane_tests.md.  Several sections below record the
+state at the time they were written and are marked where later work
+superseded them.
 
 ## What it solves
 
@@ -58,7 +63,12 @@ k = 1e-6 the g = 0 relaxed surface response exceeds the g-on one by
 6e5; the relaxed limit with gravity is the buoyant flexure state,
 verified against a direct solve at 1e-7, gate T4b).
 
-## Gates (run_inplane_proto_test; all PASS on delivery)
+## Gates (run_inplane_proto_test; all PASS, last re-run 2026-12-15)
+
+The numbers below are the values obtained, not the pass thresholds,
+which are in some cases much looser; both are listed in
+../README_ve_inplane_tests.md.  T1a needs bin/interact and is
+reported as SKIPPED (not failed) without it.
 
 T0  basis ODE residual 6e-10; source conjugate symmetry; free
     surface, source jump, interface continuity exact in the matcher.
@@ -83,13 +93,13 @@ T2  uniform Maxwell medium: every stress component of a held
     machinery: agreement 3e-9 at t = 0.3, 1, 3 tau.
 T4  gravity: elastic fields insensitive at the expected rho g/(mu k)
     level (Okada anchor intact); relaxed-with-gravity limit matches
-    the direct buoyant-flexure solve to 1e-7; the through-plate
+    the direct buoyant-flexure solve to 4e-7; the through-plate
     zero-energy mode is suppressed by 6e5 at k = 1e-6 (and the
     suppression grows toward k -> 0, the buoyancy signature).
 T3  plate over Maxwell substrate: t->0+ reproduces the unrelaxed
     layered elastic solution (2e-4); t = 300 tau matches the
     mu2 -> 0 relaxed elastic solution (3e-3); interface tractions
-    sxz, szz continuous through time at machine precision while sxx
+    sxz, szz continuous through time to about 1e-11 while sxx
     develops the legitimate modulus-contrast jump; plate-point
     stress evolves monotonically between the limits.
 T7  the batched matched-pair evaluation path (what kernel generation
@@ -100,11 +110,20 @@ T7  the batched matched-pair evaluation path (what kernel generation
     residual of 2e-15, i.e. both are backward stable and the
     difference is the conditioning; assembled fields agree to 2e-13,
     and to 4e-14 against the diagonal of the untouched fields_xz.
+T5  literature: rundle_relax_test.py, uplift change of the Rundle
+    (1982) thrust at 5 and 45 tau_a with and without gravity against
+    his digitized Figs. 2 and 3, and the gravity suppression of the
+    45 tau_a basin (see "Literature replication" below).  Pass:
+    rms over |x| <= 2.5 H below 15 percent of peak per profile and a
+    basin ratio in (0.45, 0.75).  First complete run 2026-12-15:
+    6.5 / 13.7 / 8.9 / 6.6 percent, basin -87.3 -> -44.4, about
+    200 s.  The no-gravity 45 tau_a case passes with little margin;
+    its residual is attributed to Rundle's finite fault length.
 T6  Maxwell-time scaling: the relaxation part of both traction
     families, sampled at matched t/tau for Maxwell times in integer
-    and non-integer ratios, agrees to 1e-13 of the relaxation scale
-    with gravity on and off, and the relaxed limit does not move at
-    all.  See the section below; the file-level counterpart is
+    and non-integer ratios, agrees to about 2e-13 (shear) and 2e-12
+    (normal) of the relaxation scale with gravity on and off, and
+    the relaxed limit does not move at all.  See the section below; the file-level counterpart is
     run_tau_scaling_test.
 
 ## Literature anchors
@@ -156,6 +175,13 @@ curves remain as follow-up.
 
 ## Modern benchmark: PSGRN/PSCMP (Wang et al. 2006, 2020 version)
 
+SUPERSEDED NUMBERS: the residuals in this section were obtained with
+an 8-depth PSGRN source grid that extrapolated the shallowest PSCMP
+patch row.  With the corrected 29-depth grid (now in psgrn_inputs/)
+the no-gravity agreement is 0.2 to 0.5 percent; see the update at the
+end of this file and test_relax/psgrn_rundle/README.md.  The text is
+kept as the record of the first comparison.
+
 psgrn_compare.py cross-validates against the community-standard
 layered viscoelastic-gravitational dislocation code (source:
 github.com/RongjiangWang/PSGRN-PSCMP_2020, cloned and gfortran-built
@@ -195,8 +221,14 @@ generator's default sign = -1), and a zero-amplitude file reproduces
 the elastic catalog BIT-IDENTICALLY.  Demonstration (dip-60 BP3
 thrust, ds = 667 m, H = 40 km plate, gravity on, tM = 45 yr, sigma_n
 fixed): large-event recurrence lengthens from 124.5 yr (elastic
-mean) to 145 yr (+17 percent) at similar slip per event, the
-in-plane analog of the contained-fault loading-pathway relaxation.
+mean) to 145 yr (+17 percent) at similar slip per event.  This
+number is from a 667 m mesh, about 25 times coarser than BP3
+requires, and should not be quoted: the converged 25 m sweep
+(test_twod/ve_cycle_demos/README_ve_cycle_demos.md, section 2) finds
+for the same shear-only (sigma_n frozen), gravity-on, dip-60 thrust
+configuration a SHORTENING of about 7 percent for t_M = 50 to 100 yr
+(45 yr itself was not run) and agreement with the elastic cycle
+within 0.4 percent for t_M >= 250 yr.
 The same file contract is the intended landing pad for
 PSGRN/PSCMP-derived 3-D layered viscoelastic-gravitational kernels
 (sample step responses with PSGRN per source patch, fit the same
@@ -328,7 +360,9 @@ demonstration case (dip-60 BP3 thrust, ds = 1 km, H = 40 km,
 gravity, tM = 45 yr): held-out fit residual 1.1e-3 for the normal
 family (4.6e-4 shear), N0 vs In 1.2 percent, K0 vs Is 0.7 percent.
 
-HOW MUCH IT MATTERS IS NOT SETTLED BY THIS DEMO.  Normal-stress
+HOW MUCH IT MATTERS IS NOT SETTLED BY THIS DEMO.  (Later work: the
+converged 25 m sweep in test_twod/ve_cycle_demos/README_ve_cycle_demos.md,
+section 2, supersedes the table below.)  Normal-stress
 coupling changes measured recurrence by tens of percent, so it is
 clearly a first-order ingredient for dipping faults, but at
 demonstration resolution the result is not stable enough to quote a
@@ -359,15 +393,18 @@ machinery, it does not measure the effect.
   machinery (Rundle 1982; Yu, Rundle & Fernandez 1996) only becomes
   necessary for very long wavelengths/timescales or self-consistent
   geoid work.
-- The normal-stress hereditary path: for dip slip the fault-normal
-  stress relaxes too; rsf_solve integration needs In(t) ladders
-  alongside Is(t) (doubles the memory states; -calc_sigma_dot
-  machinery exists on the elastic side).
-- Next: sample K_ij(t) = stress-at-patch-i from unit-slip-at-patch-j
-  step responses on a fault discretization using ve_fields_xz, fit
-  the per-pair Prony ladders with the same held-out gate as the
-  antiplane mode 2, and exercise the -ve_prony_file
-  interface end to end.
+- Done since this list was first written: the normal-stress
+  hereditary family (section above) and the kernel sampling, fit and
+  -ve_prony_file path (bp3_ve_kernels.py, run_tau_scaling_test,
+  run_ve_normal_test).
+- Gravity: the buoyancy rows overstate the early-time gravity effect
+  by about a factor two relative to PSGRN's full treatment (see the
+  update below); a formulation with the gravitational potential has
+  not been written.
+- The held-out fit residual printed by bp3_ve_kernels.py is not
+  enforced by a threshold.
+- Memory of the parallel kernel path (see "Cost of kernel
+  generation").
 - FEM upgrade (quadratic or incompatible-mode elements) if an
   independent time-domain VE check is wanted beyond the T2/T3
   limits.
@@ -380,12 +417,23 @@ inplane2d.py  the solver module (basis, matcher, sources, k
     original loop kept as fields_pairs_ref for the T7 gate)
 fem2d.py      independent FEM reference (bilinear quads, split nodes)
 t0_basis.py t1_elastic.py t2_maxwell_corr.py t3_plate_maxwell.py
-t4_gravity.py t6_tau_scaling.py t7_batched_fields.py
-run_inplane_proto_test   gate driver
+t4_gravity.py t6_tau_scaling.py t7_batched_fields.py   gates T0-T4, T6, T7
+rundle_relax_test.py     gate T5 (Rundle 1982 Figs. 2/3, gravity on and off)
+run_inplane_proto_test   gate driver (T0 to T7)
+bp3_ve_kernels.py        -ve_prony_file generator for rsf_solve -ve_mode 3
+bp3_ve_kernels_par       the same on several cores (column-parallel)
 run_tau_scaling_test     file-level Maxwell-time scaling gate
     (bp3_ve_kernels.py scaled emission vs direct generation)
 tau_scale_compare.py     the comparison it uses (also usable on any
     two kernel files that should differ only in the Maxwell time)
+run_ve_normal_test       two-family (normal-stress) kernel gates with
+    bin/rsf_solve; run from this directory
+rundle82_compare.py, rundle82_fig3_compare.py   Rundle Fig. 2 and 3
+    figures (rundle82_fig2_compare.png, rundle82_fig3_compare.png)
+psgrn_compare.py, psgrn_inputs/   first PSGRN/PSCMP comparison
+    (psgrn_compare.png; superseded numbers, see above)
+demo_lineage.py          lineage figure (inplane_lineage.png), needs
+    bin/interact
 
 ## Update 2026-10-06 (see test_relax/psgrn_rundle and test_relax/ve_surface)
 

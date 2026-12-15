@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
 plot_bp3ve_demo.py: large-event recurrence vs Maxwell time from a
-run_bp3ve_demo directory (dipping thrust in an elastic plate over a
-Maxwell half-space, gravity on, sigma_n fixed).  Contained-fault
-backslip loading: recurrence lengthens with relaxation strength.
+run_bp3ve_demo directory (dipping fault in an elastic plate over a
+Maxwell half-space).  At demonstration resolution the sign and size
+of the change are not reliable; converged 25 m results are in
+README_ve_cycle_demos.md, section 2.
 usage: plot_bp3ve_demo.py rundir [slip_min_m] [nskip] [gap_yr]
        nskip: intervals to drop from the START of each sequence
        (default 1).  The first cycles of these runs are a start-up

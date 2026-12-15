@@ -5,7 +5,8 @@
 # prototype.  See README_inplane_ve_proto.md.  All gates must PASS.
 #
 #   T0: analytic basis / ODE / source-jump / matcher exactness
-#   T1: elastic anchors (interact Okada, tight; FEM, soft)
+#   T1: elastic anchors (interact Okada, tight; FEM, soft); T1a is
+#       SKIPPED, not failed, if ../../bin/interact is not built
 #   T2: uniform-Maxwell correspondence, sympy-exact time factor
 #   T3: elastic plate over Maxwell substrate: unrelaxed and relaxed
 #       limits, interface traction continuity in time, monotonicity
@@ -26,8 +27,13 @@
 #
 # Optional, run separately (needs PSGRN/PSCMP built, see
 # tools/psgrn/install_psgrn):
-#   psgrn_compare.py <psgrn_run_dir> plot   cross-validation against
-#       Wang's PSGRN/PSCMP (1-3 percent of peak, gravity on and off)
+#   psgrn_compare.py <psgrn_run_dir> plot   first cross-validation
+#       against Wang's PSGRN/PSCMP; the current comparison is in
+#       ../psgrn_rundle (README.md there)
+#
+# Index of all in-plane VE tests with pass criteria and recent
+# results: ../README_ve_inplane_tests.md.  Total run time about 7 min
+# on 2 cores (T5 about 200 s, T2 and T3 about 80 s each).
 #
 sdir=`dirname $0`
 cd $sdir

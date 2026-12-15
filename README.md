@@ -94,6 +94,13 @@ Benchmark and viscoelastic test directories:
   Rundle 1982 relaxation with and without gravity), the PSGRN
   cross-check, and the generator that writes -ve_prony_file kernels
   for rsf_solve -ve_mode 3.
+- `test_relax/ve_surface/` an independent 2-D code for surface
+  displacements of a thrust in an elastic layer over a Maxwell
+  half-space, and `test_relax/psgrn_rundle/` the comparison of the
+  2-D codes with PSGRN/PSCMP and Rundle (1982).
+- `test_relax/README_ve_inplane_tests.md` index of all in-plane
+  viscoelastic tests and comparisons, with pass criteria, run
+  commands and recent results.
 - `test_twod/ve_cycle_demos/` runnable demos reproducing published
   viscoelastic cycle systematics (antiplane -ve_mode 1 and in-plane
   -ve_mode 3).
