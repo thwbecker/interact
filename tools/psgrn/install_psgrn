@@ -5,7 +5,7 @@
 # deformation of a multi-layered viscoelastic-gravitational
 # half-space, and smoke-test the binaries.  We use it (a) as a
 # cross-validation reference for the in-plane viscoelastic machinery
-# (see test_relax/inplane_ve_proto, psgrn_compare.py) and (b) as the
+# (see visco_elastic/inplane_ve_proto, psgrn_compare.py) and (b) as the
 # intended 3-D kernel generator for rsf_solve's -ve_mode 3
 # -ve_prony_file path: sample per-patch step responses with
 # PSGRN/PSCMP, fit shared-ladder Prony amplitudes, write the kernel
@@ -55,7 +55,7 @@ if [ $nf -ge 40 ];then
     echo "$0: smoke test OK ($nf Green's function files)"
     echo "$0: binaries in $idir/bin; input templates:"
     echo "$0:   $tdir/smoke.inp (psgrn)"
-    echo "$0:   test_relax/inplane_ve_proto/psgrn_inputs/ (full cases)"
+    echo "$0:   visco_elastic/inplane_ve_proto/psgrn_inputs/ (full cases)"
 else
     echo "$0: SMOKE TEST FAILED, see $tdir/smoke.log"
     exit 1

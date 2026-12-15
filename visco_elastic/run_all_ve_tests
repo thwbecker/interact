@@ -1,0 +1,66 @@
+#!/bin/bash
+#
+# run_all_ve_tests: run the automated (pass/fail) visco-elastic tests of
+# this directory and print one summary line per test.  See README.md
+# for what each test checks.
+#
+# usage: run_all_ve_tests [level] [psgrn_bindir]
+#        defaults          quick   (none)
+#
+#   level quick : tests that take seconds to about a minute each,
+#                 about 3 min in total on one core
+#   level full  : adds the in-plane kernel gate suite (about 7 min),
+#                 the Kato / Miyake-Noda replications (about 5 min) and
+#                 the 3-D transplant panel; with psgrn_bindir (the bin
+#                 directory of tools/psgrn/install_psgrn) also the 3-D
+#                 uniform-Maxwell benchmark against PSGRN/PSCMP
+#                 (about 8 min); about 30 min in total
+#
+# needs: bin/ built with at least rsf_solve interact makefault ve_check
+# ve_laplace_check ve_layered_check ve_sp_cycle relax_fault_ve
+# (and ve_pom_compare2 ve_uniform_3d for level full), python3 with
+# numpy, scipy, sympy and matplotlib.  Each test writes its scratch
+# output into a tmp_* directory next to its driver (ignored by git,
+# see .gitignore).
+#
+level=${1-quick}
+psbin=${2-""}
+vdir=`cd \`dirname $0\` && pwd`
+log=$vdir/run_all_ve_tests.log
+: > $log
+nfail=0
+run () {			# run <dir> <label> <command...>
+    d=$1; lab=$2; shift 2
+    t0=`date +%s`
+    ( cd $vdir/$d && "$@" ) >> $log 2>&1
+    st=$?
+    t1=`date +%s`
+    if [ $st -eq 0 ];then res=PASS; else res=FAIL; nfail=$((nfail+1)); fi
+    line=`printf "%-4s %-48s %5i s" $res "$lab" $((t1-t0))`
+    echo "$line"
+}
+case "$level" in
+    quick|full) ;;
+    *) echo "$0: level must be quick or full"; exit 1 ;;
+esac
+echo "run_all_ve_tests: level $level, log in $log"
+run kernel_checks    "kernel_checks/run_ve_tests"                 ./run_ve_tests
+run anti_plane       "anti_plane/run_test"                        ./run_test
+run anti_plane       "anti_plane/run_bp2d_cycle_test"             ./run_bp2d_cycle_test
+run anti_plane       "anti_plane/run_sp_cycle_test"               ./run_sp_cycle_test
+run anti_plane       "anti_plane/run_kato02_replica_test"         ./run_kato02_replica_test
+run anti_plane_cycles "anti_plane_cycles/run_cycles2d_test"       ./run_cycles2d_test
+run inplane_ve_proto "inplane_ve_proto/run_tau_scaling_test"      ./run_tau_scaling_test
+run inplane_ve_proto "inplane_ve_proto/run_ve_normal_test"        ./run_ve_normal_test
+if [ "$level" = "full" ];then
+    run inplane_ve_proto "inplane_ve_proto/run_inplane_proto_test" ./run_inplane_proto_test
+    run anti_plane       "anti_plane/run_noda_test"                ./run_noda_test
+    run kernel_checks    "kernel_checks/run_pom_transplant_test"   ./run_pom_transplant_test
+    if [ -n "$psbin" ];then
+	run ve3d_uniform "ve3d_uniform/run_ve3d_uniform"           ./run_ve3d_uniform $psbin
+    else
+	echo "SKIP ve3d_uniform/run_ve3d_uniform (no psgrn_bindir given)"
+    fi
+fi
+echo "run_all_ve_tests: $nfail failure(s); details in $log"
+exit $nfail

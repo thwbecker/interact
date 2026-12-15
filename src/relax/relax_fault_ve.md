@@ -3,8 +3,8 @@
 TWB / Claude, August 2026. Documents src/relax/relax_fault_ve.c and
 the supporting machinery (src/relax/prony_kernel.c,
 src/includes/prony_kernel.h, src/testing/ve_check.c,
-src/testing/ve_laplace_check.c, test_relax/run_ve_tests,
-test_relax/run_fault_relax_test) as of commit 99b3a13. Background
+src/testing/ve_laplace_check.c, visco_elastic/kernel_checks/run_ve_tests,
+visco_elastic/kernel_checks/run_fault_relax_test) as of commit 99b3a13. Background
 theory is in rsf_ve_design.md and the staged development plan in
 rsf_ve_implementation_plan.md; this program is steps 1 and 2 of that
 plan, the machinery test in front of the rsf_solve integration. The
@@ -42,7 +42,7 @@ complete, so an incomplete representation would be detected rather
 than silently fitted. The constant term is carried throughout even
 where it vanishes (homogeneous stress kernels) because displacement
 kernels and the layered extension (since implemented; see
-test_twod/anti_plane/README_ve_antiplane.md) both need it.
+visco_elastic/anti_plane/README_ve_antiplane.md) both need it.
 
 Two properties of the homogeneous configuration are worth knowing
 when interpreting output. Stress on the fault relaxes completely,
@@ -107,7 +107,7 @@ the configurations tested so far they sit at 2e-11 or below, with one
 Okada dip-slip pairing at 1.3e-8 that appears to be sample-placement
 conditioning rather than a missing pole.
 
-test_relax/run_fault_relax_test runs this program (method 2) next to
+visco_elastic/kernel_checks/run_fault_relax_test runs this program (method 2) next to
 relax_fault (method 1, the effective-modulus implicit-Euler scheme of
 section 1 of DAM's note)
 on a buried vertical fault of 500 patches and plots the patch-time
@@ -125,7 +125,7 @@ which level of disagreement matters will depend on the application.
 Three test programs cover the machinery at increasing depth, and all
 of them read geom.in from the working directory.
 
-ve_check (test_relax/run_ve_tests drives it over 3-D Okada
+ve_check (visco_elastic/kernel_checks/run_ve_tests drives it over 3-D Okada
 rectangles, genuine w = 0 plane-strain segments, and triangular
 elements) asserts at rounding level that the amplitude terms sum to
 the elastic kernel at t = 0, that the held-out Laplace samples are

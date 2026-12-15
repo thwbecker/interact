@@ -6,19 +6,19 @@ smoke-tests the binaries.  Two roles in this repository:
 
 1. REFERENCE SOLUTIONS.  PSGRN/PSCMP is the community standard for
    co-/postseismic deformation of layered viscoelastic-gravitational
-   half-spaces.  test_relax/psgrn_rundle (README.md there)
+   half-spaces.  visco_elastic/psgrn_rundle (README.md there)
    cross-validates the in-plane plate-over-Maxwell(+gravity) kernel
    machinery against it: without gravity the postseismic uplift
    change agrees to 0.2 to 0.5 percent in the 2-D limit; with gravity
    PSCMP is 4.5 percent deeper at 10 tau_M and 1.3 percent shallower
    at 90 tau_M, attributed to the simpler buoyancy-row gravity of the
-   2-D codes.  The older test_relax/inplane_ve_proto/psgrn_compare.py
+   2-D codes.  The older visco_elastic/inplane_ve_proto/psgrn_compare.py
    gave 1 to 3 percent with a source-depth grid that has since been
    corrected (input templates in
-   test_relax/inplane_ve_proto/psgrn_inputs/).  A long PSCMP fault
+   visco_elastic/inplane_ve_proto/psgrn_inputs/).  A long PSCMP fault
    evaluated at mid-strike gives the 2-D plane-strain limit.
 
-   test_relax/ve3d_uniform compares interact's 3-D uniform-Maxwell
+   visco_elastic/ve3d_uniform compares interact's 3-D uniform-Maxwell
    kernels (finite rectangular faults, surface displacements and
    stresses) with PSGRN/PSCMP; its README documents two PSGRN
    conventions that affect any such comparison (source depths are
@@ -28,7 +28,7 @@ smoke-tests the binaries.  Two roles in this repository:
 2. 3-D KERNEL GENERATION for rsf_solve -ve_mode 3 (-ve_prony_file).
    STATUS: TO BE DEVELOPED, nothing of this is implemented.  A
    possible sequence of steps is in
-   test_relax/ve3d_uniform/README_ve3d_uniform.md, section 6.
+   visco_elastic/ve3d_uniform/README_ve3d_uniform.md, section 6.
    The file contract is generator-agnostic: shared relaxation times
    tau_p plus per-pair amplitude matrices C_p with K(t) = C_inf +
    sum_p C_p exp(-t/tau_p) and C_inf implicit (the assembled elastic
@@ -37,7 +37,7 @@ smoke-tests the binaries.  Two roles in this repository:
    interact assembles Is in the stress-DROP convention, so kernels
    from stress-from-slip codes need a global sign flip).  The 2-D
    reference implementation of the whole pipeline is
-   test_relax/inplane_ve_proto/bp3_ve_kernels.py: sample the
+   visco_elastic/inplane_ve_proto/bp3_ve_kernels.py: sample the
    RELAXATION part dK_ij(t) = K_ij(t) - K_ij(0) per source patch
    (differences cancel the singular direct terms), fit fixed-ladder
    amplitudes with the relaxed limit as a constraint and a held-out

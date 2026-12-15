@@ -6,7 +6,7 @@
   evaluated with the exact three-pole Prony kernels of
   src/relax/prony_kernel.c.  Written as the interact side of the 3-D
   uniform-Maxwell benchmark against PSGRN/PSCMP,
-  test_relax/ve3d_uniform.  Note that rsf_solve does not use this 3-D
+  visco_elastic/ve3d_uniform.  Note that rsf_solve does not use this 3-D
   representation yet: its -ve_mode 1 is the single-pole 2-D antiplane
   special case, and 3-D cycles would go through -ve_mode 3 with a
   kernel file (see the README of the benchmark).
@@ -18,7 +18,7 @@
   as a step, and the postseismic part, u(t) - u(0+), convolved with
   the wavelet w(s) = (1/t_rise)(1 - cos(2 pi s/t_rise)) on
   [0, t_rise] (PSGRN's "square half-sine", psgspec.f, swavelet.f; see
-  test_relax/ve3d_uniform/README_ve3d_uniform.md).  For every
+  visco_elastic/ve3d_uniform/README_ve3d_uniform.md).  For every
   station and output time
 
      u(x, t)     = sum_terms D_term(x) basis_term(t)

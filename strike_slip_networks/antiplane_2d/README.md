@@ -4,7 +4,7 @@ The strike_slip_networks runs are 2.5-D (one-cell-deep strips, in-plane
 mode II slip along strike). The two published parameter studies of
 single-fault complexity used here as references are 1-D faults in 2-D
 antiplane (mode III) geometry, so this folder sets up rsf_solve's 2-D
-antiplane elements (as in ../../test_twod/anti_plane_cycles) to
+antiplane elements (as in ../../visco_elastic/anti_plane_cycles) to
 reproduce them directly before comparing with the 2.5-D results
 (../single_fault_regimes).
 

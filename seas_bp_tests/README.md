@@ -20,7 +20,7 @@ no environment-variable indirection.
 | `bp_thrust/` | not a SEAS benchmark | curved (listric) surface-breaking thrust, Ozawa et al. (2023) in spirit | exercises `-rsf_slip_mode 1` and `-calc_sigma_dot` |
 
 **BP1-QD is not here.**  The 2-D ANTIPLANE benchmark is part of the
-antiplane cycle suite, `../test_twod/anti_plane_cycles/`, because
+antiplane cycle suite, `../visco_elastic/anti_plane_cycles/`, because
 that directory is also the general multi-fault antiplane experiment
 machinery and shares its generator (`gen_cycles2d.py profile bp1`).
 Community anchor there: recurrence 78.2 yr at fine resolution
@@ -113,16 +113,17 @@ These options exist largely because of the benchmarks; see
 ## Viscoelastic extensions
 
 The benchmarks are elastic.  Viscoelastic cycle work built on the
-same machinery lives outside this directory:
+same machinery lives in ../visco_elastic/ (index:
+../visco_elastic/README.md), in particular:
 
-- `../test_twod/anti_plane/` antiplane viscoelastic cycles,
+- `../visco_elastic/anti_plane/` antiplane viscoelastic cycles,
   validation ledger and loading-condition map, Kato (2002) and
   Miyake & Noda (2019) replications.
-- `../test_relax/inplane_ve_proto/` plane-strain viscoelastic
+- `../visco_elastic/inplane_ve_proto/` plane-strain viscoelastic
   kernels with gravity (the BP3 geometry over a Maxwell
   half-space), their analytic and literature gates, and the
   generator that writes `-ve_prony_file` kernels for
   `rsf_solve -ve_mode 3`.
-- `../test_twod/ve_cycle_demos/` runnable demos reproducing
+- `../visco_elastic/ve_cycle_demos/` runnable demos reproducing
   published viscoelastic cycle systematics, including a BP3-like
   dipping thrust over a relaxing substrate.

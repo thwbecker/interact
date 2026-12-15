@@ -119,8 +119,8 @@ Laplace transformation.
 Steps 1 and 2 are implemented, adopted into the repository
 (src/relax/prony_kernel.c, src/includes/prony_kernel.h,
 src/relax/relax_fault_ve.c, src/testing/ve_check.c,
-src/testing/ve_laplace_check.c, driven by test_relax/run_ve_tests and
-test_relax/run_fault_relax_test), and validated on the configurations
+src/testing/ve_laplace_check.c, driven by visco_elastic/kernel_checks/run_ve_tests and
+visco_elastic/kernel_checks/run_fault_relax_test), and validated on the configurations
 tested so far as follows. The unit checks hold at rounding level on
 all three kernel families: amplitude terms sum to the elastic kernel,
 held-out samples are reproduced, the relaxed stress amplitude
@@ -160,10 +160,10 @@ step 4 dynamics.
 The rsf_solve integration foreseen above is complete for the 2-D
 antiplane path (uniform Maxwell and plate-over-Maxwell), validated
 against independent exact-kernel integrators and community benchmarks.
-Current entry points: test_twod/anti_plane/README_ve_antiplane.md
+Current entry points: visco_elastic/anti_plane/README_ve_antiplane.md
 (validation ledger), ve_loading_conditions.md (loading regimes),
 noda_mn_tests.md (Kato 2002 / Miyake & Noda 2019 replications),
-test_twod/anti_plane_cycles/README_cycles2d.md (experiments), and the
+visco_elastic/anti_plane_cycles/README_cycles2d.md (experiments), and the
 STATUS appendix of rsf_ve_implementation_plan.md.  Two findings since
 this note: the layered antiplane image construction was missing its
 second family (fixed; order-unity far-field effect), and the step-5 h

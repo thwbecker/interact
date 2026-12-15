@@ -111,5 +111,5 @@ gen_bp3.py (inputs), run_bp3 (driver), run_many_bp3_tests (batch of
 cases), plot_bp3.py (station and catalog plots), bp3_25m_final.png
 (the 25 m results above), README_bp3.md; run dirs bp3_*.  These runs
 are the elastic references for the viscoelastic sweep in
-test_twod/ve_cycle_demos; an index of the in-plane viscoelastic tests
-is in test_relax/README_ve_inplane_tests.md.
+visco_elastic/ve_cycle_demos; the index of all viscoelastic tests is
+visco_elastic/README.md.

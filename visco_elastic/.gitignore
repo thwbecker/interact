@@ -1,0 +1,7 @@
+# scratch output of the test drivers in this tree
+tmp_*/
+__pycache__/
+plate_over_maxwell_c/pom
+plate_over_maxwell_c/*.o
+run_all_ve_tests.log
+inplane_ve_proto/rundle_relax_test.png

@@ -1,5 +1,10 @@
 # Visco-elastic machinery for interact/rsf_solve: step-by-step implementation plan
 
+(Note added 2026-12-15: the test_ve/ directory planned below was
+realized as test_relax/ and is now visco_elastic/ (kernel checks in
+visco_elastic/kernel_checks/, the C test programs in src/testing/);
+see visco_elastic/README.md.)
+
 TWB / Claude, August 2026. Against master at 5be436e. Revised to split step 7 into 7a/7b as agreed. Companion to
 rsf_ve_design.md, which holds the theory; this document is the build
 order. Design constraints, agreed: (a) the machinery must extend to an
@@ -253,7 +258,7 @@ Steps 0-3, 5, 6, and 7a are COMPLETE and in master; step 4 in its
   -ve_h_stage 0) biases recurrence by tens of percent in
   relaxation-critical problems (found by cross-checking against
   exact-Erlang-chain integrators; see
-  test_twod/anti_plane/noda_mn_tests.md).
+  visco_elastic/anti_plane/noda_mn_tests.md).
 - Step 4 proper (in-state h): OPEN.  The stage-consistent step mode
   removes the known first-order bias, but in-state h would put the
   memory fully under integrator error control and is the remaining
@@ -265,8 +270,8 @@ Steps 0-3, 5, 6, and 7a are COMPLETE and in master; step 4 in its
   (Savage-Prescott cycle testbed, locked-fault closed forms, BP5-style
   cycles, the Kato 2002 and Miyake & Noda 2019 replications, and the
   SEAS BP1-QD elastic anchor); entry point
-  test_twod/anti_plane/README_ve_antiplane.md, experiments in
-  test_twod/anti_plane_cycles.  Multi-fault assembly uses a
+  visco_elastic/anti_plane/README_ve_antiplane.md, experiments in
+  visco_elastic/anti_plane_cycles.  Multi-fault assembly uses a
   translational-invariance sample cache (exact, 8x at 16 faults).
 - Specified but deliberately not built (2026-08-27): in-code
   OBSERVATION ROWS, i.e. -ve_obs_file with off-fault points, per-point
@@ -278,14 +283,14 @@ Steps 0-3, 5, 6, and 7a are COMPLETE and in master; step 4 in its
   later, surface-displacement time series consistent with whatever
   kernels the solver carries (including future 3-D via -ve_prony_file).
   The python reference implementation with EXACT image weights is
-  test_twod/anti_plane/plot_xsection.py; keep it as the
+  visco_elastic/anti_plane/plot_xsection.py; keep it as the
   independent-representation check if obs rows are ever added.
 - Step 7b (plane strain and 3-D layered kernels, -ve_prony_file):
   the INTERFACE and the PLANE-STRAIN half are DONE.  -ve_mode 3
   reads shared relaxation times plus per-pair amplitude matrices
   with consistency gates against the assembled operators, and the
   plane-strain plate-over-Maxwell-with-gravity generator plus its
-  validation suite live in test_relax/inplane_ve_proto/ (analytic
+  validation suite live in visco_elastic/inplane_ve_proto/ (analytic
   gates, interact-Okada elastic anchor, correspondence-principle
   exactness, Rundle 1982 relaxation with and without gravity,
   PSGRN/PSCMP cross-check at 1-3 percent).  Hereditary
@@ -297,11 +302,11 @@ Steps 0-3, 5, 6, and 7a are COMPLETE and in master; step 4 in its
   (relaxing shear with frozen normal traction is not a consistent
   medium).  Modes 1 and 2 keep refusing -calc_sigma_dot: 2-D
   antiplane slip induces no normal-stress change.  Gates:
-  test_relax/inplane_ve_proto/run_ve_normal_test.  STILL OPEN: 3-D
+  visco_elastic/inplane_ve_proto/run_ve_normal_test.  STILL OPEN: 3-D
   kernels (PSGRN/PSCMP route sketched in
   tools/psgrn/README_psgrn.md).  The propagator interior-stress work
   front is summarized in rsf_ve_test_ledger.md.
   A further extension class identified since (Lambert & Barbot 2016
   style strain-volume elements for nonlinear rheology and
   mantle-driven loading) is documented in
-  test_twod/anti_plane/ve_loading_conditions.md.
+  visco_elastic/anti_plane/ve_loading_conditions.md.

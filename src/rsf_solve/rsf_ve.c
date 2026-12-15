@@ -209,7 +209,7 @@ PetscErrorCode rsf_ve_setup(struct interact_ctx *par, Vec negvpl_in,
        relaxation times and per-pair amplitude matrices fitted
        OUTSIDE this code from step responses of any layered/graded
        medium (current generator: the plane-strain plate-over-Maxwell
-       + gravity prototype in test_relax/inplane_ve_proto; the same
+       + gravity prototype in visco_elastic/inplane_ve_proto; the same
        file contract is intended for PSGRN/PSCMP-derived 3-D layered
        viscoelastic-gravitational kernels).  ASCII format:
 

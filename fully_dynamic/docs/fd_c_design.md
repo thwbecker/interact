@@ -89,7 +89,7 @@ the prototype on a two-segment geometry, M2).
 2. Runs a fixed case set with both, identical options, in scratch
    directories:
    - 2-D antiplane elastic, BP5-style depth-dependent a-b, 300 yr
-     (`test_twod/anti_plane/gen_bp2d.py`, as in `run_bp2d_cycle_test`
+     (`visco_elastic/anti_plane/gen_bp2d.py`, as in `run_bp2d_cycle_test`
      stage 1);
    - the same with `-ve_mode 2` (plate over Maxwell) and `-ve_mode 1`;
    - 2-D in-plane with `-ve_mode 3` if its kernel generator runs in

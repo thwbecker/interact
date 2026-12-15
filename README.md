@@ -81,33 +81,15 @@ Benchmark and viscoelastic test directories:
 - `seas_bp_tests/` SCEC SEAS benchmarks: bp3 (2-D in-plane dipping
   fault, quasi-dynamic; also the station time-series output), bp4,
   bp5, bp_thrust.  The 2-D ANTIPLANE benchmark BP1-QD is part of the
-  antiplane cycle suite, `test_twod/anti_plane_cycles/` (recurrence
+  antiplane cycle suite, `visco_elastic/anti_plane_cycles/` (recurrence
   77.9-78.2 yr at 200-25 m cells against the community 78.2 yr).
-- `test_twod/anti_plane/` antiplane viscoelastic cycles: the
-  validation ledger (README_ve_antiplane.md), the loading-condition
-  map (ve_loading_conditions.md), the Kato (2002) and Miyake & Noda
-  (2019) replications (noda_mn_tests.md), and the off-fault
-  stress cross-section tools.
-- `test_relax/inplane_ve_proto/` 2-D PLANE-STRAIN viscoelastic
-  kernels (elastic plate over a Maxwell half-space, with gravity):
-  analytic and literature gates (run_inplane_proto_test, including
-  Rundle 1982 relaxation with and without gravity), the PSGRN
-  cross-check, and the generator that writes -ve_prony_file kernels
-  for rsf_solve -ve_mode 3.
-- `test_relax/ve_surface/` an independent 2-D code for surface
-  displacements of a thrust in an elastic layer over a Maxwell
-  half-space, and `test_relax/psgrn_rundle/` the comparison of the
-  2-D codes with PSGRN/PSCMP and Rundle (1982).
-- `test_relax/ve3d_uniform/` 3-D benchmark: finite faults in a
-  uniform Maxwell half-space, interact's Prony kernels against
-  PSGRN/PSCMP; its README also records that 3-D layered
-  viscoelastic kernels are still to be developed.
-- `test_relax/README_ve_inplane_tests.md` index of all in-plane
-  viscoelastic tests and comparisons, with pass criteria, run
-  commands and recent results.
-- `test_twod/ve_cycle_demos/` runnable demos reproducing published
-  viscoelastic cycle systematics (antiplane -ve_mode 1 and in-plane
-  -ve_mode 3).
+- `visco_elastic/` all visco-elastic tests, benchmarks, literature
+  comparisons and cycle runs (2-D antiplane, 2-D in-plane with
+  gravity, 3-D uniform Maxwell against PSGRN/PSCMP), with one index,
+  `visco_elastic/README.md`, and one driver for the automated tests,
+  `visco_elastic/run_all_ve_tests` (about 3 min at the quick level).
+  3-D layered viscoelastic kernels are still to be developed
+  (`visco_elastic/ve3d_uniform/README_ve3d_uniform.md`).
 - `tools/psgrn/` installer and notes for Wang's PSGRN/PSCMP, used as
   a reference solution and as the intended 3-D kernel generator.
 
