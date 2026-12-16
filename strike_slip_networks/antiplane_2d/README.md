@@ -794,3 +794,22 @@ still going from an earlier start) as busy, so it can be restarted while
 earlier runs continue. In the first run of the full plan the largest
 runs (two state variables, W/L_inf 512, 7886 cells, 16 ranks) took about
 3 days each (250,933 s).
+
+## Checkpoints of long two-state runs and stopped runs (fixed 2026-12-17)
+
+Large two-state runs (W/L_inf 362 to 512) ran for three days without
+writing a checkpoint, so an interrupted run had to start over. rsf_solve
+defers a checkpoint while an event is in progress, and decided that from
+the event tracker's flag, which flips at every detected crossing of
+-vel_event; after a missed crossing it stayed set and every checkpoint
+was deferred. The deferral now uses the current maximum slip rate
+(rsf_global_max_slip_rate in rsf_output.c). In addition, a run stopped
+by a signal exits with a non-zero status (PETSc catches the signal), and
+the drivers counted that as a failure and deleted the run even when it
+had a checkpoint. run_slip_space.py and run_phase_diagram.py now continue
+any unfinished run that has a checkpoint, and move runs without one to
+<run>.failed.<n> instead of deleting them. Tests (two-state, a/b 0.5,
+W/L_inf 16, 4 MPI ranks, checkpoint every second): 20 checkpoints and
+the same catalog as a run without checkpoints; a run stopped with
+SIGTERM after 20 s was continued from its checkpoint at 3.1 yr and gave
+the same event onsets as the uninterrupted run.

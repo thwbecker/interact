@@ -1152,9 +1152,43 @@ PetscErrorCode rsf_read_checkpoint(const char *file, Vec X, struct rsf_out_ctx *
    VecNorm).  All other inputs to the decision (step, uc->slipping, the
    pending flag) are the same on all ranks.
 */
+/*
+   maximum slip rate over all cells for state X (all ranks get the value)
+*/
+static PetscErrorCode rsf_global_max_slip_rate(Vec X,struct rsf_out_ctx *uc,PetscReal *gv)
+{
+  const PetscScalar *xa;
+  PetscInt ii;
+  PetscInt jj;
+  PetscReal vv;
+  PetscReal d1;
+  PetscReal d2;
+  PetscReal d3;
+  PetscReal lv;
+  struct med *medium;
+  struct rsf_vars *rsfv;
+  struct flt *fltv;
+  PetscFunctionBeginUser;
+  medium = uc->par->medium;
+  rsfv = medium->rsf;
+  fltv = uc->par->fault;
+  lv = 0.0;
+  PetscCall(VecGetArrayRead(X,&xa));
+  for(ii=medium->rs,jj=0;ii < medium->re;ii++,jj += rsfv->dim){
+    vv = fabs(vel_from_rsf(xa[jj+1],xa[jj+2],xa[jj],fltv[ii].mu_sa,rsfv->v0,&d1,&d2,&d3,medium));
+    if(vv > lv)
+      lv = vv;
+  }
+  PetscCall(VecRestoreArrayRead(X,&xa));
+  PetscCallMPI(MPI_Allreduce(&lv,gv,1,MPIU_REAL,MPI_MAX,PETSC_COMM_WORLD));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 static PetscErrorCode rsf_checkpoint_if_due(TS ts,PetscInt step,Vec X,struct rsf_out_ctx *uc)
 {
   PetscBool do_ck;
+  PetscBool in_event;
+  PetscReal gv;
   PetscLogDouble now;
   PetscMPIInt rank;
   int wall_due;
@@ -1176,15 +1210,25 @@ static PetscErrorCode rsf_checkpoint_if_due(TS ts,PetscInt step,Vec X,struct rsf
       do_ck = PETSC_TRUE;
   }
   /* no checkpoints mid-event: defer to the first step after the arrest.
+     Whether an event is in progress is decided from the current maximum
+     slip rate (above -vel_event), not from the event tracker's flag,
+     which flips at every detected threshold crossing: when a crossing
+     was missed, the flag stayed set through the interseismic period and
+     every checkpoint was deferred (large two-state runs ran for days
+     without one).
      A restart from a mid-event checkpoint cannot rebuild the per-event
      tracker state (which cells have ruptured, the onset snapshots), so
      that event would be lost from the catalog or mis-logged. */
-  if(do_ck && uc->slipping){
-    uc->ckpt_pending = PETSC_TRUE;
-    do_ck = PETSC_FALSE;
-  }else if(uc->ckpt_pending && (!uc->slipping) && (step > uc->ckpt_step0 + uc->step_offset)){
-    uc->ckpt_pending = PETSC_FALSE;
-    do_ck = PETSC_TRUE;
+  if(do_ck || (uc->ckpt_pending && (step > uc->ckpt_step0 + uc->step_offset))){
+    PetscCall(rsf_global_max_slip_rate(X,uc,&gv));
+    in_event = (gv > uc->vel_event)?(PETSC_TRUE):(PETSC_FALSE);
+    if(do_ck && in_event){
+      uc->ckpt_pending = PETSC_TRUE;
+      do_ck = PETSC_FALSE;
+    }else if(uc->ckpt_pending && (!in_event)){
+      uc->ckpt_pending = PETSC_FALSE;
+      do_ck = PETSC_TRUE;
+    }
   }
   if(do_ck){
     PetscCall(rsf_write_checkpoint(ts,X,uc));

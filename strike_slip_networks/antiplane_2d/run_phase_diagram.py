@@ -15,8 +15,8 @@ counted as busy. Before each start the state of the run is checked again
 and the run is claimed through <run>.lock, so other drivers on the same
 directory (also run_slip_space.py) are not disturbed. Finished runs are
 skipped, runs stopped by a signal are continued from their checkpoint,
-failed runs (non-zero exit, empty log, killed without checkpoint) are
-deleted and run again. Directory names si_<law>_b<b>_ab<a/b>_X<X> as in
+runs stopped without a checkpoint are moved to <run>.failed.<n> (kept
+for inspection) and run again. Directory names si_<law>_b<b>_ab<a/b>_X<X> as in
 run_slip_space.py, so existing runs are reused.
 
 Plan (per law the W/L_inf range brackets the onset of partial ruptures
@@ -124,10 +124,11 @@ def status(d):
     if not lines:
         return "failed"
     tail = lines[-3:]
-    if any("non-zero status" in t for t in tail):
-        return "failed"
-    if tail[-1].startswith("wall") and not any("terminated by signal" in t for t in tail):
+    if tail[-1].startswith("wall") and not any("non-zero status" in t or "terminated by signal" in t for t in tail):
         return "finished"
+    # stopped before the end, by a signal or an error (PETSc catches signals
+    # and exits with a non-zero status): continue from the checkpoint if
+    # there is one, otherwise start again
     return "killed" if os.path.exists(os.path.join(d, "rsf_checkpoint.bin")) else "failed"
 
 
@@ -231,7 +232,8 @@ while todo or running:
             k = len(glob.glob(os.path.join(d, "rsf_solve.log.*")))
             shutil.copy(os.path.join(d, "rsf_solve.log"), os.path.join(d, "rsf_solve.log.%i" % (k + 1)))
         elif st == "failed":
-            shutil.rmtree(d)
+            k = len(glob.glob(d + ".failed.*"))
+            os.rename(d, "%s.failed.%i" % (d, k + 1))      # kept for inspection
         proc, log = start(d, job, np_, st == "killed")
         running[d] = (proc, log, np_, job)
         free -= np_

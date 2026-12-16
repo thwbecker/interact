@@ -28,11 +28,11 @@ alone):
 
   finished  log ends with the /usr/bin/time "wall" line of a normal exit:
             skipped
-  killed    stopped by a signal or without a "wall" line, with a
-            checkpoint: continued from rsf_checkpoint.bin (the earlier
-            log is kept as rsf_solve.log.<n>)
-  failed    non-zero exit status, empty log, or killed without a
-            checkpoint: deleted and run again from the start
+  killed    stopped before the end (signal, error, or no "wall" line)
+            with a checkpoint: continued from rsf_checkpoint.bin (the
+            earlier log is kept as rsf_solve.log.<n>)
+  failed    stopped without a checkpoint, or empty log: moved to
+            <run>.failed.<n> and run again from the start
 
 A run that fails again in this invocation is reported and not retried.
 Several drivers may work on the same directory at the same time: before
@@ -152,10 +152,11 @@ def status(d):
     if not lines:
         return "failed"
     tail = lines[-3:]
-    if any("non-zero status" in t for t in tail):
-        return "failed"
-    if tail[-1].startswith("wall") and not any("terminated by signal" in t for t in tail):
+    if tail[-1].startswith("wall") and not any("non-zero status" in t or "terminated by signal" in t for t in tail):
         return "finished"
+    # stopped before the end, by a signal or an error (PETSc catches signals
+    # and exits with a non-zero status): continue from the checkpoint if
+    # there is one, otherwise start again
     return "killed" if os.path.exists(os.path.join(d, "rsf_checkpoint.bin")) else "failed"
 
 
@@ -243,7 +244,8 @@ for cost, d, job, st, n in todo:
             msg = run(d, job, True)
         else:
             if st == "failed":
-                shutil.rmtree(d)
+                k = len(glob.glob(d + ".failed.*"))
+                os.rename(d, "%s.failed.%i" % (d, k + 1))      # kept for inspection
             msg = run(d, job, False)
         st2 = status(d)
         print("%-36s %s: %s" % (d, "done" if st2 == "finished" else "FAILED", msg), flush=True)
