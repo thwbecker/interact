@@ -7,9 +7,11 @@ variables, W/L_inf from 1 to 512 in steps of about 2^(1/2) against a/b
 from 0.1 to 0.875, run concurrently so that all N cores are busy.
 
 Scheduling: every run gets np = min(--maxnp, max(1, cells/--cells_per_rank))
-MPI ranks; runs are started largest first whenever enough cores are free,
-so that the long runs do not end up last, and smaller runs fill the
-remaining cores. Before each start the state of the run is checked again
+MPI ranks; runs are started largest first (or smallest first with
+--order small) whenever enough cores are free, and other runs fill the
+remaining cores. Cores used by rsf_solve processes this driver did not
+start (other drivers, or runs still going from an earlier start) are
+counted as busy. Before each start the state of the run is checked again
 and the run is claimed through <run>.lock, so other drivers on the same
 directory (also run_slip_space.py) are not disturbed. Finished runs are
 skipped, runs stopped by a signal are continued from their checkpoint,
@@ -34,6 +36,7 @@ are left out):
   --laws aging slip two
   --cycles 30
   --dir slip_space
+  --order large      start the largest (default) or the smallest runs first
   --dry              list the runs and their ranks without running
 """
 import argparse
@@ -53,6 +56,8 @@ p.add_argument("--cycles", type=float, default=30.0)
 p.add_argument("--dir", default="slip_space")
 p.add_argument("--dry", action="store_true")
 p.add_argument("--checkpoint_wall", type=float, default=120.0)
+p.add_argument("--order", choices=("large", "small"), default="large",
+               help="start the largest (default) or the smallest runs first")
 a = p.parse_args()
 sdir = os.path.dirname(os.path.abspath(__file__))
 FAC = {"aging": 1.0, "slip": 2.0, "two": 4.0}
@@ -178,16 +183,38 @@ for job in plan():
         continue
     np_ = min(a.maxnp, a.ncpus, max(1, n // a.cells_per_rank))
     todo.append((n * FAC[job[0]] * job[3] ** 0.5, d, job, n, np_))
-todo.sort(reverse=True)                 # largest first
-print("%i runs to do on %i cores (largest first):" % (len(todo), a.ncpus), flush=True)
+todo.sort(reverse=(a.order == "large"))
+print("%i runs to do on %i cores (%s first):" % (len(todo), a.ncpus, "largest" if a.order == "large" else "smallest"),
+      flush=True)
 for cost, d, job, n, np_ in todo:
     print("  %-36s %-8s %5i cells, %2i ranks" % (d, status(d), n, np_), flush=True)
 if a.dry:
     raise SystemExit
-free = a.ncpus
 running = {}                            # d -> (process, log, np, job)
+
+
+def ranks_elsewhere():
+    """rsf_solve processes not started by this driver (other drivers, or
+    runs left over from an earlier start of this one), so that the cores
+    they use are not handed out again"""
+    mine = set(os.path.realpath(d) for d in running)
+    n = 0
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            cmd = open("/proc/%s/cmdline" % pid, "rb").read().split(b"\0")
+            if cmd and os.path.basename(cmd[0].decode(errors="ignore")) == "rsf_solve" and \
+               os.path.realpath(os.readlink("/proc/%s/cwd" % pid)) not in mine:
+                n += 1
+        except OSError:
+            continue
+    return n
+
+
 skip = set()
 while todo or running:
+    free = a.ncpus - sum(v[2] for v in running.values()) - ranks_elsewhere()
     for item in list(todo):
         cost, d, job, n, np_ = item
         if np_ > free:

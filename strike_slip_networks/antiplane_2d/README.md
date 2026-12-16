@@ -786,3 +786,11 @@ phase_diagram_onsets.txt. plot_phase_diagram.py also reads a
 slip_space.txt table instead of run directories. Tested here with a
 stand-in for rsf_solve (concurrent starts never exceeded the given cores,
 no locks left by finished runs).
+
+run_phase_diagram.py now also accepts --order small (third argument of
+run_phase_diagram) to start the smallest runs first, and counts the cores
+of rsf_solve processes it did not start itself (other drivers, or runs
+still going from an earlier start) as busy, so it can be restarted while
+earlier runs continue. In the first run of the full plan the largest
+runs (two state variables, W/L_inf 512, 7886 cells, 16 ranks) took about
+3 days each (250,933 s).

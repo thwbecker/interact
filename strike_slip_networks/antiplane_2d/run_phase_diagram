@@ -1,17 +1,19 @@
 #!/bin/bash
 #
-# run_phase_diagram [ncpus] [rundir]: all runs for the regime diagrams of
+# run_phase_diagram [ncpus] [rundir] [large|small]: all runs for the regime diagrams of
 # the Cattania setup (aging law, slip law, two state variables; see
 # run_phase_diagram.py), run concurrently on ncpus cores (default: all
 # cores, nproc), then the figures phase_diagram.png and
 # phase_diagram_Lb.png and the onset table phase_diagram_onsets.txt in
 # rundir. Restartable: finished runs are skipped, interrupted ones
-# continued from their checkpoints.
+# continued from their checkpoints. The third argument chooses whether the
+# largest (default) or the smallest runs are started first.
 #
 ncpus=${1-$(nproc)}
 rundir=${2-slip_space}
+order=${3-large}
 sdir=$(cd "$(dirname "$0")" && pwd)
-"$sdir/run_phase_diagram.py" --ncpus $ncpus --dir "$rundir"
+"$sdir/run_phase_diagram.py" --ncpus $ncpus --dir "$rundir" --order $order
 "$sdir/plot_slip_space.py" "$rundir" > /dev/null
 (cd "$rundir" && "$sdir/plot_phase_diagram.py" . -o phase_diagram)
 echo "figures and tables in $rundir"
