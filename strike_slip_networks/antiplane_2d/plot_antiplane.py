@@ -32,6 +32,8 @@ import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import warnings
+
 import numpy as np
 
 YR = 365.25 * 86400.0
@@ -105,7 +107,9 @@ def analyze(d):
 
 def _analyze(d):
     p = params(d)
-    c = np.loadtxt(os.path.join(d, "rsf_catalog.dat"), ndmin=2)
+    with warnings.catch_warnings():     # runs without events have an empty catalog
+        warnings.simplefilter("ignore", UserWarning)
+        c = np.loadtxt(os.path.join(d, "rsf_catalog.dat"), ndmin=2)
     tmax = float(open(os.path.join(d, "rsf_solve.log")).read().split("stop ")[1].split()[0]) \
         if "stop " in open(os.path.join(d, "rsf_solve.log")).read() else None
     have_series = os.path.exists(os.path.join(d, "series.bin"))

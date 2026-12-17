@@ -813,3 +813,13 @@ W/L_inf 16, 4 MPI ranks, checkpoint every second): 20 checkpoints and
 the same catalog as a run without checkpoints; a run stopped with
 SIGTERM after 20 s was continued from its checkpoint at 3.1 yr and gave
 the same event onsets as the uninterrupted run.
+
+plot_phase_diagram.py also writes <o>_Lnuc.png with W/L_nuc on the x axis,
+L_nuc = L_inf for a/b > 0.3781 and 1.3774 L_b below (the nucleation size
+of Rubin and Ampuero 2005 as used here; the constants should be checked
+against the paper), and an onset column in W/L_nuc; with the interim
+results the aging-law onset lies at W/L_nuc of about 6 to 16 for all a/b
+from 0.1 to 0.875. The W/L_b labels sit inside the panels, the b = 0.01
+diamonds are offset from the b = 0.02 circles, plot_slip_space.py has one
+legend for all series and shared y axes per row, and runs without events
+no longer produce warnings about empty catalogs.

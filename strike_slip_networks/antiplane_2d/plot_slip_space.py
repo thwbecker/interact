@@ -55,7 +55,7 @@ def main():
     abs_ = sorted(set(k[2] for k in res))
     series = sorted(set((k[0], k[1]) for k in res))
     cols = {s: plt.cm.tab10(i % 10) for i, s in enumerate(series)}
-    fig, ax = plt.subplots(4, len(abs_), figsize=(4.2 * len(abs_), 13), squeeze=False, sharex=True)
+    fig, ax = plt.subplots(4, len(abs_), figsize=(4.2 * len(abs_), 13), squeeze=False, sharex=True, sharey="row")
     for j, ab in enumerate(abs_):
         for law, b in series:
             ks = sorted(k for k in res if k[0] == law and k[1] == b and k[2] == ab and res[k]["n"] > 2)
@@ -75,8 +75,15 @@ def main():
     ax[1, 0].set_ylabel("CV of interevent times")
     ax[2, 0].set_ylabel("distinct rupture lengths")
     ax[3, 0].set_ylabel("repeat period (0: none up to 16)")
-    ax[0, -1].legend(fontsize=7)
-    fig.tight_layout()
+    handles, labels = [], []
+    for a_ in ax.flat:                  # one legend with every series of any panel
+        for h, l in zip(*a_.get_legend_handles_labels()):
+            if l not in labels:
+                handles.append(h)
+                labels.append(l)
+    fig.legend(handles, labels, loc="upper center", ncol=min(6, len(labels)), fontsize=8, frameon=False)
+    fig.subplots_adjust(top=0.92)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(os.path.join(rd, "slip_space.png"), dpi=110)
 
 
