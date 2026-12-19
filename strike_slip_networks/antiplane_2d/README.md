@@ -823,3 +823,13 @@ from 0.1 to 0.875. The W/L_b labels sit inside the panels, the b = 0.01
 diamonds are offset from the b = 0.02 circles, plot_slip_space.py has one
 legend for all series and shared y axes per row, and runs without events
 no longer produce warnings about empty catalogs.
+
+plot_phase_diagram.py also writes <o>_collapse_Lnuc.png and
+<o>_collapse_Lb.png: events per full-rupture cycle and CV against W/L_nuc
+and W/L_b, all a/b of one law in a panel (colour a/b; b 0.01 dashed), with
+the onset brackets as bars, to see in which length the onset of each law
+lines up. plot_slip_space.py gives every series its own style (fixed
+colours for the main laws, grey shades with distinct markers and dashed
+lines for the two-state ratio variants) and writes W/L_inf in
+slip_space.txt with %g instead of rounding it to an integer (1.4, 2.8 and
+5.7 were written as 1, 3 and 6 before).

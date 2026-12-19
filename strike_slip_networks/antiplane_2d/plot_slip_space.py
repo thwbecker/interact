@@ -48,13 +48,21 @@ def main():
                                                            "CV", "nlen", "period")]
     for k in sorted(res):
         s = res[k]
-        lines.append("%-16s %5.2f %6.3f %6.0f %6i %5i %6.2f %6.3f %5i %6i" % (k + (s["n"], s["nfull"], s["alpha"],
+        lines.append("%-16s %5.2f %6.3f %6g %6i %5i %6.2f %6.3f %5i %6i" % (k + (s["n"], s["nfull"], s["alpha"],
                                                                                 s["cv"], s["nlen"], s["period"])))
     open(os.path.join(rd, "slip_space.txt"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
     abs_ = sorted(set(k[2] for k in res))
     series = sorted(set((k[0], k[1]) for k in res))
-    cols = {s: plt.cm.tab10(i % 10) for i, s in enumerate(series)}
+    # fixed styles for the main series, grey shades with distinct markers and
+    # dashed lines for the two-state ratio variants, so no two series look alike
+    main = {("aging", 0.02): ("C0", "o", "-"), ("slip", 0.02): ("C2", "o", "-"), ("slip", 0.01): ("C1", "D", "-"),
+            ("two", 0.02): ("C3", "o", "-"), ("aging", 0.01): ("C9", "D", "-"), ("two", 0.01): ("C6", "D", "-")}
+    vmark = ("s", "^", "v", "<", ">", "p", "h", "*", "X", "P")
+    variants = [sr for sr in series if sr not in main]
+    style = dict(main)
+    for i, sr in enumerate(variants):
+        style[sr] = (str(0.15 + 0.6 * i / max(1, len(variants) - 1)), vmark[i % len(vmark)], "--")
     fig, ax = plt.subplots(4, len(abs_), figsize=(4.2 * len(abs_), 13), squeeze=False, sharex=True, sharey="row")
     for j, ab in enumerate(abs_):
         for law, b in series:
@@ -62,7 +70,9 @@ def main():
             if not ks:
                 continue
             x = [k[3] for k in ks]
-            kw = dict(marker="o" if b == 0.02 else "D", color=cols[(law, b)], lw=1, label="%s, b %g" % (law, b))
+            c, m, ls = style[(law, b)]
+            kw = dict(marker=m, color=c, ls=ls, lw=1 if ls == "-" else 0.8, ms=5 if ls == "-" else 4,
+                      label="%s, b %g" % (law, b))
             ax[0, j].plot(x, [res[k]["alpha"] for k in ks], **kw)
             ax[1, j].plot(x, [res[k]["cv"] for k in ks], **kw)
             ax[2, j].plot(x, [res[k]["nlen"] for k in ks], **kw)

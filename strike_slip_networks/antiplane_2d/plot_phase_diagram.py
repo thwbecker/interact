@@ -24,7 +24,11 @@ Writes <o>.png (W/L_inf axis), <o>_Lb.png (W/L_b axis) and <o>_Lnuc.png
 (W/L_nuc, L_nuc = L_inf for a/b > 0.3781 and 1.3774 L_b below, after
 Rubin and Ampuero 2005; check the constants against the paper before
 publishing), and <o>_onsets.txt with the onset intervals, also in
-W/L_nuc.
+W/L_nuc. <o>_collapse_Lnuc.png and <o>_collapse_Lb.png show events per
+full-rupture cycle and the CV of interevent times against W/L_nuc and
+W/L_b, all a/b of a law in one panel (colour: a/b), with the onset
+brackets as bars; if the onset of a law is set by one length scale, its
+curves and bars line up in that version.
 """
 import glob
 import math
@@ -149,6 +153,42 @@ def draw(res, mode, fn):
     fig.savefig(fn, dpi=150, bbox_inches="tight")
 
 
+def collapse(res, mode, fn):
+    """events per full-rupture cycle and CV of interevent times against W
+    in units of L_b or L_nuc, all a/b of one law in one panel (b 0.02 solid,
+    b 0.01 dashed), with the onset brackets as horizontal bars"""
+    fig, ax = plt.subplots(2, 3, figsize=(16, 8), sharex=True, sharey="row")
+    abs_all = sorted(set(k[2] for k in res))
+    norm = matplotlib.colors.Normalize(min(abs_all), max(abs_all))
+    cmap = plt.cm.plasma
+    for j, (law, title) in enumerate(LAWS):
+        for b, ls, mk in ((0.02, "-", "o"), (0.01, "--", "D")):
+            for ab in abs_all:
+                ks = sorted(k for k in res if k[0] == law and k[1] == b and k[2] == ab and res[k]["n"] > 2)
+                if not ks:
+                    continue
+                x = [k[3] * xfac(ab, mode) for k in ks]
+                c = cmap(norm(ab))
+                ax[0, j].plot(x, [res[k]["alpha"] for k in ks], ls=ls, marker=mk, ms=3.5, lw=1, color=c)
+                ax[1, j].plot(x, [res[k]["cv"] for k in ks], ls=ls, marker=mk, ms=3.5, lw=1, color=c)
+            for ab, (lo, hi, xm) in onsets(res, law, b).items():
+                if lo and hi:
+                    f = xfac(ab, mode)
+                    y = 0.93 - 0.022 * abs_all.index(ab) - (0.2 if b == 0.01 else 0.0)
+                    ax[0, j].plot([lo * f, hi * f], [y, y], ls, color=cmap(norm(ab)), lw=3, solid_capstyle="butt",
+                                  transform=ax[0, j].get_xaxis_transform())
+        ax[0, j].set_title(title, fontsize=11)
+        ax[1, j].set_xlabel({"b": "W/L_b", "nuc": "W/L_nuc (Rubin & Ampuero 2005)"}[mode])
+        ax[1, j].set_xscale("log")
+    ax[0, 0].set_ylabel("events per full-rupture cycle")
+    ax[1, 0].set_ylabel("CV of interevent times")
+    sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
+    fig.colorbar(sm, ax=ax, fraction=0.02, label="a/b")
+    fig.text(0.01, 0.005, "b 0.02 solid, b 0.01 dashed; bars at the top: onset of partial ruptures (between the "
+             "largest W without and the smallest with partial ruptures) for each a/b", fontsize=7, color="0.35")
+    fig.savefig(fn, dpi=150, bbox_inches="tight")
+
+
 def main():
     args = [v for v in sys.argv[1:]]
     out = "phase_diagram"
@@ -161,6 +201,8 @@ def main():
     draw(res, "inf", out + ".png")
     draw(res, "b", out + "_Lb.png")
     draw(res, "nuc", out + "_Lnuc.png")
+    collapse(res, "nuc", out + "_collapse_Lnuc.png")
+    collapse(res, "b", out + "_collapse_Lb.png")
     lines = ["%-6s %5s %6s %22s %22s %22s %8s" % ("law", "b", "a/b", "onset W/L_inf", "onset W/L_b", "onset W/L_nuc",
                                                   "max X")]
     for law, _ in LAWS:
