@@ -9,7 +9,8 @@
    pairs, nt lags of dt = 0.5 h / beta; writes the static reflected tractions (K i j shear normal)
    and the lag series (S i j l shear normal); src/testing/rsf_solve/py/test_fd_hpdwn_batch.py compares them with
    Crouch and Starfield and with halfplane_dwn.py.
-   usage: test_fd_hpdwn_batch [n] [h] [top] [nt] [dwn|cdh] (cdh: fd_hpcdh_batch, Cagniard-de Hoop) */
+   usage: test_fd_hpdwn_batch [n] [h] [top] [nt] [dwn|cdh] [dip_deg] (cdh: fd_hpcdh_batch, Cagniard-de
+   Hoop; dip default 30, 90 checks the vertical case, which gave NaN entries before 2026-12-19) */
 int main(int argc, char **argv)
 {
   int n, nt, i, j, l;
@@ -19,7 +20,7 @@ int main(int argc, char **argv)
   h = argc > 2 ? atof(argv[2]) : 250.0;
   top = argc > 3 ? atof(argv[3]) : 500.0;
   nt = argc > 4 ? atoi(argv[4]) : 40;
-  dip = 30.0*M_PI/180.0;
+  dip = (argc > 6 ? atof(argv[6]) : 30.0)*M_PI/180.0;
   dt = 0.5*h/3464.0;
   x = malloc(sizeof(double)*n); z = malloc(sizeof(double)*n); tx = malloc(sizeof(double)*n); tz = malloc(sizeof(double)*n); a = malloc(sizeof(double)*n);
   for(i = 0; i < n; i++){

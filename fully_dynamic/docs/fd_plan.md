@@ -3701,6 +3701,31 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### NaN entries in the Cagniard-de Hoop tables of vertical faults; runaway guard (2026-12-19)
+
+BP3 at 90 degrees and 50 m (walter) blew up in phase 1: from about 20.6 s slip rates grew without
+bound, first at 35 km and moving up the fault at the P speed, to 1e21 m/s, and the phase kept
+stepping at dt_min (GB of station data). Tests: whole plane (-full_space 1, no reflected tables)
+stable at 50 m (two events, peaks 9.0 and 7.2 m/s); -fd_kmax 1 (no coarse substeps) blew up as
+well (station data at 6408 s non-finite); -fd_hp_method dwn: tables not finished after days.
+Direct test of the reflected-wave tables (test_fd_hpdwn_batch with the dip as a sixth argument,
+built without PETSc): fd_hpcdh gives isolated NaN entries for vertical (and 89.99 degree) segments,
+at both 50 and 100 m, near the surface and at depth (e.g. 19 of 768000 entries for 16 elements of
+50 m at 20 km, 3000 lags), at the lags of the reflected arrivals; none in the 30, 45, 60 degree
+cases tried. Cause: cdh_seg_ray integrates over the source segment in pieces between breakpoints
+where the arrival time equals t; for a vertical segment (all image paths with zero horizontal
+offset) two breakpoints can coincide to rounding, leaving a piece of width about 1e-12, whose
+nodes sit at the arrival and give a NaN Cagniard path point (q, dq/dt). Fix: pieces narrower than
+1e-9 of the segment half-length are skipped (their weight is nil), and nodes with a non-finite
+dq/dt contribute nothing and do not seed the next lag's warm start. With the fix: no non-finite
+entries in all the cases above; the formerly NaN entries take values in line with their
+neighbours; all other entries unchanged (3 of 767981 finite entries changed by at most 2e-3 of
+7.3e4); 30, 45, 60 degree tables bit-identical; vertical CdH against DWN within 7 percent of the
+largest entry at the arrivals (as at 30 degrees, DWN being band-limited). Not yet shown: that the
+NaNs caused the 50 m instability (how the compressed tables carried them is not checked) and
+whether the 100 m results change. A 2-D phase now stops the run when a slip rate is non-finite or
+above -fd_vmax_abort (1e3 m/s).
+
 ### sem2dpack BP3-FD 90 degrees against rsf_solve (2026-12-09)
 
 Walter runs (benchmarks/sem2dpack_bp3/HANDOFF_sem2dpack.md, "Walter results"): sem2dpack's first

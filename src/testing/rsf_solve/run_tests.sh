@@ -127,6 +127,7 @@ if want unit; then
     # Crouch and Starfield
     check "half plane DWN batch tables" "../bin/test_fd_hpdwn_batch 4 250 500 40 > hpb.txt && python3 ../$d/py/test_fd_hpdwn_batch.py hpb.txt"
     check "half plane Cagniard-de Hoop batch tables" "../bin/test_fd_hpdwn_batch 4 250 500 40 cdh -fd_hpcdh_every 1 > hpc.txt && ../bin/test_fd_hpdwn_batch 4 250 500 40 cdh > hpc_a.txt && python3 ../$d/py/test_fd_hpcdh.py hpc.txt hpc_a.txt"
+    check "Cagniard-de Hoop tables of vertical segments finite" "../bin/test_fd_hpdwn_batch 16 50 20000 3000 cdh 90 > hpv.txt && ! grep -qi 'nan\|inf' hpv.txt"
   else
     skip "half plane batch tables (DWN, Cagniard-de Hoop)" "no TDD_LIB"
   fi

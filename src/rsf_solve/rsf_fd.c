@@ -18,6 +18,8 @@
     -fd_mode <0|1|-1>   0 off (default), 1 dynamic phases, -1 hand-over test
     -fd_vsw <m/s>       switch threshold (default 1e-3)
     -fd_vback <m/s>     return threshold (default 1e-4)
+    -fd_vmax_abort <m/s> a 2-D dynamic phase ends the run with an error above this slip rate or at a
+                        non-finite one (default 1e3)
     -fd_tol <f>         window tolerance (default 1e-2)
     -fd_ctol <f>        compression tolerance of the dense tables of non-parallel pairs,
                         relative to the window envelope (default 1e-5 fd_tol; 0: full windows)
@@ -187,7 +189,9 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   fd->back_eps = 0.0;
   fd->back_vmax = -1.0;
   fd->coarse = 1;
+  fd->vmax_abort = 1e3;
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_vsw",&fd->vsw,NULL));
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_vmax_abort",&fd->vmax_abort,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_vback",&fd->vback,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_tol",&fd->tol,NULL));
   fd->ctol = 1e-5*fd->tol;
@@ -3308,6 +3312,12 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
         fprintf(fd->fstat[a_2],"%.10e %.10e %.10e %.10e %.4e %d\n",st->t,st->delta[fd->sstat[a_2]],st->V[fd->sstat[a_2]],st->tau[fd->sstat[a_2]],vmax,k);
     if(vmax > vpeak)
       vpeak = vmax;
+    /* a runaway (2026-12-19: BP3 at 90 degrees and 50 m reached 1e21 m/s and kept stepping at
+       dt_min, writing GB of station data) or a non-finite slip rate ends the run */
+    for(i = 0;i < N;i++)
+      PetscCheck(isfinite(st->V[i]) && (fabs(st->V[i]) < fd->vmax_abort),PETSC_COMM_WORLD,PETSC_ERR_NOT_CONVERGED,
+                 "rsf_fd: phase %ld at phase time %g s: slip rate %g m/s at element %d is non-finite or above -fd_vmax_abort %g m/s (numerical instability)",
+                 (long)fd->nphase + 1,(double)st->t,(double)st->V[i],i,(double)fd->vmax_abort);
     if(fd->back_eps > 0.0){
       /* quasi-steady hand-back: the hereditary term of a slip rate that is
 	 constant over one window equals the QD radiation damping, so the

@@ -108,6 +108,8 @@ hereditary term has flushed; psi, tau, sigma and slip are then written back
 into the QD solution and the TS continues from the end of the phase. The
 result is insensitive to `-fd_vsw` between 1e-3 and 1e-2 m/s (1 percent in
 slip).
+A 2-D phase stops the run with an error when a slip rate becomes non-finite or
+exceeds `-fd_vmax_abort` (1e3 m/s), as a guard against numerical instability.
 
 Window. Lags are kept while |W| exceeds `-fd_tol` (1e-2) times the static
 interaction envelope; tightening to 1e-3 changed BP1-FD results by less than

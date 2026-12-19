@@ -17,6 +17,7 @@ struct fd_vars {
   PetscInt  mode;		/* 0 off (rsf->fd stays NULL), 1 dynamic phases, -1 hand-over exercise only */
   PetscReal vsw;		/* QD to FD switch slip rate [m/s] */
   PetscReal vback;		/* FD to QD return threshold [m/s], held for one window */
+  PetscReal vmax_abort;		/* a dynamic phase stops with an error above this slip rate [m/s] or at a non-finite one */
   PetscReal tol;		/* window tolerance relative to the static interaction envelope */
   PetscReal ctol;		/* compression tolerance of dense tables (fd_plan.md D2) */
   PetscReal et;			/* collocation offset in units of dt_min (1 end of step, >1 Peirce-Siebrits) */

@@ -16,6 +16,8 @@ g = np.loadtxt(f"{rd}/geom.in"); xr = np.hypot(g[:, 0], g[:, 1]); wr = 2*g[:, 5]
 t, f = read_series(f"{rd}/fd/rsf_series.bin")
 vm = f[0].max(axis=1)
 ev = events(f"{rd}/fd", t, merge_s=3.15576e7)       # (record before onset, record after arrest, onset)
+if not ev:
+    sys.exit(f"{rd}/fd: no completed dynamic event yet (no 'rsf_fd: phase' line in run.log); try again later")
 k0, k_below, t_on = ev[0]
 k_on = k0 + 1
 ph = [float(m.group(1)) for m in (re.search(r"rsf_fd: phase 1: t ([0-9.]+) yr.*over ([0-9.]+) s", l) for l in open(f"{rd}/fd/run.log")) if m]

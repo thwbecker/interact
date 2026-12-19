@@ -18,6 +18,7 @@ extern void tdd_coeff_(double *x, double *y, double *cx, double *cy, double *a, 
 
 #define CDH_NGRID 64      /* arrival times along the segment */
 #define CDH_NQ 16         /* Gauss nodes per piece */
+#define CDH_PIECE_TOL 1e-9 /* pieces narrower than this times the segment half-length are skipped */
 #define CDH_NCONT 12      /* continuation steps from the saddle */
 #define CDH_TAIL 40.0     /* direct evaluation up to this many first arrivals */
 
@@ -383,7 +384,11 @@ static void cdh_seg_ray(const struct cdh_med *m, const struct cdh_geo *e, struct
   for(k = 0; k + 1 < nb; k++){
     ta = br[k];
     tb = br[k + 1];
-    if((tb <= ta) || (cdh_arrival(m, e, 0.5*(ta + tb), c1, c2) >= t)){
+    /* pieces of zero width (breakpoints that coincide to rounding, as for vertical segments, whose
+       image paths all have zero horizontal offset) are skipped: their weight is nil, and the
+       Cagniard path at their nodes, where t equals the arrival to rounding, can be NaN
+       (2026-12-19: NaN entries in the tables of vertical faults, e.g. 50 m at 1 km depth) */
+    if((tb - ta <= CDH_PIECE_TOL*e->a) || (cdh_arrival(m, e, 0.5*(ta + tb), c1, c2) >= t)){
       if(k < CDH_NPIECE)
         for(n = 0; n < CDH_NQ; n++)
           w->ok[r][k][n] = 0;
@@ -402,6 +407,11 @@ static void cdh_seg_ray(const struct cdh_med *m, const struct cdh_geo *e, struct
                    use ? &qg : NULL)){
         if(k < CDH_NPIECE)
           w->ok[r][k][n] = 0;
+        continue;
+      }
+      if(!isfinite(creal(dq)) || !isfinite(cimag(dq))){
+        if(k < CDH_NPIECE)                       /* a node exactly at the arrival: no contribution, */
+          w->ok[r][k][n] = 0;                    /* and no warm start from it */
         continue;
       }
       if(k < CDH_NPIECE){
