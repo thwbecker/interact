@@ -9,6 +9,8 @@
 #define EPS_COMP_PREC 1.0e-7
 #define EPS_AMAT_PREC 1.0e-7
 #define EPS_COMP_PREC_FOR_NAN 5.0e-7
+/* singularity threshold of tdd_coeff.F (kept at its former local value, ten times the above) */
+#define EPS_COMP_PREC_FOR_NAN_TDD 5.0e-6
 
 #define EPS_FOR_FORTRAN 1.0e-7
 #define FORTRAN_ZERO 0.0

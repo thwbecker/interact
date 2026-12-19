@@ -1,9 +1,7 @@
 #ifdef USE_DOUBLE_PRECISION
 #include "precision_double.h"
-#define EPS_COMP_PREC_FOR_NAN 5.0e-14
 #else
 #include "precision_single.h"
-#define EPS_COMP_PREC_FOR_NAN 5.0e-6
 #endif
 c
 c       this subroutine calculates the stresses and displacemnts
@@ -70,8 +68,8 @@ c
 c
 c       check for NaN
 c
-	if((abs(r1s).le.EPS_COMP_PREC_FOR_NAN).or.
-     &      (abs(r2s).le.EPS_COMP_PREC_FOR_NAN))then
+	if((abs(r1s).le.EPS_COMP_PREC_FOR_NAN_TDD).or.
+     &      (abs(r2s).le.EPS_COMP_PREC_FOR_NAN_TDD))then
 	   iret=1
 	else
 	   iret=0
@@ -127,8 +125,8 @@ c
 c
 	      r1sp = (xbpma) * (xbpma) + ybp * ybp
 	      r2sp = (xbppa) * (xbppa) + ybp * ybp
-	      if((abs(r1sp).le.EPS_COMP_PREC_FOR_NAN).or.
-     1           (abs(r2sp).le.EPS_COMP_PREC_FOR_NAN))then
+	      if((abs(r1sp).le.EPS_COMP_PREC_FOR_NAN_TDD).or.
+     1           (abs(r2sp).le.EPS_COMP_PREC_FOR_NAN_TDD))then
 		 iret=1
 	      endif
 	      if(iret.eq.0)then
@@ -238,7 +236,7 @@ c
 	data pi/3.14159265358979324d0/
 
 
-	if (abs(y).le.EPS_COMP_PREC_FOR_NAN) then
+	if (abs(y).le.EPS_COMP_PREC_FOR_NAN_TDD) then
 	   if (abs(x).lt.a) then
 	      if(y.ge.0)then
 		 f3 = con * pi
