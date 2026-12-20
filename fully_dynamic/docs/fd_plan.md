@@ -3701,6 +3701,16 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### sem2dpack checks complete; in-plane FD events too small; hand-off for Claude Code (2026-12-20)
+
+run_fd_checks.sh on walter: BP1 (antiplane) first event, rsf_solve 50 m against sem2dpack h0 0.2
+km: slip at 0, 5, 10, 12.5, 15 km within 0.4 to 4.5 percent, mean 1.5650 against 1.5656 m; QD/FD
+recurrence 77.7 / 112.6 yr. BP3 at 90 degrees (in-plane) first event: rsf_solve 27 to 31 percent
+lower at every depth (2.77 against 3.99 m at the surface); sem2dpack one-sided and two-sided
+identical (1.7151 m). QD first events in-plane and antiplane about the same size. So rsf_solve's
+in-plane FD stress transfer is too weak; next: single dynamic ruptures (TPV205-2D whole plane,
+then the half plane) against sem2dpack. HANDOFF.md rewritten for the move to Claude Code.
+
 ### NaN entries in the Cagniard-de Hoop tables of vertical faults; runaway guard (2026-12-19)
 
 BP3 at 90 degrees and 50 m (walter) blew up in phase 1: from about 20.6 s slip rates grew without
