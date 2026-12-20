@@ -189,6 +189,23 @@ events exceed QD at all; (3) the sem2dpack set-up checked against BP1-FD with `P
 community sequence (FD about 120 yr against QD about 78 yr; rsf_solve 196.36, 302.55, 421.43 yr), the
 one-sided set-up and the switching are validated and the event-size difference is in-plane specific.
 
+## One-sided against two-sided, and the check script (2026-12-20)
+
+The first BP3 event at 90 degrees has about the same mean slip in sem2dpack in-plane (1.715 /
+1.723 m) and antiplane (BP1, 1.722 m), while a crack is stiffer in-plane by about 1/(1 - nu). To test
+whether the one-sided in-plane fault of the cycle branch is at fault, `mk_mesh_bp3_90_2s.py` and
+`Par_bp3_90_2s.inp` give a two-sided model (split nodes along the whole fault plane, tags 5 and 6;
+`run_sem_bp3_90.sh ... bp3_90_2s`). Sandbox test at h0 = 1 km to the first event: one-sided and
+two-sided agree to the output precision (slip within 6e-6 m of 6.2 m, slip rate within 2e-6 of 9.8
+m/s over all 2210 records; first event 177.79 yr, 1.663 m, both). So the symmetry reduction is
+not the cause. BP1 with the same set-up reproduces the BP1-FD sequence (195.88, 300.39, 419.77 yr
+against rsf_solve 196.36, 302.55, 421.43).
+
+`run_fd_checks.sh [sem2dpack binary] [threads]` runs everything for the open question and writes
+fd_checks/summary.txt: rsf_solve BP3 90 degrees at 50 m (QD and FD) and BP1 at 50 m (QD and FD),
+sem2dpack BP3 90 degrees one-sided and two-sided and BP1 (h0 0.2 km), event lists of all, and the
+first event at fixed depths for BP3 (both sem2dpack models) and BP1.
+
 ## Open
 
 - First results of the 90 degree run (running in the sandbox at the time of writing).
