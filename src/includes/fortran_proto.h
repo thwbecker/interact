@@ -80,6 +80,9 @@ extern void  rs(int *, int *, double *,double *, int *,
 
 extern void  s_rs(int *, int *, float *,float *, int *, 
 		  float *, float *,float *, int *);
+/* the name eigensystem.c calls, set per precision (EISPACK_RS in precision_*.h) */
+extern void  EISPACK_RS(int *, int *, COMP_PRECISION *,COMP_PRECISION *, int *,
+			COMP_PRECISION *, COMP_PRECISION *,COMP_PRECISION *, int *);
 
 /* crouch and starfield coeff modified */
 extern void tdd_coeff(COMP_PRECISION *,COMP_PRECISION *,

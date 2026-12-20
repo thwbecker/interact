@@ -22,7 +22,7 @@
 int terminate(struct med *medium, struct flt *fault)
 {
   int i;
-  char tmpstr[STRLEN];
+  char tmpstr[2*STRLEN+16];	/* holds two file names */
   HEADNODE{
     fprintf(stderr,"terminate: closing files and cleaning up\n");
 
@@ -50,7 +50,7 @@ int terminate(struct med *medium, struct flt *fault)
 	HEADNODE
 	  fprintf(stderr,"terminate: removing the interaction matrix files \"%s\" and \"%s\"\n",
 		  medium->mfname,medium->hfname);
-	snprintf(tmpstr,STRLEN,"rm  %s %s.hdr",medium->mfname,medium->hfname);
+	snprintf(tmpstr,sizeof(tmpstr),"rm  %s %s.hdr",medium->mfname,medium->hfname);
 	mysystem(tmpstr);
       }
     }else{// I matrix was kept in memory but might still be on file

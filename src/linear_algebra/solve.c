@@ -421,9 +421,9 @@ int solve(struct med *medium,struct flt *fault)
       //time_report("solve","parallel solve done, broadcasting",medium);
       /* broadcast solution */
 #ifdef A_MATRIX_PREC_IN_DOUBLE
-      MPI_Bcast(medium->xsol,m,MPI_DOUBLE,0, MPI_COMM_WORLD);
+      (void)MPI_Bcast(medium->xsol,m,MPI_DOUBLE,0, MPI_COMM_WORLD);
 #else
-      MPI_Bcast(medium->xsol,m,MPI_FLOAT,0, MPI_COMM_WORLD);
+      (void)MPI_Bcast(medium->xsol,m,MPI_FLOAT,0, MPI_COMM_WORLD);
 #endif
       // destroy scatter context and local vector when no longer needed
       PetscCall(VecScatterDestroy(&ctx));
@@ -930,7 +930,7 @@ void par_add_solution_stress(int naflt,my_boolean *sma,A_MATRIX_PREC *xsol,int *
       displs[i] = 3*r0;
     }
     mpi_cp = (sizeof(COMP_PRECISION) == sizeof(double))?(MPI_DOUBLE):(MPI_FLOAT);
-    MPI_Allgatherv(sloc,3*nloc,mpi_cp,sall,counts,displs,mpi_cp,MPI_COMM_WORLD);
+    (void)MPI_Allgatherv(sloc,3*nloc,mpi_cp,sall,counts,displs,mpi_cp,MPI_COMM_WORLD);
     for(i=0;i < medium->nrflt;i++)
       for(j=0;j < 3;j++)
 	fault[i].s[j] = sall[i*3+j];

@@ -970,7 +970,9 @@ void setup_kdtree(int ndim,int m,PetscReal *coords,struct flt *fault,struct med 
 PetscErrorCode set_hmat_defaults_and_options(struct med *medium, int hmat) /*  the hmat might be
 									       different from medium->hmat */
 {
+#ifdef USE_PETSC_HMAT
   PetscBool flg;
+#endif
   HEADNODE
     fprintf(stderr,"set_hmat_defaults_and_options: initializing for %s\n",hmat_backend_name(hmat));
   switch(hmat){

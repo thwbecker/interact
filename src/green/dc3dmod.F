@@ -191,7 +191,8 @@ C
       DATA PI2/6.283185307179586D0/                                     
 C-----                                                                  
       DO 111  I=1,12                                                    
-  111 U(I)=F0                                                           
+      U(I)=F0
+  111 CONTINUE
 C======================================                                 
 C=====  STRIKE-SLIP CONTRIBUTION  =====                                 
 C======================================                                 
@@ -215,7 +216,8 @@ C======================================
          DU(12)= tmpd3*(-ALP1*D*CD +ALP2*(D*UZ-Q) )                    
          tmpd5 = POT1/PI2
          DO 222 I=1,12     
- 222        U(I) = U(I) + tmpd5 * DU(I)      
+            U(I) = U(I) + tmpd5 * DU(I)
+  222 CONTINUE
       ENDIF                                                             
 C=================================== 
 C=====  DIP-SLIP CONTRIBUTION  =====                                    
@@ -241,7 +243,8 @@ C===================================
         DU(12)= ALP1*(S2D/R3-F3*D*T/R5) +ALP2*(F3*D/R5*VZ-P*QR)         
         tmpd5 = POT2/PI2
         DO 333 I=1,12                                                   
-  333   U(I)=U(I) + tmpd5 * DU(I)                                        
+        U(I)=U(I) + tmpd5 * DU(I)
+  333 CONTINUE
       ENDIF                                                             
 C========================================                               
 C=====  TENSILE-FAULT CONTRIBUTION  =====                               
@@ -266,7 +269,8 @@ C========================================
         DU(12)= ALP1*(C2D/R3+F3*D*S/R5) -tmpd3*(D*WZ-Q)
         tmpd5 = POT3/PI2
         DO 444 I=1,12                                                   
- 444       U(I)=U(I) + tmpd5 * DU(I)                                        
+           U(I)=U(I) + tmpd5 * DU(I)
+  444 CONTINUE
       ENDIF                                                             
 C=========================================                              
 C=====  INFLATE SOURCE CONTRIBUTION  =====                              
@@ -287,7 +291,8 @@ C=========================================
         DU(12)= tmpd1*C3
         tmpd5 = POT4/PI2
         DO 555 I=1,12                                                   
- 555       U(I)=U(I)+tmpd5 * DU(I)   
+           U(I)=U(I)+tmpd5 * DU(I)
+  555 CONTINUE
         ENDIF                  
       RETURN                                                            
       END                    
@@ -341,7 +346,8 @@ C-----
       FK3=-F3*X*D/R5-FK2                                                
 C-----                                                                  
       DO 111  I=1,12                                                    
- 111     U(I)=F0                                                           
+         U(I)=F0
+  111 CONTINUE
 C======================================                                 
 C=====  STRIKE-SLIP CONTRIBUTION  =====                                 
 C======================================                                 
@@ -362,7 +368,8 @@ C======================================
          DU(12)= tmpd2*X*(-C*UZ +tmpd1*Y)                              
          tmpd5 = POT1/PI2
          DO 222 I=1,12                                                   
- 222        U(I)=U(I)+tmpd5 * DU(I)                                        
+            U(I)=U(I)+tmpd5 * DU(I)
+  222 CONTINUE
       ENDIF                                                             
 C===================================                                    
 C=====  DIP-SLIP CONTRIBUTION  =====                                    
@@ -387,7 +394,8 @@ C===================================
          DU(12)=-tmpd4*C +tmpd1*A3/R3                             
          tmpd5 = POT2/PI2
          DO 333 I=1,12                                                   
- 333        U(I)=U(I)+tmpd5 *DU(I)                                        
+            U(I)=U(I)+tmpd5 *DU(I)
+  333 CONTINUE
       ENDIF                                                             
 C========================================                               
 C=====  TENSILE-FAULT CONTRIBUTION  =====                               
@@ -409,7 +417,8 @@ C========================================
          DU(12)= C*QR*WZ -tmpd1*A3/R3                                
          tmpd5 = POT3/PI2
          DO 444 I=1,12                                                   
- 444        U(I)=U(I)+tmpd5*DU(I)                                        
+            U(I)=U(I)+tmpd5*DU(I)
+  444 CONTINUE
       ENDIF                                                             
 C=========================================                              
 C=====  INFLATE SOURCE CONTRIBUTION  =====                              
@@ -431,7 +440,8 @@ C=========================================
          DU(12)=-tmpd1*C3               
          tmpd5 = POT4/PI2
          DO 555 I=1,12                                                   
- 555        U(I)=U(I)+tmpd5 * DU(I)                                        
+            U(I)=U(I)+tmpd5 * DU(I)
+  555 CONTINUE
       ENDIF                                                             
       RETURN                                                            
       END                     
@@ -477,7 +487,8 @@ C-----
       DR5=F5*D/R2                                                       
 C-----                                                                  
       DO 111  I=1,12                                                    
- 111     U(I)=F0                                                           
+         U(I)=F0
+  111 CONTINUE
 C======================================                                 
 C=====  STRIKE-SLIP CONTRIBUTION  =====                                 
 C======================================                                 
@@ -498,7 +509,8 @@ C======================================
          DU(12)= F15*X/R7*(-tmpd1*D*SD  +tmpd2*(F2*D*CD-Q*C7) )        
          tmpd4 = POT1/PI2
          DO 222 I=1,12                                                   
- 222        U(I)=U(I)+tmpd4 *DU(I)                                        
+            U(I)=U(I)+tmpd4 *DU(I)
+  222 CONTINUE
       ENDIF                                                             
 C===================================                                    
 C=====  DIP-SLIP CONTRIBUTION  =====                                    
@@ -524,7 +536,8 @@ C===================================
          DU(12)= F3/R5*(-ALP4*D*A5*SDCD-tmpd3*(S2D-F10*D*T/R2+P*QR5*C7))
          tmpd4 = POT2/PI2
          DO 333 I=1,12                                                   
- 333        U(I)=U(I)+tmpd4*DU(I)                                        
+            U(I)=U(I)+tmpd4*DU(I)
+  333 CONTINUE
       ENDIF                                                             
 C========================================                               
 C=====  TENSILE-FAULT CONTRIBUTION  =====                               
@@ -554,7 +567,8 @@ C========================================
      *        -ALP5*(C*(C2D+F10*D*(S-D)/R2-Q*QR5*C7)+Z*(F1+C5))) 
          tmpd4 = POT3/PI2
          DO 444 I=1,12                                                   
- 444        U(I)=U(I)+ tmpd4*DU(I)                                        
+            U(I)=U(I)+ tmpd4*DU(I)
+  444 CONTINUE
       ENDIF                                                             
 C=========================================                              
 C=====  INFLATE SOURCE CONTRIBUTION  =====                              
@@ -577,7 +591,8 @@ C=========================================
          DU(12)= tmpd2*(F2+C5)    
          tmpd4 = POT4/PI2
          DO 555 I=1,12                                                   
- 555        U(I)=U(I)+tmpd4  *DU(I)                                        
+            U(I)=U(I)+tmpd4  *DU(I)
+  555 CONTINUE
       ENDIF                                                             
       RETURN                                                            
       END                    
@@ -852,7 +867,8 @@ C
       DATA F0,F2,PI2/0.D0,2.D0,6.283185307179586477D0/   
 C-----                                                                  
       DO 111  I=1,12                                                    
- 111     U(I)=F0                                                           
+         U(I)=F0
+  111 CONTINUE
       XY=XI*Y11                                                         
       QX=Q *X11                                                         
       QY=Q *Y11                                                         
@@ -876,7 +892,8 @@ C======================================
          DU(12)=-ALP1*(SD/R-QY*CD) -tmpd1*FZ                            
          tmpd5 = DISL1/PI2
          DO 222 I=1,12                                                   
- 222        U(I)=U(I)+tmpd5*DU(I)                                       
+            U(I)=U(I)+tmpd5*DU(I)
+  222 CONTINUE
       ENDIF                                                             
 C======================================                                 
 C=====    DIP-SLIP CONTRIBUTION   =====                                 
@@ -898,7 +915,8 @@ C======================================
          DU(12)=-tmpd2*D          -tmpd1*GZ                          
          tmpd5 = DISL2/PI2
          DO 333 I=1,12                                                   
- 333        U(I)=U(I)+tmpd5*DU(I)                                       
+            U(I)=U(I)+tmpd5*DU(I)
+  333 CONTINUE
       ENDIF                                                             
 C========================================                               
 C=====  TENSILE-FAULT CONTRIBUTION  =====                               
@@ -920,7 +938,8 @@ C========================================
          DU(12)= ALP1*(Y*X11+XY*CD) +tmpd1*HZ                           
          tmpd5 = DISL3/PI2
          DO 444 I=1,12                                                   
- 444        U(I)=U(I)+tmpd5 *DU(I)                                       
+            U(I)=U(I)+tmpd5 *DU(I)
+  444 CONTINUE
       ENDIF                                                             
       RETURN                                                            
       END                   
@@ -984,7 +1003,8 @@ C-----
       AJ4=-XY-AJ2*CD+AJ3*SD                                             
 C=====                                                                  
       DO 111  I=1,12                                                    
- 111     U(I)=F0                                                           
+         U(I)=F0
+  111 CONTINUE
       QX=Q*X11                                                          
       QY=Q*Y11                                                          
 C======================================                                 
@@ -1006,7 +1026,8 @@ C======================================
          DU(12)= Q*FZ        +TMPD2*AK2                 
          tmpd1 = DISL1/PI2
          DO 222 I=1,12                                                   
- 222        U(I)=U(I)+ tmpd1 * DU(I)                                       
+            U(I)=U(I)+ tmpd1 * DU(I)
+  222 CONTINUE
       ENDIF                                                             
 C======================================                                 
 C=====    DIP-SLIP CONTRIBUTION   =====                                 
@@ -1027,7 +1048,8 @@ C======================================
          DU(12)= Q*GZ        -TMPD2*AK4                              
          tmpd1 = DISL2/PI2
          DO 333 I=1,12                                                   
- 333        U(I)=U(I)+tmpd1*DU(I)                                       
+            U(I)=U(I)+tmpd1*DU(I)
+  333 CONTINUE
       ENDIF                                                             
 C========================================                               
 C=====  TENSILE-FAULT CONTRIBUTION  =====                               
@@ -1048,7 +1070,8 @@ C========================================
          DU(12)=-Q*HZ +TMPD2*AK4
          tmpd1 = DISL3/PI2
          DO 444 I=1,12                                                   
- 444        U(I)=U(I)+tmpd1 * DU(I)                                       
+            U(I)=U(I)+tmpd1 * DU(I)
+  444 CONTINUE
       ENDIF                                                             
       RETURN                                                            
       END                     
@@ -1099,7 +1122,8 @@ C-----
       YY0=Y/R3-Y0*CD                                                    
 C=====                                                                  
       DO 111  I=1,12                                                    
-  111 U(I)=F0                                                           
+      U(I)=F0
+  111 CONTINUE
 C======================================                                 
 C=====  STRIKE-SLIP CONTRIBUTION  =====                                 
 C======================================                                 
@@ -1121,7 +1145,8 @@ C======================================
          DU(12)=         YY0*CD    -ALP5*(CDR*SD-C*Y*QR-Y0*SDSD+Q*Z0*CD) 
          tmpd5 = DISL1/PI2
          DO 222 I=1,12                                                   
- 222        U(I)=U(I)+tmpd5*DU(I)                                       
+            U(I)=U(I)+tmpd5*DU(I)
+  222 CONTINUE
       ENDIF                                                             
 C======================================                                 
 C=====    DIP-SLIP CONTRIBUTION   =====                                 
@@ -1142,7 +1167,8 @@ C======================================
          DU(12)=-XI*PPZ*SD+X11-D*D*X32-tmpd1*((D-F2*Q*CD)*X32-D*Q2*X53) 
          tmpd5 = DISL2/PI2
          DO 333 I=1,12                                                   
- 333        U(I)=U(I)+tmpd5*DU(I)                                       
+            U(I)=U(I)+tmpd5*DU(I)
+  333 CONTINUE
       ENDIF                                                             
 C========================================                               
 C=====  TENSILE-FAULT CONTRIBUTION  =====                               
@@ -1168,7 +1194,8 @@ C========================================
      *        +ALP5*(C*((Y-F2*Q*SD)*X32+D*ET*Q*X53)+XI*QQZ) 
          tmpd5 = DISL3/PI2
          DO 444 I=1,12                                                   
- 444        U(I)=U(I)+tmpd5*DU(I)                                       
+            U(I)=U(I)+tmpd5*DU(I)
+  444 CONTINUE
       ENDIF                                                             
       RETURN                                                            
       END                  

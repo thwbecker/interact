@@ -12,7 +12,7 @@ int main(int argc, char **argv)
   
   struct flt *fault;
   struct med *medium;
-  COMP_PRECISION *dummy;
+  COMP_PRECISION *dummy = NULL;	/* not used by print_patch_geometry_and_bc here */
   int i;
   int opmode=XYZ_AND_VEC_MODE;
   medium=(struct med *)calloc(1,sizeof(struct med));

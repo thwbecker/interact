@@ -54,12 +54,10 @@ subroutine hbi_TDstressFS(X,Y,Z,P1,P2,P3,Ss,Ds,Ts,mu,lambda,&
   real(8) :: nu,exx,eyy,ezz,exy,exz,eyz,Exx_,Eyy_,Ezz_,Exy_,Exz_,Eyz_
   integer :: Trimode
   logical :: casepLog, casenLog, casezLog
-  real(8) :: A, B, C, bx, by, bz, Fi, na, nb, nc, &
-       & u, u1Tn, u2Tn, u3Tn, u1Tp, u2Tp, u3Tp, v, v1Tn, v2Tn, v3Tn, v1Tp, v2Tp, v3Tp, w, w1Tn, w2Tn, w3Tn, w1Tp, w2Tp, w3Tp, &
-       & x_, xn, xp, y_, yn, yp, z_, zn, zp
-  REAL*8, DIMENSION(3) :: a_, b_, c_  ! N.B. "_" = "lower-case" (because Fortran is NOT case-sensitive).
+  real(8) :: A, B, C, bx, by, bz, u, x_, xn, xp, y_, yn, yp, z_, zn, zp
+  ! N.B. "_" = "lower-case" in names such as x_ (because Fortran is NOT case-sensitive).
   REAL*8, DIMENSION(3) :: e12, e13, e23, eY, eZ, P2mP1, P3mP1, p_1, p_2, p_3, Vnorm, Vstrike, Vdip
-  REAL*8, DIMENSION(3, 3) :: At, matrix3x3
+  REAL*8, DIMENSION(3, 3) :: At
   real(8)::Exx1Tp,Eyy1Tp,Ezz1Tp,Exy1Tp,Exz1Tp,Eyz1Tp
   real(8)::Exx2Tp,Eyy2Tp,Ezz2Tp,Exy2Tp,Exz2Tp,Eyz2Tp
   real(8)::Exx3Tp,Eyy3Tp,Ezz3Tp,Exy3Tp,Exz3Tp,Eyz3Tp
@@ -362,8 +360,8 @@ SUBROUTINE hbi_SetupD(x, y, z, alpha, bx, by, bz, nu, TriVertex, SideVec, & ! in
   REAL*8 :: exx_,eyy_,ezz_,exy_,exz_,eyz_
   real(8),parameter::pi=4*atan(1.d0)
   
-  REAL*8 :: by1, bz1, v0, w0, y1, z1
-  REAL*8, DIMENSION(2) :: r1, r2, r3
+  REAL*8 :: by1, bz1, y1, z1
+  REAL*8, DIMENSION(2) :: r1, r2
   REAL*8, DIMENSION(2, 2) :: A
   REAL*8, DIMENSION(3, 3) :: B
   
@@ -412,7 +410,7 @@ subroutine hbi_AngSetupFSC_S(X,Y,Z,bX,bY,bZ,PA,PB,mu,lambda,Sxx,Syy,Szz,Sxy,Sxz,
   real(8),intent(out)::Sxx,Syy,Szz,Sxy,Sxz,Syz
   logical::configI
   real(8)::A(3,3),nu,SIdeVec(3),eZ(3),beta,ey1(3),ey2(3),ey3(3)
-  real(8)::y1A,y2A,y3A,y1AB,y2AB,y3AB,y1B,y2B,y3B,b1,b2,b3,bxt,byt,bzt
+  real(8) :: y1A, y2A, y3A, y1AB, y2AB, y3AB, y1B, y2B, y3B, b1, b2, b3
   real(8)::v11A,v22A,v33A,v12A,v13A,v23A,v11B,v22B,v33B,v12B,v13B,v23B
   real(8)::v11,v22,v33,v12,v13,v23,exx,eyy,ezz,exy,exz,eyz
   real(8),parameter::pi=4*atan(1d0)
@@ -564,7 +562,7 @@ SUBROUTINE hbi_AngDisStrain(x, y, z, alpha, bx, by, bz, nu, & ! inputs
   REAL*8, PARAMETER :: pi = 4*atan(1.d0)
   REAL*8, INTENT(IN) :: x, y, z, alpha, bx, by, bz, nu
   REAL*8, INTENT(OUT) :: Exx,Eyy,Ezz,Exy,Exz,Eyz
-  REAL*8 :: cosA, eta, r, sinA, ux, uy, uz, vx, vy, vz, wx, wy, wz, zz, zeta
+  REAL*8 :: cosA, eta, r, sinA, zeta
   Real*8 :: C,r2,r2z2,r3,r3z,rFi_rx,rFi_ry,rFi_rz,rz,S,W,W2,W2r,W2r2,Wr,Wr3,x2,y2,z2
   
   sinA = dsin(alpha)

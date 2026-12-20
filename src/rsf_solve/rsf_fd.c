@@ -2834,7 +2834,7 @@ static void fd_rows_gather(const struct fd_vars *fd, double *A, long N, int ncol
   }
   buf = (double *)malloc(sizeof(double)*((size_t)N*ncol > 0 ? (size_t)N*ncol : 1));
   fd_rows_pack(A,N,fd->mpi_rank,size,ncol,buf + dsp[fd->mpi_rank]);
-  MPI_Allgatherv(MPI_IN_PLACE,0,MPI_DATATYPE_NULL,buf,cnt,dsp,MPI_DOUBLE,PETSC_COMM_WORLD);
+  (void)MPI_Allgatherv(MPI_IN_PLACE,0,MPI_DATATYPE_NULL,buf,cnt,dsp,MPI_DOUBLE,PETSC_COMM_WORLD);   /* void routine: MPI errors abort */
   for(r = 0;r < size;r++)
     if(r != fd->mpi_rank)
       fd_rows_unpack(A,N,r,size,ncol,buf + dsp[r]);

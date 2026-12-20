@@ -606,6 +606,8 @@ void print_displacement(struct med *medium,struct flt *fault)
   int i,j,k,l,m,nz,nxy;
   FILE *out;
   my_boolean use_fault_plane;
+  j = 0;			/* reported after the loops */
+  k = 0;
   if(medium->print_bulk_fields){
     // on grid
     fiddle_with_limits_for_plot(medium,&nz,&use_fault_plane,dx,TRUE);

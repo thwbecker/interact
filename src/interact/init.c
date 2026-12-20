@@ -122,7 +122,8 @@ void initialize_interact(struct med **medium, struct flt **fault,
   (*medium)->tri_eval_mode = tri_eval_mode;
   (*medium)->plane_stress = twod_approx_is_plane_stress;
   /*  */
-  strncpy((*medium)->geomfile,geomfile,STRLEN);
+  strncpy((*medium)->geomfile,geomfile,STRLEN - 1);
+  (*medium)->geomfile[STRLEN - 1] = '\0';
   /* all nodes need to know geometry and set default elasticity */
   read_geometry((*medium)->geomfile,medium,fault,read_fault_friction,read_fault_rake,TRUE);
   /* reset with optional values */

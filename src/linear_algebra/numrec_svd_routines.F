@@ -292,7 +292,7 @@ c     this just to satisfy the g77 compiler
             endif
             goto 3
           endif
-          if(its.eq.30) pause 'no convergence in svdcmp'
+          if(its.eq.30) write(0,*) 'svdcmp: no convergence, 30 its'
           x=w(l)
           nm=k-1
           y=w(nm)
