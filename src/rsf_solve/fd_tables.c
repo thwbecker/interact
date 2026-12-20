@@ -210,9 +210,14 @@ struct fd_pair *fd_pair_build(const struct fd_segment *src, const struct fd_segm
    Entries are built one at a time with each element's own centre, tangent and half-length, the
    window ended once the criterion has held for FD_QUIET lags after the far S arrival, and
    compressed at once (D2), so no full window of the pair is ever held. */
+/* The lags are computed at least up to lmin (in-plane: the end of the entry's reflected window, so
+   that the direct part is present wherever the window is kept). With tail (in-plane), the lags are
+   also computed at least up to the switch to the large-time series, and
+   tail_out gets the sum of the increments of all lags from the first one not computed onwards: the
+   series' increments telescope, so this sum is the series with dt -> infinity at that lag */
 static void poly_entry(const struct fd_segment *src, const struct fd_segment *rcv, int i, int j, int mode,
     double dt, double et, double alpha, double beta, double rho, double mu, double nu, double tol, int lmax, int full,
-    double *W, double *Wn, double *Kp, double *Kn, double *env_out)
+    int tail, int lmin, double *W, double *Wn, double *Kp, double *Kn, double *env_out, double *tail_out)
 {
   double Xr[2], tr[2], ar, Xs[2], ts_[2], as, dd[2], x, y, st[3], s0[3], s1[3], d[3], ts, tn, rfar, rr, env, a2[2], b2[2], nrg[2], nss[2];
   int l, lsw, lS, quiet, k;
@@ -225,6 +230,8 @@ static void poly_entry(const struct fd_segment *src, const struct fd_segment *rc
   rr = fmax(hypot(x, y), as);
   env = mu*(2.0*as)*(2.0*as)/(2.0*M_PI*(mode == FD_MODE_INPLANE ? (1.0 - nu) : 1.0)*rr*rr)*dt;
   *env_out = env;
+  tail_out[0] = 0.0;
+  tail_out[1] = 0.0;
   for(l = 0; l < lmax; l++){
     W[l] = 0.0;
     Wn[l] = 0.0;
@@ -256,8 +263,15 @@ static void poly_entry(const struct fd_segment *src, const struct fd_segment *rc
         quiet++;
       else
         quiet = 0;
-      if(quiet >= FD_QUIET && !full)
+      if(quiet >= FD_QUIET && !full && (!tail || l + 1 >= lsw) && l + 1 >= lmin)
         break;
+    }
+    if(tail){
+      /* lags l + 1 onwards (l the last computed); W[l'] uses t = (l' - 1 + et) dt in the series */
+      if(l > lmax - 1)
+        l = lmax - 1;
+      fd_series_inplane(x, y, (l + et)*dt, 1e100, as, alpha, beta, rho, d);
+      fd_project(d[0], d[1], d[2], ts_, tr, &tail_out[0], &tail_out[1]);
     }
     return;
   }
@@ -389,6 +403,61 @@ static void hp_add(const double *os, const double *on, const double *ks, const d
   }
 }
 
+/* -fd_tail: the increments of lags hiL + 1 .. lmax - 1 (W holds the computed direct lags and the
+   reflected ones, zero elsewhere) and the large-time series of the direct part beyond the computed
+   lags (tl, poly_entry) added to lag hiL, so that the truncated window still gives the response to a
+   slip rate that has been constant for longer than the window. Without it, the dropped tail acts as
+   a damping during slow slip that reduced the slip of in-plane half-plane events by 10 to 20 percent
+   at -fd_tol 1e-2 (fd_plan.md, 2026-12-20); the reflected part beyond its window is not included */
+static void tail_lump(double *W, double *Wn, int hiL, int lmax, const double *tl)
+{
+  int l;
+  double ss;
+  double sn;
+  ss = tl[0];
+  sn = tl[1];
+  for(l = hiL + 1; l < lmax; l++){
+    ss += W[l];
+    sn += Wn[l];
+  }
+  W[hiL] += ss;
+  Wn[hiL] += sn;
+}
+
+/* the envelope of the reflected part of entry (receiver i, source j) of an in-plane pair: the
+   window criterion's static envelope with the distance along the image path (source mirrored at
+   the free surface y = 0) in place of the direct distance */
+static double hp_env(const struct fd_segment *src, const struct fd_segment *rcv, int i, int j, double mu, double nu,
+                     double dt)
+{
+  double Xr[2], tr[2], ar, Xs[2], ts_[2], as, ri;
+  fd_seg_element(rcv, i, Xr, tr, &ar);
+  fd_seg_element(src, j, Xs, ts_, &as);
+  ri = fmax(hypot(Xr[0] - Xs[0], Xr[1] + Xs[1]), as);
+  return mu*(2.0*as)*(2.0*as)/(2.0*M_PI*(1.0 - nu)*ri*ri)*dt;
+}
+
+/* the last lag index l (W[l], lag l + 1) at which the reflected increments of entry eo exceed thr,
+   -1 if none. Judged against the full-plane envelope alone, the reflected part of a pair whose
+   image path is much longer than its direct distance (deep elements of a fault normal to the
+   surface: increments -k dt before the reflected arrival, the arrival itself) falls below the
+   window criterion and was cut, which changed half-plane ruptures completely at -fd_tol 1e-2
+   (fd_plan.md, 2026-12-20) */
+static int hp_last(const double *os, const double *on, const double *ks, const double *kn, size_t eo, int nt, int lmax,
+                   double dt, double thr)
+{
+  int l, lm;
+  const double *a;
+  const double *b;
+  a = os + eo*nt;
+  b = on + eo*nt;
+  lm = (nt - 1 < lmax) ? nt - 1 : lmax;
+  for(l = lm - 1; l >= 0; l--)
+    if(fabs(a[l + 1] - a[l] - ks[eo]*dt) > thr || fabs(b[l + 1] - b[l] - kn[eo]*dt) > thr)
+      return l;
+  return -1;
+}
+
 /* the dense pair of two segments of any geometry (fd_tables.h), built entry by entry (poly_entry:
    rotated closed-form kernels), with the half-plane reflected part added (hp_reflected) and the lag
    increments compressed (ct_compress_pair); only the rows r0 .. r1 of this MPI rank are filled */
@@ -425,9 +494,13 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
   int ic;
   int jc;
   int hiL;
+  int hiR;
   size_t e;
   size_t el;
   double env;
+  double envr;
+  double cenv;
+  double tl[2];
   double *W;
   double *Wn;
   int hp;
@@ -574,7 +647,7 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
     ncb = (b1 - b0) < 64 ? (b1 - b0) : 64;
     if(ncb < 1)
       ncb = 1;
-#pragma omp parallel for schedule(dynamic, 1) private(i0c, i1c, ic, jc, hiL, e, el, env, W, Wn)
+#pragma omp parallel for schedule(dynamic, 1) private(i0c, i1c, ic, jc, hiL, hiR, e, el, env, envr, cenv, tl, W, Wn)
     for(ch = nch; ch < nch + ncb; ch++){
       i0c = b0 + (int)(((long)(b1 - b0)*(ch - nch))/ncb);
       i1c = b0 + (int)(((long)(b1 - b0)*(ch - nch + 1))/ncb);
@@ -596,21 +669,37 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
             ct_entry(&tcn[ch], el, Wn, 0, 0.0, 0.0);
             continue;
           }
-          poly_entry(src, rcv, ic, jc, mode, dt, et, alpha, beta, rho, mu, nu, tol, lmax, full, W, Wn, &p->Kd_s[e], &p->Kd_n[e], &env);
-          if(hp)
+          /* the reflected part judged against its own envelope (hp_last), the direct part computed
+             at least as far, and the entry compressed to the smaller of the two envelopes */
+          hiR = -1;
+          envr = 0.0;
+          if(hp){
+            envr = hp_env(src, rcv, ic, jc, mu, nu, dt);
+            hiR = hp_last(hos, hon, hks, hkn, (size_t)(pos[ic] - k0)*ns + jc, ntr, lmax, dt, tol*envr);
+          }
+          poly_entry(src, rcv, ic, jc, mode, dt, et, alpha, beta, rho, mu, nu, tol, lmax, full, fd_opt.tail, hiR + 1, W, Wn, &p->Kd_s[e], &p->Kd_n[e], &env, tl);
+          cenv = env;
+          if(hp){
             hp_add(hos, hon, hks, hkn, (size_t)(pos[ic] - k0)*ns + jc, ntr, lmax, dt, W, Wn, &p->Kd_s[e], &p->Kd_n[e]);
+            if(envr < cenv)
+              cenv = envr;
+          }
           /* the window criterion of the pair builders, per entry */
           for(hiL = lmax - 1; hiL >= 0; hiL--)
             if(fabs(W[hiL]) > tol*env || fabs(Wn[hiL]) > tol*env)
               break;
+          if(hiR > hiL)
+            hiL = hiR;
           if(hiL < 0)
             hiL = 0;                               /* lag 1 always (as the pair windows of at least one lag) */
           if(hiL > lmax - 2)
             hiL = lmax - 2;                        /* the window is capped at lmax - 1 lags (as the full-window builder) */
           if(hiL + 1 > Lch[ch])
             Lch[ch] = hiL + 1;
-          ct_entry(&tcs[ch], el, W, hiL + 1, ctol*env, p->Kd_s[e]*dt);
-          ct_entry(&tcn[ch], el, Wn, hiL + 1, ctol*env, p->Kd_n[e]*dt);
+          if(fd_opt.tail)
+            tail_lump(W, Wn, hiL, lmax, tl);
+          ct_entry(&tcs[ch], el, W, hiL + 1, ctol*cenv, p->Kd_s[e]*dt);
+          ct_entry(&tcn[ch], el, Wn, hiL + 1, ctol*cenv, p->Kd_n[e]*dt);
         }
       free(W);
       free(Wn);

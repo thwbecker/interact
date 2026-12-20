@@ -88,6 +88,19 @@ fsrup_check() {
   result "$name" $? "($((`date +%s` - t0)) s) $msg"
 }
 
+# fsrup_win_check name tol_m top_ref mid_ref bot_ref [options]: the vertical in-plane fault of 15 km
+# from the free surface (100 m, 30 s, fd_dynamic fsrup), |slip| top / middle / bottom within tol_m
+fsrup_win_check() {
+  name=$1
+  t0=`date +%s`
+  ( cd $tmp && ../bin/fd_dynamic fsrup 1 1 15000 100 0 30 90 $6 ) > $tmp/fsrup.out 2>/dev/null
+  msg=`awk -v tl=$2 -v t=$3 -v m=$4 -v b=$5 '{for(i=1;i<=NF;i++) if($i=="bottom"){top=$(i+1); mid=$(i+3); bot=$(i+5)}}
+       END {if(top == ""){print "no result"; exit 1}
+            d=0; e=top-t; if(e<0)e=-e; if(e>d)d=e; e=mid-m; if(e<0)e=-e; if(e>d)d=e; e=bot-b; if(e<0)e=-e; if(e>d)d=e;
+            print "slip " top " / " mid " / " bot " m, largest difference " d " m"; if(d>tl) exit 1}' $tmp/fsrup.out`
+  result "$name" $? "($((`date +%s` - t0)) s) $msg"
+}
+
 find_mpi() {
   if [ -z "$mpi" ] && command -v mpirun > /dev/null 2>&1; then
     for m in "mpirun" "mpirun --oversubscribe" "mpirun --allow-run-as-root --oversubscribe"; do
@@ -181,6 +194,11 @@ if want ruptures; then
   fsrup_check "half plane rupture DWN, buried normal" 1 0.229 0.916 0.563 400 "-fd_hp_method dwn"
   fsrup_check "half plane rupture DWN, thrust to the surface" -1 2.305 2.087 0.898 0 "-fd_hp_method dwn"
   fsrup_check "half plane rupture DWN, normal to the surface" 1 1.562 1.555 0.773 0 "-fd_hp_method dwn"
+  # the window tolerance of the cycles (-fd_tol 1e-2) in the half plane, against the full window
+  # (10.046 / 7.739 / 1.147 m, within 0.4 percent of sem2dpack, fully_dynamic/benchmarks/
+  # sem2dpack_rupture): before 2026-12-20 the window dropped the reflected waves of deep pairs (2.77 m
+  # at the top) and, with that fixed, the tail of slow slip (8.97 m); with -fd_tail 1, 10.216 m
+  fsrup_win_check "half plane rupture, window 1e-2 with tail" 0.25 10.046 7.739 1.147 "-fd_fsrup_tol 1e-2 -fd_tail 1"
   # 3-D: TPV3 (slip weakening) and TPV101 (rate and state, 6 s) at 500 m against the prototype
   check "3-D TPV3" "../bin/fd3d_test tpv3 500 ../$d/ref/ref_tpv3_dx500.txt"
   check "3-D TPV101" "../bin/fd3d_test tpv101 500 ../$d/ref/ref_tpv101_dx500.txt 6"

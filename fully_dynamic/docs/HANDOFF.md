@@ -1,6 +1,6 @@
 # Hand-off: fully dynamic (FD) extension of rsf_solve, verification of the 2-D implementations
 
-Updated 2026-12-20, for continuing the work in Claude Code on Thor Becker's machine (walter) or a
+Updated 2026-12-20 (evening: in-plane FD error fixed, section 3.2), for continuing the work in Claude Code on Thor Becker's machine (walter) or a
 similar multi-core Linux machine with PETSc, where the agent can run the tests itself. This file
 replaces the hand-off of 2026-10-29. The complete record of every step, with numbers, is
 `fd_plan.md` (newest sections near the top of the dated part); user documentation in
@@ -21,9 +21,9 @@ and PD07 with 10 each) to see how much inertia changes event size, recurrence an
 activation.
 
 Before the Cascadia comparisons can be interpreted, every 2-D FD implementation has to be
-verified against independent results. That is the current task (section 4). It was prompted by
-the Cascadia runs showing very small QD-FD differences, which made us check the in-plane FD,
-and the check found a real problem (section 3).
+verified against independent results. The Cascadia runs showed very small QD-FD differences,
+which made us check the in-plane FD; the check found a real problem, now fixed (section 3.2). The
+next task is to redo the in-plane results with the fixed code (section 4).
 
 ## 2. Where things are
 
@@ -64,80 +64,56 @@ and the check found a real problem (section 3).
 | in-plane QD with normal-stress coupling (BP3-QD) | SEAS community, HBI station data | 30 thrust 64.65 / 86.53 yr (HBI 64.68 / 86.58); 60 thrust 4-cycle 63.2, 87.1, 90.8, 97.5 (paper about 60, 87, 90, 95); 60 normal 95.03 yr; 90 degrees 89.94 yr |
 | 3-D TPV14 main fault | SCEC | converging with resolution (250 m: 4.94 s and 4.47 m against 4.72 s and 4.69 m); the branch does not (open, section 6) |
 
-### 3.2 The open problem: in-plane FD events too small
+### 3.2 The in-plane FD error: found and fixed (2026-12-20)
 
-BP3-FD at 90 degrees (vertical in-plane fault, free surface, same friction and loading as BP1),
-first event, slip from the record before onset, at fixed depths:
+BP3-FD at 90 degrees had 27 to 35 percent too little slip against sem2dpack. Cause: the per-entry
+window of the dense in-plane tables (fd_pair_build_poly, which builds every half-plane pair), cut
+where the increments fall below -fd_tol times the entry's whole-plane static envelope:
 
-| depth | 0 km | 5 km | 10 km | 12.5 km | 15 km |
-|---|---|---|---|---|---|
-| rsf_solve FD, 50 m | 2.773 | 2.890 | 2.898 | 2.270 | 1.705 m |
-| sem2dpack, h0 0.2 km (one- and two-sided identical) | 3.992 | 4.002 | 3.848 | 3.291 | 2.401 m |
+1. For deep element pairs of a fault normal to the surface, the reflected part is (r / r_image)^2
+   smaller than that envelope, so the window ended before the reflected arrival. Fixed
+   unconditionally: the reflected part is judged against its own (image-distance) envelope (hp_env,
+   hp_last), the direct lags are computed as far, compression uses the smaller envelope.
+2. The dropped tail of the 2-D increments (algebraic decay) acts as a damping during the long slow
+   part of a phase. New option -fd_tail (default 1): the sum of the dropped lags, to infinity via the
+   large-time series, is added to the last kept lag.
 
-- rsf_solve is 27 to 31 percent lower at every depth, at 100 m and 50 m (its slip changed by 6
-  percent between them) and against sem2dpack at 0.4 and 0.2 km (no change). Mean slip over 0
-  to 40 km: 1.092 m (rsf_solve 50 m) against 1.526 m (sem2dpack, end of its dynamic phase).
-- First-event moments, log10 M0' (M0' = 3.2038e10 Pa times slip summed over 0 to 40 km):
-  rsf_solve QD in-plane 15.036, antiplane QD later events about 15.08, so QD events are about
-  the same size in both modes; sem2dpack FD in-plane and antiplane also about the same (1.53 and
-  1.57 m); rsf_solve FD antiplane equals sem2dpack; only rsf_solve FD in-plane is low (FD/QD
-  moment ratio 1.29, against 1.47 antiplane and about 1.8 for sem2dpack in-plane).
-- Conclusion so far: the in-plane fully dynamic stress transfer in rsf_solve is too weak. Not
-  yet known which part: the direct (whole-plane) in-plane kernels and tables
-  (`fd_I_inplane`, `fd_seg_ramp_inplane`, `fd_series_inplane` in fd_kernels.c, the series
-  coefficients, the table compression in fd_tables.c), the reflected-wave tables (CdH and DWN
-  agree with each other, but both are ours), the instantaneous term (eta = mu/(2 cs), the same
-  for both modes, fd_march.c), the coarse history or the hand-over.
-- Long-term behaviour is not the issue: in-plane FD recurrence at 90 degrees is only a few
-  percent longer than QD in both codes (rsf_solve FD 3-cycle mean 91.1 yr at 100 m, sem2dpack 93.3
-  yr at h0 0.2 km, QD 89.9 yr); the large antiplane QD-FD contrast is not seen in-plane in
-  either code. So the small Cascadia QD-FD differences may be partly physical, but the event
-  sizes cannot be trusted until 3.2 is fixed.
-- Why earlier checks missed it: the in-plane checks compared our methods with each other (CdH
-  against DWN, C against the Python prototype, static gates), or were single events without an
-  independent reference (TPV205-2D only against the prototype; Harris and Day 1993 fault 1
-  ends 0.34 s earlier than theirs, never resolved).
+Checks (definitions in the scripts; full record in fd_plan.md, 2026-12-20):
 
-### 3.3 Fixed in the last days
+| what | reference | result |
+|---|---|---|
+| TPV205-2D, whole plane, C 50 m | Dunham MDSBI 6.25 m (ref/) | arrivals +7 to +25 ms, final slip within 0.7 percent |
+| single rupture, vertical fault from the surface, 100 m, every lag | sem2dpack master, 200 m elements | potency 1.004, slip within 0.6 percent (whole plane 1.009 at 50 m) |
+| the same at -fd_tol 1e-2 | same | before 0.29; reflected fix only 0.876; with -fd_tail 1.018 |
+| BP3-FD 90 degrees, 100 m, first event | sem2dpack h0 0.2 km | slip at 0 to 15 km within 1.2 to 6.6 percent (before 27 to 35 percent low); peak 12.9 m/s (sem2dpack 16.9) |
+| BP3-FD 90 degrees, 100 m, time between events 1 and 2 | sem2dpack 91.48 / 91.85 yr | 91.67 yr (before 99.95) |
+| BP3-FD 90 degrees, 50 m | sem2dpack | see fd_plan.md (run bp3_thrust_90_dz50_tail on walter) |
 
-- NaN entries in the CdH reflected-wave tables of vertical (and near-vertical) segments:
-  zero-width quadrature pieces where two breakpoints coincide to rounding (fd_hpcdh.c,
-  `CDH_PIECE_TOL`); this made BP3 at 90 degrees and 50 m blow up (slip rates to 1e21 m/s) and
-  changed 100 m results only at the 1e-3 level. A runaway guard stops a 2-D phase when a slip
-  rate is non-finite or above `-fd_vmax_abort` (1e3 m/s). Test: "Cagniard-de Hoop tables of
-  vertical segments finite" in run_tests.sh.
-- The reflected-wave window (-fd_hpdwn_win 3, 6) changes nothing (the tables are static within
-  the compression tolerance after 23 s): not the cause of 3.2.
-- BP3 needs the normal-stress coupling (-calc_sigma_dot 1, BP3 eq. 15); run_bp3.sh couples it
-  by default.
-- All -Wall warnings of the build removed (2026-12-20).
+The cycle path itself (coarse history, step factor, normal-stress coupling) was ruled out: those
+settings left BP3's first event unchanged to 4 digits. In a whole plane (Toeplitz tables, no tail
+treatment) the window tolerance changes BP3's first event by 1e-4 and the second by 3 percent.
 
-## 4. Current task: find the in-plane FD error
+### 3.3 Fixed earlier
 
-Plan, in order; each step is a single dynamic rupture (seconds to minutes), not a cycle.
+- NaN entries in the CdH reflected-wave tables of vertical (and near-vertical) segments
+  (fd_hpcdh.c, `CDH_PIECE_TOL`); runaway guard `-fd_vmax_abort` (1e3 m/s).
+- BP3 needs the normal-stress coupling (-calc_sigma_dot 1, BP3 eq. 15); run_bp3.sh couples it.
 
-1. Whole plane, in-plane, slip weakening, against sem2dpack. TPV205-2D (`bin/fd_dynamic tpv205
-   [dx] [tend]`: 30 km fault, mu_s 0.677, mu_d 0.525, d0 0.4 m, sigma 120 MPa, tau0 70 MPa,
-   nucleation 81.6 MPa for |x| < 1.5 km, 78 and 62 MPa patches; stations at -4.5, -7.5, +12 km)
-   set up in sem2dpack (two-sided fault, slip-weakening friction, absorbing boundaries; take
-   the input syntax from sem2dpack's documentation and its dynamic-rupture examples on the
-   master branch; not looked up yet). Compare rupture time, slip rate and final slip at the
-   stations and along the fault. If rsf_solve is low here, the direct in-plane part is wrong.
-   fd_dynamic's header calls the case SCEC's TPV205-2D; whether SCEC reference results for
-   it can be downloaded was not checked.
-2. The same in the antiplane mode (fd_dynamic may need a mode switch for tpv205; the kernels
-   exist: fd_I_antiplane etc.): should agree (BP1 agrees), a control for the set-up.
-3. In-plane half plane: `fd_dynamic fsrup sense 1 [Lf] [hf] [top] [T] [dip]` (dip 90 and 30)
-   against sem2dpack with a free surface; if 1 agrees and 3 does not, the reflected part.
-4. If the single ruptures agree, the difference is in the cycle path: rsf_fd.c's 2-D phase
-   (coarse history `-fd_kmax`, step factor `-fd_xi`, hand-over at `-fd_vsw` / `-fd_vback`), or the
-   initial state at the switch. Then compare BP3-FD 90 degrees phase 1 slip-rate histories at
-   stations (rsf_solve `fd_phase_1_st*.dat`, columns t since phase start, slip, slip rate, shear
-   stress, max slip rate, substeps) with sem2dpack's fault output.
-5. Diagnostics that may help: the instantaneous term, the first lags of the in-plane self table
-   against the analytic early-time response of a uniformly slipping segment (stress drop rate
-   mu/(2 cs) times slip rate at t = 0+), the table's approach to the static value
-   (`fd_static_inplane`), and an energy balance.
+## 4. Next tasks
+
+1. Redo the in-plane half-plane results computed before 2026-12-20: Cascadia QD-FD comparison
+   (run_cascadia_cycles.sh, plot_cascadia_compare.py; at 250 m), BP3-FD at 30 and 60 degrees, the
+   orientation study (run_orient2d.sh). The earlier conclusion that QD and FD differ little on the
+   Cascadia sections came from the faulty tables.
+2. BP3-FD 90 degrees at 50 m to 300 yr (convergence; bp3_thrust_90_dz50_tail on walter) and
+   against sem2dpack over several cycles (run_fd_checks.sh, with the new runs).
+3. Tail treatment for the Toeplitz builder (fd_pair_build: parallel straight pairs, whole plane
+   and stepovers); small effect in BP3 whole plane, not yet quantified for stepover sequences.
+4. Reflected tail beyond the reflected window (-fd_hpdwn_win 1.5) is still dropped; check with 3.
+5. Dipping faults against sem2dpack (two-sided, unstructured mesh) for an independent check of
+   non-vertical half-plane tables.
+6. Pre-existing test failure (also at commit 29d7617): rsf tier "3-D parallel planes"
+   (e2e/test_fd3d_pair.sh) reports 1 and 3 MPI ranks differing.
 
 Rules for comparisons (Thor's standing request): list the definitions on both sides (units,
 moment convention, time windows, spatial domain, thresholds) and make them identical or say so;
@@ -161,24 +137,26 @@ sem2dpack (cycle branch, details in `../benchmarks/sem2dpack_bp3/HANDOFF_sem2dpa
     cp <interact>/fully_dynamic/benchmarks/sem2dpack_bp3/Makefile.sem2dpack SRC/
     cd SRC && make -f Makefile.sem2dpack PETSC=<PETSc prefix>
 
-For single dynamic ruptures the master branch of sem2dpack may be simpler to build (whether it
-needs PETSc was not checked; it has no earthquake cycles but is the version documented for
-dynamic rupture); not tried.
+For single dynamic ruptures use the master branch (no PETSc; the cycle branch builds a PETSc
+matrix even in dynamic runs, which overflows at 100 m): on walter in ~/progs/src/sem2dpack_master
+(a worktree of the same clone), built with
+`make F90=gfortran OPT="-O3 -fopenmp" EXEC=$PWD/sem2dsolve`; inputs and comparison in
+`fully_dynamic/benchmarks/sem2dpack_rupture/` (README there).
 
 The comparison script of the last runs, which reuses results already present:
 `fully_dynamic/benchmarks/sem2dpack_bp3/run_fd_checks.sh [sem2dpack binary] [threads]`
 (output fd_checks/summary.txt; on walter the results of 2026-12-20 are there).
 
 Runs that take long: tables of in-plane half-plane cases scale with N^2 times the window
-(800 elements of 50 m: 2 GB of lag data; phase 1 of BP3 at 90 degrees took 560 s of wall time
-on walter); the DWN reflected tables at 50 m did not finish in days. Table builds use OpenMP threads (OMP_NUM_THREADS); the
+(800 elements of 50 m: 3.5 GB of lag data since the window fix of 2026-12-20, 2 GB before;
+phase 1 of BP3 at 90 degrees took 560 s of wall time on walter before the fix); the DWN reflected tables at 50 m did not finish in days. Table builds use OpenMP threads (OMP_NUM_THREADS); the
 history products in a phase can use MPI (`mpirun`).
 
-## 6. Other open items (after section 4)
+## 6. Other open items
 
 - Cascadia QD-FD comparison (run_cascadia_cycles.sh, plot_cascadia_compare.py): results at 500
   m exist (FD events 2 to 4 percent earlier, 1 to 4 percent smaller; splays slip only in the
-  first event, mostly backwards); to be redone once in-plane FD is fixed, at 250 m.
+  first event, mostly backwards); invalid (faulty half-plane tables), to be redone at 250 m.
 - Orientation study (run_orient2d.sh: strike-slip antiplane against thrusts of dip 90, 60, 45,
   30; map-view strike-slip at 30, 45, 60 degrees to the compression): smoke-tested only.
 - TPV14/15 (3-D): the branch slips 1.6 m against SCEC 0.62 m at both 500 and 250 m; the
@@ -198,7 +176,7 @@ history products in a phase can use MPI (`mpirun`).
   rsf_solve_fd.md.
 - MPI preferred over OpenMP.
 - Concise answers, no guesses stated as facts, numbers flagged when uncertain; comparisons as
-  in section 4.
+  at the end of section 4.
 - Normal stress: interact's In is compression positive, the tables' tn tension positive.
 - Results at round-off level change with compiler and flags; `-ffp-contract=off` makes builds
   reproduce each other.

@@ -165,34 +165,16 @@ Added since (details and numbers in `fully_dynamic/docs/fd_plan.md`):
 
     rsf_solve <usual options> -fd_mode 1 [-fd_lmax 6000] [-fd_stations 49,149,249]
 
-Options (defaults in parentheses):
+Options (defaults in parentheses; the defaults are the recommended settings). `rsf_solve -h` lists
+all of them in the same groups, the 3-D and free-surface options included, followed by a separate
+block of development, check and diagnostic switches that production runs do not need.
+
+Switching between QD and FD:
 
 - `-fd_mode <0|1|-1>` off (0); dynamic phases (1); -1 only reports the switch
   threshold crossings.
 - `-fd_vsw <m/s>` (1e-3) switch to FD; `-fd_vback <m/s>` (1e-4) return to QD
   after one window below it.
-- `-fd_tol <f>` (1e-2) window tolerance; `-fd_lmax <n>` (0 = natural bound)
-  cap on the window in fine-grid lags; `-fd_cfl <f>` (0.5) c_s dt_min / dx.
-- `-fd_xi <f>` (0.25) and `-fd_kmax <n>` (64): variable step dt <= xi D_c /
-  V_max, in powers of two of dt_min.
-- `-fd_et <f>` (1.0) collocation offset (1 end of step; about 2 is the
-  Peirce-Siebrits scheme, halves grid-scale noise at a 0.5 percent cost in
-  accuracy).
-- `-fd_gate_tol <f>` (0.05) tolerance of the static gate (abort at 5x).
-- `-fd_length_scale <m>` (1) geometry unit in metres.
-- `-fd_max_steps <n>` (2e6) abort a phase beyond this; `-fd_dt_restart <s>`
-  (1e-2) first QD step after a phase.
-- `-fd_conv <0|2>` (2) history convolution: 0 direct sum; 2 hybrid, partitioned
-  FFT for short substeps and direct for long ones (about three times the memory,
-  fastest: BP1-FD at 50 m, history 14 s against 77 s). Results agree to roundoff.
-  `-fd_conv_block <n>` (0 = automatic, fastest in the BP1 test) partition length
-  in lags. The partitioned-only mode 1 was removed on 2026-11-21 (it differed by
-  0.1 to 1 percent for steps of several substeps and was slower).
-- `-fd_coarse <0|1>` (1) steps of `-fd_kmax` substeps start at multiples of
-  `-fd_kmax`; once a window holds only such steps, the history term is summed
-  over the aligned blocks with block-aggregated kernels, which is exact and
-  `-fd_kmax` times cheaper. The alignment rule changes BP1 event times by
-  about 0.003 yr and peak slip rates by about 1 percent at 50 m.
 - `-fd_back_eps <f>` (0) return to QD once every slip rate has changed by
   less than this fraction over one window and the maximum is below
   `-fd_back_vmax` (half of `-fd_vsw`), instead of waiting until all slip
@@ -200,10 +182,55 @@ Options (defaults in parentheses):
   slip rate that is constant over a window equals the QD radiation damping;
   0.05 shortened BP1 phases by about 40 percent and moved event times by
   about 1e-5 relative.
+- `-fd_dt_restart <s>` (1e-2) first QD step after a phase.
+
+Time marching:
+
+- `-fd_cfl <f>` (0.5) c_s dt_min / dx; `-fd_nl <0|1>` (1) second-order marching.
+- `-fd_xi <f>` (0.25) and `-fd_kmax <n>` (64): variable step dt <= xi D_c /
+  V_max, in powers of two of dt_min.
+- `-fd_coarse <0|1>` (1) steps of `-fd_kmax` substeps start at multiples of
+  `-fd_kmax`; once a window holds only such steps, the history term is summed
+  over the aligned blocks with block-aggregated kernels, which is exact and
+  `-fd_kmax` times cheaper. The alignment rule changes BP1 event times by
+  about 0.003 yr and peak slip rates by about 1 percent at 50 m.
+
+History window and 2-D tables:
+
+- `-fd_tol <f>` (1e-2) window tolerance; `-fd_lmax <n>` (0 = natural bound)
+  cap on the window in fine-grid lags.
+- `-fd_tail <0|1>` (1) in-plane dense pairs (the half plane, polylines, non-parallel
+  segments): the lags beyond each entry's window, including the large-time series to
+  infinity, are added to its last kept lag, so the truncated window still gives the
+  response to a slip rate that is constant over the window. 0 drops them (the behaviour
+  before 2026-12-20, which made half-plane events 10 to 20 percent too small; see the
+  section on the half-plane window below).
+- `-fd_ctol <f>` (1e-5 times `-fd_tol`) compression tolerance of the dense tables.
+- `-fd_conv <0|2>` (2) history convolution: 0 direct sum; 2 hybrid, partitioned
+  FFT for short substeps and direct for long ones (about three times the memory,
+  fastest: BP1-FD at 50 m, history 14 s against 77 s). Results agree to roundoff.
+  `-fd_conv_block <n>` (0 = automatic, fastest in the BP1 test) partition length
+  in lags. The partitioned-only mode 1 was removed on 2026-11-21 (it differed by
+  0.1 to 1 percent for steps of several substeps and was slower).
+- `-fd_gate_tol <f>` (0.05) tolerance of the static gate (abort at 5x).
+- `-fd_length_scale <m>` (1) geometry unit in metres.
+
+Output and safeguards:
+
 - `-fd_stations i,j,...` global patch indices written during every phase to
   `fd_phase_<n>_st<i>.dat` (time since switch, slip, slip rate, shear
   stress, fault-wide max slip rate, substep multiple); the final slip of each
   phase goes to `fd_phase_<n>_slip.dat`.
+- `-fd_vmax_abort <m/s>` (1e3) stop a 2-D phase at a non-finite or larger slip rate;
+  `-fd_max_steps <n>` (2e6) abort a phase beyond this many steps.
+
+Development and diagnostics (examples; the full list is in `rsf_solve -h`):
+
+- `-fd_et <f>` (1.0) collocation offset of the first-order scheme (1 end of step; about 2
+  is the Peirce-Siebrits scheme, halves grid-scale noise at a 0.5 percent cost in
+  accuracy).
+- `-fd_poly_full`, `-fd_force_dense`, `-fd_ct_explicit`, `-fd_mpi_allrows`,
+  `-fd_table_hash`, `-fd_profile`, `-fd_verbose`, `-fd_debug`.
 
 Output: one line per phase (`rsf_fd: phase n: t, steps, duration, peak slip
 rate, mean slip, band, wall time`); the usual `rsf_events.dat`, monitor,
@@ -376,6 +403,35 @@ receiver rows that take at most a quarter of the physical memory (`-fd_hp_mem` b
 the tables do not depend on the block size. The `-fd_hpdwn_*` settings apply to the DWN tables
 only; `-fd_hpcdh_every 1` evaluates every lag instead of interpolating between anchors after the
 last arrival (a check). See fd_plan.md M11.
+
+## Window of the half-plane tables (2026-12-20)
+
+Two errors of the dense in-plane tables made the fully dynamic events in a half plane too small
+(BP3-FD at 90 degrees: 27 to 31 percent less slip than sem2dpack at every depth, peak slip rates
+6 against 17 m/s); both came from truncating each entry's window where its increments fall below
+`-fd_tol` times its static envelope:
+
+1. The envelope is that of the direct (full-plane) part, proportional to 1/r^2. For two elements
+   close together but deep below the surface, the reflected part is smaller by about
+   (r / r_image)^2, so the window ended before the reflected arrival and dropped it, together with
+   the increments -k dt that hold the reflected static part back until then. The reflected part is
+   now judged against its own envelope (the image distance), the direct part is computed at least
+   as far, and the entry is compressed to the smaller envelope. This alone was the difference between
+   arrival at the surface after 29 s and after 6.4 s in a single half-plane rupture at -fd_tol 1e-2.
+2. In 2-D the increments decay algebraically, so the sum of the dropped lags is not small even when
+   each is below the tolerance; while slip continues slowly (afterslip in a phase that lasts 1000 s
+   and more) the dropped sum acts as a damping. `-fd_tail 1` (the default) adds it to the last kept
+   lag; the large-time series of the direct part makes the sum to infinity one evaluation.
+
+With both, BP3-FD at 90 degrees, 100 m: first-event slip within 1.2 to 6.6 percent of sem2dpack at
+0 to 15 km down dip (before: 27 to 35 percent low), time between the first two events 91.7 yr
+against 91.5 / 91.9 yr (one- and two-sided sem2dpack; before: 100.0 yr). A single rupture on a
+vertical fault from the surface agrees with sem2dpack to 0.5 percent in final slip with full windows
+and to 2 percent at -fd_tol 1e-2 (fully_dynamic/benchmarks/sem2dpack_rupture). The whole plane and
+the antiplane mode were not affected (TPV205-2D, BP1-FD); the Toeplitz tables of parallel straight
+segments have no tail treatment yet (BP3 in a whole plane: first event identical at -fd_tol 1e-2 and
+1e-4, second event 3 percent). Results of in-plane half-plane runs before 2026-12-20 (Cascadia
+sections, BP3-FD, orientation study) should be redone.
 
 ## Settings that were environment variables (2026-12-06)
 

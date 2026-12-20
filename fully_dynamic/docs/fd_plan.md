@@ -3701,6 +3701,77 @@ name in lower case (-fd3d_nl 1, -fd_conv_b 16, -fd3d_tpv14_stations 0:2000:0,1:2
 fd_opts_args for fd_arg (positional arguments, negative numbers and "-" stay positional).
 run_tests.sh passes options throughout; no FD_* or FD3D_* variable is read anywhere now.
 
+### The in-plane FD error found: the window of the half-plane tables (2026-12-20, Claude Code on walter)
+
+Plan of HANDOFF.md section 4, in order; definitions on both sides are listed in
+benchmarks/sem2dpack_rupture/cmp_fsrup.py (slip, potency over 0..Lf, rupture time at 0.1 m/s,
+stations interpolated linearly).
+
+1. Whole plane, in-plane, slip weakening (TPV205-2D): the reference already existed. The prototype
+   was compared with E. Dunham's MDSBI at 6.25 m (ref/, section "Time accuracy"); HANDOFF's "only
+   against the prototype" was wrong. C, second order, 50 m, against MDSBI: arrivals +24.5 / +14.8 /
+   +6.7 ms, peak slip rates +2.2 / -2.4 / -4.2 percent, final slip +0.04 / -0.01 / +0.66 percent at
+   -4.5 / -7.5 / +12 km. The direct in-plane kernels are right at 12 s and 30 km.
+2. (antiplane control) skipped: BP1 agrees.
+3. Half plane against sem2dpack: new driver output `fd_dynamic fsrup ... -fd_fsrup_out PREFIX` and
+   benchmarks/sem2dpack_rupture/ (sem2dpack master, one-sided, graded mesh; the cycle branch builds a
+   PETSc matrix even in dynamic runs, which overflows at 100 m and takes 12 to 21 GB at 200 m).
+   Vertical fault of 15 km from the surface, 30 s, slip weakening as fsrup. With the window that
+   fsrup uses (-fd_fsrup_tol 1e-12: every lag), potency 1.004 of sem2dpack's at 100 m (sem2dpack
+   elements 200 m, ngll 5), slip within 0.3 to 0.6 percent along 0.1 to 0.9 Lf; whole plane 1.014 at
+   100 m and 1.009 at 50 m. rsf_solve's rupture starts 0.4 s earlier everywhere (nucleation 0.36 MPa
+   above strength), propagation times agree. So the tables themselves, direct and reflected, are right.
+   With the window tolerance of the cycles (1e-2), the same rupture reached the surface after 29 s
+   instead of 6.4 s, potency 0.29.
+4. The cycle path, BP3-FD 90 degrees, 100 m, first event (mean slip 0..40 km to the end of phase
+   1): reference 1.0265 m; -fd_coarse 0, -fd_xi 0.05 and -calc_sigma_dot 0 all 1.0265 m; -fd_tol 1e-4
+   1.5224 m and peak slip rate 13.2 m/s (sem2dpack 1.5255 m at the end of its dynamic phase, 16.9
+   m/s). The window tolerance is the whole effect.
+
+Cause, two parts, both in the per-entry window of the dense in-plane tables (fd_pair_build_poly,
+which builds every half-plane pair): an entry's window ended at the last lag where |W| exceeds
+tol times its static envelope, mu (2a)^2 / (2 pi (1 - nu) r^2) dt, r the direct distance.
+(a) For deep elements of a fault normal to the surface the reflected part is smaller by about
+(r / r_image)^2: the window ended before the reflected arrival, dropping it together with the
+increments -k dt that hold the reflected static part back until the arrival. Fixed: hp_env (the
+envelope with the image distance), hp_last (the last lag where the reflected increments exceed tol
+times it); the window extends to it, the direct lags are computed at least as far (poly_entry
+lmin), and the entry is compressed to the smaller envelope. fsrup at 100 m then: arrival at the
+surface 6.65 s, potency 0.876 at tol 1e-2, 0.883 at 1e-3, 0.950 at 1e-4.
+(b) The rest is the dropped tail: in 2-D the increments decay algebraically, so the sum of the
+dropped lags is of order tol times the envelope times the window length, and during slow slip it acts
+as a damping. It grows as the elements get smaller (more lags per window), which is why 50 and 100 m
+were both low. New option -fd_tail (default 1): the sum of the lags beyond the window is added to
+the last kept lag (tail_lump); beyond the computed lags it is the large-time series with dt ->
+infinity (fd_series_inplane's increments telescope), so the tail to infinity is one evaluation.
+Exact for a slip rate constant over the window. fsrup at 100 m, potency against sem2dpack: tol
+1e-2 1.018, 1e-3 1.012, 1e-4 1.005, every lag 1.004; rupture times as with every lag. (A first
+version lumped only the computed lags and needed every lag up to lmax; one that stopped the direct
+lags early lumped the direct tail at the end of the reflected window, too late: 0.965 at 1e-4.)
+
+BP3-FD 90 degrees with both, 100 m, -fd_tol 1e-2: first event mean slip 1.5089 m, peak 12.9 m/s;
+slip at 0 / 5 / 10 / 12.5 / 15 km 3.918 / 3.954 / 3.797 / 3.075 / 2.363 m against sem2dpack 3.992 /
+4.002 / 3.848 / 3.291 / 2.401 m (-1.9 / -1.2 / -1.3 / -6.6 / -1.6 percent; before 2.588 / 2.712 /
+2.749 / 2.156 / 1.628 m); second event at 275.60 yr, 91.67 yr after the first (sem2dpack one-sided
+91.48, two-sided 91.85; rsf_solve before 99.95 at 50 m). Phase wall time unchanged (99 s), lag data
+492 against 288 MB.
+
+50 m (bp3_thrust_90_dz50_tail, -fd_tail 1, still running to 300 yr at the time of writing): slip at
+the surface 3.935 m at the end of phase 1 (100 m 3.918, sem2dpack 3.992 m). sem2dpack's own
+resolution, single rupture: elements 200 to 100 m change its potency by 0.1 percent, the
+Kelvin-Voigt row by 0.04 percent; fsrup 100 m against sem2dpack 100 m: 1.003 (every lag), 1.017
+(tol 1e-2 with -fd_tail).
+
+Whole plane (-full_space 1, Toeplitz tables, no tail treatment): BP3 90 degrees at 100 m, first
+event identical at tol 1e-2 and 1e-4 (0.7800 / 0.7801 m), second event 159.48 / 161.87 yr, 0.7253 /
+0.7498 m. The tail matters much less there; a tail treatment for the Toeplitz builder is open.
+
+Tests: unit and ruptures pass (56); new check "half plane rupture, window 1e-2 with tail" (the fsrup
+case above against every-lag values, 0.25 m; the faulty versions give 2.77 and 8.97 m at the top).
+Not checked: dipping faults against sem2dpack (needs a two-sided unstructured mesh), the reflected
+tail beyond its window (-fd_hpdwn_win), rate-and-state single ruptures. All in-plane half-plane
+results before this date (Cascadia sections, BP3-FD, orientation study) need to be redone.
+
 ### sem2dpack checks complete; in-plane FD events too small; hand-off for Claude Code (2026-12-20)
 
 run_fd_checks.sh on walter: BP1 (antiplane) first event, rsf_solve 50 m against sem2dpack h0 0.2

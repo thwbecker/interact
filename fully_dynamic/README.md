@@ -11,7 +11,7 @@ user documentation is `../rsf_solve_fd.md` and its tests are in `../src/testing/
 | `proto/tests/` | tests of the prototypes; `run_proto_tests.sh [quick\|all]` |
 | `subduction2d/` | 2-D subduction sections with rsf_solve: `make_2d_subduction.py` (idealized sections), `coarsen_2d.py` (resampling), `check_2d_resolution.py` (Lambda0 and h* per element), `run_2d_cascadia.sh` (QD and FD runs, summary), `compare_runs_2d.py` (events and phases, QD against FD) |
 | `stepover/` | two-segment stepover sequences with rsf_solve: `gen_step.py`, `run_step_fd.sh`, `run_many_stepover`, `summarize_rsf_step.py` |
-| `benchmarks/` | SEAS BP1 and BP4 with rsf_solve (`run_bp1_fd.sh`, `run_bp4_qd.sh`), SCEC TPV14 station comparison (`tpv14_stcmp.py`) |
+| `benchmarks/` | SEAS BP1 and BP4 with rsf_solve (`run_bp1_fd.sh`, `run_bp4_qd.sh`), SCEC TPV14 station comparison (`tpv14_stcmp.py`); `sem2dpack_bp3/` (BP1/BP3 cycles against sem2dpack), `sem2dpack_rupture/` (single in-plane ruptures against sem2dpack) |
 | `tools/` | `regress_rsf.sh` (bit identity and timing of rsf_solve against a reference binary), `SANDBOX.md` (build recipe without H-matrix libraries) |
 
 Scripts are run from the repository root unless their header says otherwise. Paths changed on

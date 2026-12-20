@@ -21,6 +21,16 @@
     normal stress at four points); with ref_file (fully_dynamic/proto/dump_hd.py)
     compares every step at 1e-8 relative. This exercises the cross-segment
     tables and the normal coupling at roundoff level.
+  fsrup sense halfplane [Lf] [hf] [top] [T] [dip]: one in-plane fault in a half
+    plane (halfplane 1) or whole plane (0), sense -1 thrust / 1 normal, length
+    Lf (3 km), elements hf (200 m), top at depth top (400 m), T s (3), dip
+    (30 degrees); slip weakening as tpv205 with a 81.6 MPa nucleation zone over
+    the deepest 1.2 km. Prints |slip| at the top, middle and bottom. Options:
+    -fd_fsrup_tol <f> window tolerance (1e-12: every lag), -fd_fsrup_first
+    first-order marching, -fd_fsrup_nonormal no normal-stress coupling,
+    -fd_fsrup_out <prefix> station series and final slip profile for
+    fully_dynamic/benchmarks/sem2dpack_rupture/cmp_fsrup.py; any -fd_* setting
+    of fd_opts (e.g. -fd_tail 0, -fd_hp_method dwn).
 */
 static int run_hd(int argc, char **argv);
 static int run_fsrup(int argc, char **argv);
@@ -79,7 +89,7 @@ int main(int argc, char **argv)
   if(argc >= 2 && !strcmp(argv[1], "fsrup"))
     return run_fsrup(argc, argv);
   if(argc < 2 || strcmp(argv[1], "tpv205")){
-    fprintf(stderr, "usage: %s tpv205 [dx] [tend] [ref_file] | hd W_m [dx] [tend] [ref_file]\n", argv[0]);
+    fprintf(stderr, "usage: %s tpv205 [dx] [tend] [ref_file] | hd W_m [dx] [tend] [ref_file] | fsrup sense halfplane [Lf] [hf] [top] [T] [dip]\n", argv[0]);
     return 2;
   }
   if(argc > 2)
@@ -459,6 +469,13 @@ static int run_fsrup(int argc, char **argv)
   struct fd_slipweak fr;
   int *gidx[1];
   char err[256];
+  const char *outp;
+  char fn[512];
+  FILE *fst;
+  FILE *fsl;
+  double *trup;
+  int ist[4];
+  int k;
   AL = 6000.0;
   BE = 3464.0;
   RHO = 2670.0;
@@ -537,18 +554,65 @@ static int run_fsrup(int argc, char **argv)
   nbot = nf - 1;
   vpk = 0.0;
   rt_top = -1.0;
+  /* -fd_fsrup_out prefix: prefix_st.dat (t, then slip, slip rate, shear and normal stress at the
+     elements nearest to 0, 1/4, 1/2 and 3/4 of the fault length from the top) and prefix_slip.dat
+     (distance from the top along dip, final slip, rupture time at 0.1 m/s, -1 if not reached) */
+  outp = fd_arg("-fd_fsrup_out");
+  fst = NULL;
+  trup = malloc(sizeof(double)*nf);
+  for(i = 0; i < nf; i++)
+    trup[i] = -1.0;
+  for(k = 0; k < 4; k++){
+    ist[k] = (int)floor(k*0.25*nf);
+    if(ist[k] > nf - 1)
+      ist[k] = nf - 1;
+  }
+  if(outp){
+    sprintf(fn, "%s_st.dat", outp);
+    fst = fopen(fn, "w");
+    if(!fst){
+      fprintf(stderr, "cannot write %s\n", fn);
+      return 1;
+    }
+    fprintf(fst, "# t; slip, V, tau, sigma at along-dip distances");
+    for(k = 0; k < 4; k++)
+      fprintf(fst, " %g", (ist[k] + 0.5)*hf);
+    fprintf(fst, " m\n");
+  }
   for(n = 0; n < nsteps; n++){
     if(fd_step_slipweak(s, st, &fr, 1)){
       fprintf(stderr, "step %d failed\n", n);
       return 1;
     }
     tt = (n + 1)*dt;
-    for(i = 0; i < nf; i++)
+    for(i = 0; i < nf; i++){
       if(fabs(st->V[i]) > vpk)
         vpk = fabs(st->V[i]);
+      if(trup[i] < 0.0 && fabs(st->V[i]) > 0.1)
+        trup[i] = tt;
+    }
     if(rt_top < 0.0 && fabs(st->V[ntop]) > 0.1)
       rt_top = tt;
+    if(fst){
+      fprintf(fst, "%.8e", tt);
+      for(k = 0; k < 4; k++)
+        fprintf(fst, " %.8e %.8e %.8e %.8e", st->delta[ist[k]], st->V[ist[k]], st->tau[ist[k]], st->sigma[ist[k]]);
+      fprintf(fst, "\n");
+    }
   }
+  if(fst){
+    fclose(fst);
+    sprintf(fn, "%s_slip.dat", outp);
+    fsl = fopen(fn, "w");
+    if(!fsl){
+      fprintf(stderr, "cannot write %s\n", fn);
+      return 1;
+    }
+    for(i = 0; i < nf; i++)
+      fprintf(fsl, "%.6e %.10e %.6e\n", (i + 0.5)*hf, st->delta[i], trup[i]);
+    fclose(fsl);
+  }
+  free(trup);
   printf("fd_dynamic fsrup %s %s: dip %g, fault %g km / %g m, top %g m, %d steps: |slip| top / middle / bottom %.3f / %.3f / %.3f m; arrival at the top %.3f s; peak slip rate %.2f m/s\n",
          sense < 0.0 ? "thrust" : "normal", hp ? "half plane" : "full plane", dip, Lf/1e3, hf, top, nsteps,
          fabs(st->delta[ntop]), fabs(st->delta[nf/2]), fabs(st->delta[nbot]), rt_top, vpk);

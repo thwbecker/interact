@@ -26,6 +26,9 @@ struct fd_opts {
   int force_dense;        /* -fd_force_dense: dense tables also for parallel straight pairs (a check) */
   int poly_full;          /* -fd_poly_full: dense pairs built with full windows, then compressed (a check) */
   int ct_explicit;        /* -fd_ct_explicit: lags kept explicit in the compressed tables (-1: the caller's) */
+  int tail;               /* -fd_tail: the increments beyond each dense entry's window added to its last kept
+                             lag, with the large-time series beyond the computed lags (exact for a slip rate constant over the
+                             window; in-plane dense pairs; 1) */
   /* 2-D marching (fd_march.c, fd_tables.c) */
   int reorder;            /* -fd_reorder: reverse Cuthill-McKee order of the band (1, default) */
   int profile;            /* -fd_profile: time the parts of each dynamic phase */
