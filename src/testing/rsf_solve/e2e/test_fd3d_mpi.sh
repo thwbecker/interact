@@ -10,7 +10,8 @@
 # Usage: test_fd3d_mpi.sh [mpirun command] [list of rank counts]
 mpi=${1-"mpirun --oversubscribe"}
 ranks=${2-"1 2 4"}
-d=tmp_fd3d_mpi
+R=`pwd`                    # the repository root
+d=fd_checks/tests/fd3d_mpi   # scratch directory
 rm -rf $d
 mkdir -p $d
 cd $d || exit 1
@@ -80,7 +81,7 @@ for c in multi msurf strips; do
   eval o=\$opt_$c
   for n in $ranks; do
     mkdir -p $c/n$n
-    ( cd $c/n$n && $mpi -np $n ../../../bin/rsf_solve -geom_file ../../geom_$c.in -rsf_file ../../rsf_$c.dat \
+    ( cd $c/n$n && $mpi -np $n $R/bin/rsf_solve -geom_file ../../geom_$c.in -rsf_file ../../rsf_$c.dat \
         -rsf_ic_file ../../ic_$c.in $common $o > run.log 2>&1 )
   done
   r="test_fd3d_mpi $c:"

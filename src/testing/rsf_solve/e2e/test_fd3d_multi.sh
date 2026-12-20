@@ -7,7 +7,8 @@
 # current-step coupling at the junction kept) must reproduce the straight fault (one
 # plane) at two stations to 1e-8 of the peak rate; half space (images): the same identity.
 # The 30 degree bend must run. About 40 s. Run from the repository root.
-d=tmp_fd3d_multi
+R=`pwd`                    # the repository root
+d=fd_checks/tests/fd3d_multi   # scratch directory
 rm -rf $d; mkdir -p $d && cd $d
 python3 - << 'PYEOF'
 import numpy as np
@@ -36,7 +37,7 @@ O="-rsf_file ../rsf.dat -rsf_ic_file ../ic.in -sigma_init 50e6 -dc 0.02 -stop_ti
 for tag in w0 w001 w30 h0 h001; do
   mkdir -p $tag
   fs=1; case $tag in h*) fs=0;; esac
-  ( cd $tag && ../../bin/rsf_solve -geom_file ../geom_$tag.in $O -full_space $fs > run.log 2>&1 )
+  ( cd $tag && $R/bin/rsf_solve -geom_file ../geom_$tag.in $O -full_space $fs > run.log 2>&1 )
 done
 python3 - << 'PYEOF'
 import re, numpy as np

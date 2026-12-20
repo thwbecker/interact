@@ -201,8 +201,11 @@ m/s over all 2210 records; first event 177.79 yr, 1.663 m, both). So the symmetr
 not the cause. BP1 with the same set-up reproduces the BP1-FD sequence (195.88, 300.39, 419.77 yr
 against rsf_solve 196.36, 302.55, 421.43).
 
+(2026-12-20: run_bp3.sh now writes into fd_checks/bp3/, so the run directories named below as
+bp3_thrust_90_dz* are fd_checks/bp3/bp3_thrust_90_dz*; see fd_checks/README.md.)
+
 `run_fd_checks.sh [sem2dpack binary] [threads]` runs everything for the open question and writes
-fd_checks/summary.txt: rsf_solve BP3 90 degrees at 50 m (QD and FD) and BP1 at 50 m (QD and FD),
+fd_checks/sem2dpack_bp3/summary.txt: rsf_solve BP3 90 degrees at 50 m (QD and FD) and BP1 at 50 m (QD and FD),
 sem2dpack BP3 90 degrees one-sided and two-sided and BP1 (h0 0.2 km), event lists of all, and the
 first event at fixed depths for BP3 (both sem2dpack models) and BP1.
 

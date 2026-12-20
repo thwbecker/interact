@@ -5,7 +5,7 @@ stress over 40 to 200 km (velocity weakening plus middle patch) against time, an
 peak slip rates; with a table of event onsets, mean slip and stress drop over 40 to 200 km, and
 peak slip rate (QD: largest series record; FD: the phase's peak from run.log).
 
-Usage: plot_thomas2014.py thomas2014_dx<dx> [--runs qd fd]
+Usage: plot_thomas2014.py fd_checks/thomas2014/thomas2014_dx<dx> [--runs qd fd]
 Writes thomas2014.png and thomas2014.txt into that directory. Thomas et al. report, for their
 standard rate-and-state case: FD events with fractionally larger slip, mean stress drops of about
 1.26 MPa (FD) against 0.99 MPa (QD), peak prestress equivalent to friction 0.54 (FD) and 0.55 (QD),

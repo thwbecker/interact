@@ -18,8 +18,8 @@
 # usage: fully_dynamic/benchmarks/run_thomas2014.sh [dx_m] [tend_yr] [parts] [ab_mid] [mpi] [extra]
 #   dx 50 (they used 29 m; the quasi-static cohesive zone is about 280 m), tend 1500, parts "q f",
 #   ab_mid 0.004, mpi "" (e.g. "mpirun -np 16" for the FD run), extra rsf_solve options.
-# Output: thomas2014_dx<dx>/qd, /fd (rsf_series.bin, events, phases); then
-#   python3 fully_dynamic/benchmarks/plot_thomas2014.py thomas2014_dx<dx>
+# Output: fd_checks/thomas2014/thomas2014_dx<dx>/qd, /fd (rsf_series.bin, events, phases); then
+#   python3 fully_dynamic/benchmarks/plot_thomas2014.py fd_checks/thomas2014/thomas2014_dx<dx>
 dx=${1-50}
 tend=${2-1500}
 parts=${3-q f}
@@ -28,7 +28,7 @@ mpi=${5-}
 extra=${6-}
 bin=`pwd`/bin/rsf_solve
 [ -x $bin ] || { echo "run from the repository root (bin/rsf_solve not found)"; exit 1; }
-out=thomas2014_dx$dx
+out=fd_checks/thomas2014/thomas2014_dx$dx
 mkdir -p $out
 cd $out
 python3 - $dx $abmid << 'PY'

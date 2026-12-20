@@ -15,7 +15,8 @@ Build of sem2dpack master (in a worktree next to the cycle branch):
     cd ~/progs/src/sem2dpack && git worktree add ../sem2dpack_master master
     cd ../sem2dpack_master/SRC && make F90=gfortran OPT="-O3 -fopenmp" EXEC=$PWD/sem2dsolve
 
-Example (from a scratch directory; walter, 2026-12-20):
+Example (from a scratch directory; walter, 2026-12-20; the results of these runs are in
+fd_checks/sem2dpack_rupture):
 
     sem_fsrup.py ~/progs/src/sem2dpack_master/SRC/sem2dsolve g_half_h200 half 200 30
     fd_dynamic fsrup 1 1 15000 100 0 30 90 -fd_fsrup_out r100                 # full window

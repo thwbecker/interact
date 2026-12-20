@@ -18,7 +18,8 @@ if [ -z "$mpi" ]; then
     fi
   done
 fi
-d=tmp_fd_mpi2d
+R=`pwd`                    # the repository root
+d=fd_checks/tests/fd_mpi2d   # scratch directory
 rm -rf $d
 mkdir -p $d
 cd $d || exit 1
@@ -58,7 +59,7 @@ for c in "arc:-full_space 1 -stop_time_yr 13" "hp:-stop_time_yr 26"; do
   opt=${c#*:}
   for n in 1 2 4; do
     mkdir -p $name/n$n
-    ( cd $name/n$n && OMP_NUM_THREADS=1 $mpi -np $n ../../../bin/rsf_solve -geom_file ../../geom_$name.in -rsf_file ../../rsf_$name.dat \
+    ( cd $name/n$n && OMP_NUM_THREADS=1 $mpi -np $n $R/bin/rsf_solve -geom_file ../../geom_$name.in -rsf_file ../../rsf_$name.dat \
         -rsf_ic_file ../../ic_$name.in $common $opt $extra > run.log 2>&1 )
   done
   ok=1

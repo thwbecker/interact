@@ -5,7 +5,8 @@
 # 1e-5. Run from the repository root after make bin/rsf_solve; a few minutes.
 # usage: test_fd_halfplane.sh [further rsf_solve options, e.g. "-fd_hp_method dwn"]
 extra=${1-}
-d=tmp_fd_halfplane
+R=`pwd`                    # the repository root
+d=fd_checks/tests/fd_halfplane   # scratch directory
 rm -rf $d
 mkdir -p $d
 cd $d || exit 1
@@ -27,7 +28,7 @@ with open("geom.in", "w") as g, open("rsf.dat", "w") as r, open("ic.in", "w") as
         r.write(f"{a[i]:.6f} {b[i]:.6f}\n")
         ic.write(f"{tau0[i]:.8e} 1e-9\n")
 PYEOF
-../bin/rsf_solve -geom_file geom.in -rsf_file rsf.dat -rsf_ic_file ic.in -dc 0.016 -sigma_init 50e6 -v0 1e-6 -f0 0.6 \
+$R/bin/rsf_solve -geom_file geom.in -rsf_file rsf.dat -rsf_ic_file ic.in -dc 0.016 -sigma_init 50e6 -v0 1e-6 -f0 0.6 \
   -vpl 1e-9 -shear_modulus 3.24e10 -s_wave_speed 3464 -rtol 1e-6 -stop_time_yr 1e-6 -fd_mode 1 $extra > run.log 2>&1
 dev=`grep 'static gate: rel dev of Ks' run.log | sed 's/.*from Is \([0-9.e+-]*\).*/\1/'`
 if [ -n "$dev" ] && awk -v d=$dev 'BEGIN{exit !(d < 1e-5)}'; then

@@ -22,7 +22,7 @@
 # usage: fully_dynamic/benchmarks/run_orient2d.sh [cases] [dz_m] [tend_yr] [s_Pa_per_s] [mpi]
 #   cases "ss90 th90 th60 th45 th30 mv45 mv30 mv60" (default all), dz 100, tend 1500 (cs) and
 #   min(tend, 1000) (mv), s 1.6e-3, mpi "" (e.g. "mpirun -np 4" for the FD runs of the mv cases).
-# Output: orient2d_<case>_dz<dz>/qd, /fd (th cases: bp3_thrust_<dip>_dz<dz>), then
+# Output: fd_checks/orient2d/orient2d_<case>_dz<dz>/qd, /fd (th cases: fd_checks/bp3/bp3_thrust_<dip>_dz<dz>), then
 #   python3 fully_dynamic/benchmarks/orient2d_summary.py [those directories]
 cases=${1-ss90 th90 th60 th45 th30 mv45 mv30 mv60}
 dz=${2-100}
@@ -37,10 +37,10 @@ for c in $cases; do
     th*)
       dip=${c#th}
       fully_dynamic/benchmarks/run_bp3.sh $dip thrust $dz $tend "q f" > /dev/null
-      echo "$c: bp3_thrust_${dip}_dz$dz"
+      echo "$c: fd_checks/bp3/bp3_thrust_${dip}_dz$dz"
       ;;
     ss90)
-      out=orient2d_ss90_dz$dz
+      out=fd_checks/orient2d/orient2d_ss90_dz$dz
       mkdir -p $out/qd $out/fd
       python3 - $dz $out << 'PY'
 import sys
@@ -66,7 +66,7 @@ PY
     mv*)
       th=${c#mv}
       te=`python3 -c "print(min($tend, 1000))"`
-      out=orient2d_mv${th}_dz$dz
+      out=fd_checks/orient2d/orient2d_mv${th}_dz$dz
       mkdir -p $out/qd $out/fd
       python3 - $dz $th $s $out << 'PY'
 import sys, numpy as np

@@ -5,7 +5,8 @@
 # (b) its lower half turned to 30.001 degrees: two faults on the several-fault surface path.
 # (b) must reproduce (a) at two stations to the kink's own effect (2e-4 of the peak rate);
 # (c) the lower half dipping 50 degrees with -calc_sigma_dot must run. About 3 minutes.
-d=tmp_fd3d_msurf
+R=`pwd`                    # the repository root
+d=fd_checks/tests/fd3d_msurf   # scratch directory
 rm -rf $d; mkdir -p $d && cd $d
 python3 - << 'PYEOF'
 import numpy as np
@@ -35,8 +36,8 @@ with open("rsf.dat","w") as r, open("ic.in","w") as ic:
             ic.write(f"{50e6*(a*np.arcsinh(v/(2e-6)*np.exp((0.6+b*np.log(1e-6/1e-9))/a))):.8e} {v:.6e}\n")
 PYEOF
 O="-rsf_file ../rsf.dat -rsf_ic_file ../ic.in -sigma_init 50e6 -dc 0.04 -stop_time_yr 0.00003 -track_events 1 -vel_event 1e-3 -fd_mode 1 -rsf_slip_mode 1 -fd_stations 27,35 -fd_surface_grade 0 -fd_surface_ext 2 -fd_surface_extend 0"
-for t in S K; do mkdir -p $t; ( cd $t && ../../bin/rsf_solve -geom_file ../geom_$t.in $O > run.log 2>&1 ); done
-mkdir -p K50; ( cd K50 && ../../bin/rsf_solve -geom_file ../geom_K50.in $O -calc_sigma_dot 1 > run.log 2>&1 )
+for t in S K; do mkdir -p $t; ( cd $t && $R/bin/rsf_solve -geom_file ../geom_$t.in $O > run.log 2>&1 ); done
+mkdir -p K50; ( cd K50 && $R/bin/rsf_solve -geom_file ../geom_K50.in $O -calc_sigma_dot 1 > run.log 2>&1 )
 python3 - << 'PYEOF'
 import numpy as np
 ok = True; e = 0.0; s = 0.0

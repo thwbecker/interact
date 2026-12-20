@@ -8,14 +8,14 @@
 # 2026-12-08 held it constant by mistake). Add "-calc_sigma_dot 0" as extra and a tag (e.g.
 # constsig) for a constant normal stress variant. QD (BP3-QD, radiation damping) and with dynamic
 # phases (BP3-FD) with all-cell series (rsf_series.bin, for moments), into
-# bp3_<sense>_<dip>_dz<dz>[_<tag>]/qd and /fd.
+# fd_checks/bp3/bp3_<sense>_<dip>_dz<dz>[_<tag>]/qd and /fd (fd_checks/ holds all FD check runs).
 #
 # usage: fully_dynamic/benchmarks/run_bp3.sh [dip_deg] [thrust|normal] [dz_m] [tend_yr] [parts] [extra] [tag]
 #   dip 30, 60 or 90 (default 60); sense thrust (default) or normal; dz 100 (the benchmark suggests
 #   25 m; the dynamic phases cost more with smaller dz); tend 1500 (the benchmark's); parts "q f"
 #   (QD, FD; default both); extra: further rsf_solve options for both runs (e.g. "-calc_sigma_dot 0");
 #   tag: appended to the output directory name (e.g. constsig, to keep such runs apart).
-# Then: python3 fully_dynamic/benchmarks/bp3_summary.py bp3_<sense>_<dip>_dz<dz> (events against
+# Then: python3 fully_dynamic/benchmarks/bp3_summary.py fd_checks/bp3/bp3_<sense>_<dip>_dz<dz> (events against
 # Erickson et al. 2023) and bp3_to_seas.py (SEAS on-fault station files).
 # Run from the repository root after make bin/rsf_solve. Sign convention as the Cascadia sections:
 # the fault dips towards +x, positive shear stress and loading give thrust motion; normal faulting
@@ -35,7 +35,7 @@ case $sense in
   normal) sgn=-1 ;;
   *) echo "sense must be thrust or normal"; exit 1 ;;
 esac
-out=bp3_${sense}_${dip}_dz$dz${tag:+_$tag}
+out=fd_checks/bp3/bp3_${sense}_${dip}_dz$dz${tag:+_$tag}
 mkdir -p $out
 cd $out
 python3 - $dip $sgn $dz << 'PY'

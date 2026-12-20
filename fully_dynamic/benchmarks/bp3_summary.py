@@ -2,7 +2,7 @@
 """Events of a run_bp3.sh run (QD and FD) against the BP3-QD results of Erickson et al. (2023, BSSA
 113, 499-523), with the paper's long-term metrics: time between events and event moment.
 
-Usage: bp3_summary.py bp3_<sense>_<dip>_dz<dz>[_<tag>] [--runs qd fd]
+Usage: bp3_summary.py fd_checks/bp3/bp3_<sense>_<dip>_dz<dz>[_<tag>] [--runs qd fd]
 For each run: event onsets (max slip rate above 1e-3 m/s, from rsf_events.dat, onsets within
 --merge_yr (default 1 yr) of the previous arrest merged, so that sub-events and the short FD phases
 of one earthquake count once), the time between events, the moment per unit length along strike

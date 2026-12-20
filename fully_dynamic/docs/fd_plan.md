@@ -3756,8 +3756,12 @@ slip at 0 / 5 / 10 / 12.5 / 15 km 3.918 / 3.954 / 3.797 / 3.075 / 2.363 m agains
 91.48, two-sided 91.85; rsf_solve before 99.95 at 50 m). Phase wall time unchanged (99 s), lag data
 492 against 288 MB.
 
-50 m (bp3_thrust_90_dz50_tail, -fd_tail 1, still running to 300 yr at the time of writing): slip at
-the surface 3.935 m at the end of phase 1 (100 m 3.918, sem2dpack 3.992 m). sem2dpack's own
+50 m (fd_checks/bp3/bp3_thrust_90_dz50_tail, -fd_tail 1, to 300 yr, finished 2026-12-20): first
+event at 183.917 yr, mean slip 1.5173 m (100 m 1.5088), peak 15.0 m/s (100 m 12.9, sem2dpack 16.9);
+slip at 0 / 5 / 10 / 12.5 / 15 km 3.935 / 3.973 / 3.814 / 3.084 / 2.370 m (100 m 3.918 / 3.954 /
+3.797 / 3.075 / 2.363; sem2dpack 3.992 / 4.002 / 3.848 / 3.291 / 2.401); second event at 275.619
+yr, 91.70 yr after the first, mean slip 0.9503 m (100 m 0.9595). Phase wall times 1121 and 905 s.
+The deficit at 12.5 km (6 percent) does not change from 100 to 50 m; not explained. sem2dpack's own
 resolution, single rupture: elements 200 to 100 m change its potency by 0.1 percent, the
 Kelvin-Voigt row by 0.04 percent; fsrup 100 m against sem2dpack 100 m: 1.003 (every lag), 1.017
 (tol 1e-2 with -fd_tail).

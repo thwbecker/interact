@@ -87,7 +87,7 @@ Checks (definitions in the scripts; full record in fd_plan.md, 2026-12-20):
 | the same at -fd_tol 1e-2 | same | before 0.29; reflected fix only 0.876; with -fd_tail 1.018 |
 | BP3-FD 90 degrees, 100 m, first event | sem2dpack h0 0.2 km | slip at 0 to 15 km within 1.2 to 6.6 percent (before 27 to 35 percent low); peak 12.9 m/s (sem2dpack 16.9) |
 | BP3-FD 90 degrees, 100 m, time between events 1 and 2 | sem2dpack 91.48 / 91.85 yr | 91.67 yr (before 99.95) |
-| BP3-FD 90 degrees, 50 m | sem2dpack | see fd_plan.md (run bp3_thrust_90_dz50_tail on walter) |
+| BP3-FD 90 degrees, 50 m (fd_checks/bp3/bp3_thrust_90_dz50_tail) | sem2dpack h0 0.2 km | slip at 0 to 15 km within 0.7 to 6.3 percent (100 m: 1.2 to 6.6), mean 1.5173 m (100 m 1.5088); peak 15.0 m/s; events 1 and 2 91.70 yr apart |
 
 The cycle path itself (coarse history, step factor, normal-stress coupling) was ruled out: those
 settings left BP3's first event unchanged to 4 digits. In a whole plane (Toeplitz tables, no tail
@@ -105,8 +105,9 @@ treatment) the window tolerance changes BP3's first event by 1e-4 and the second
    (run_cascadia_cycles.sh, plot_cascadia_compare.py; at 250 m), BP3-FD at 30 and 60 degrees, the
    orientation study (run_orient2d.sh). The earlier conclusion that QD and FD differ little on the
    Cascadia sections came from the faulty tables.
-2. BP3-FD 90 degrees at 50 m to 300 yr (convergence; bp3_thrust_90_dz50_tail on walter) and
-   against sem2dpack over several cycles (run_fd_checks.sh, with the new runs).
+2. BP3-FD 90 degrees against sem2dpack over several cycles (run_fd_checks.sh, with the new runs;
+   50 m to 300 yr done, see the table above). Open: slip 6 percent low at 12.5 km at both 100
+   and 50 m.
 3. Tail treatment for the Toeplitz builder (fd_pair_build: parallel straight pairs, whole plane
    and stepovers); small effect in BP3 whole plane, not yet quantified for stepover sequences.
 4. Reflected tail beyond the reflected window (-fd_hpdwn_win 1.5) is still dropped; check with 3.
@@ -145,7 +146,13 @@ matrix even in dynamic runs, which overflows at 100 m): on walter in ~/progs/src
 
 The comparison script of the last runs, which reuses results already present:
 `fully_dynamic/benchmarks/sem2dpack_bp3/run_fd_checks.sh [sem2dpack binary] [threads]`
-(output fd_checks/summary.txt; on walter the results of 2026-12-20 are there).
+(output fd_checks/sem2dpack_bp3/summary.txt; on walter the results of 2026-12-20 are there).
+
+Run directories (2026-12-20): all FD check runs and the test scratch directories are under
+fd_checks/ in the repository root (not under git): bp3/, orient2d/, thomas2014/ (written by
+run_bp3.sh, run_orient2d.sh, run_thomas2014.sh), sem2dpack_bp3/ (run_fd_checks.sh),
+sem2dpack_rupture/ (single-rupture comparison), tpv14/, and tests/ (run_tests.sh and the e2e
+scripts, formerly tmp_* in the root). fd_checks/README.md lists them, with the BP3 runs.
 
 Runs that take long: tables of in-plane half-plane cases scale with N^2 times the window
 (800 elements of 50 m: 3.5 GB of lag data since the window fix of 2026-12-20, 2 GB before;
