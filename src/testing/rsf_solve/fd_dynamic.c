@@ -40,6 +40,17 @@ static int run_fsrup(int argc, char **argv);
 #include <math.h>
 #include "fd_opts.h"
 #include "fd_march.h"
+#include <time.h>
+
+extern double fd_prof[8];   /* fd_march.c: wall seconds of the marcher parts */
+
+/* wall clock in s (fsrup timings) */
+static double fsrup_now(void)
+{
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return ts.tv_sec + 1e-9*ts.tv_nsec;
+}
 
 int main(int argc, char **argv)
 {
@@ -460,6 +471,7 @@ static int run_hd(int argc, char **argv)
 static int run_fsrup(int argc, char **argv)
 {
   double AL, BE, RHO, sense, Lf, hf, top, T, dip, dt, ang, sd[2], tol, tt, vpk, rt_top, along;
+  double tb0, tb1, tm0, tm1;          /* wall clock: table build, marching */
   int hp, nf, N, i, nsteps, n, ntop, nbot;
   struct fd_segment seg[1];
   struct fd_seglist segs;
@@ -522,7 +534,9 @@ static int run_fsrup(int argc, char **argv)
   segs.gidx = gidx;
   fd_tables_set_halfplane(hp ? 1 : 0);
   tol = fd_arg("-fd_fsrup_tol") ? atof(fd_arg("-fd_fsrup_tol")) : 1e-12;
+  tb0 = fsrup_now();
   pairs[0] = fd_pair_build(seg, seg, FD_MODE_INPLANE, dt, 1.0, AL, BE, RHO, tol, nsteps + 2, 1, 0, err);
+  tb1 = fsrup_now();
   if(!pairs[0]){
     fprintf(stderr, "table build failed: %s\n", err);
     return 1;
@@ -579,6 +593,9 @@ static int run_fsrup(int argc, char **argv)
       fprintf(fst, " %g", (ist[k] + 0.5)*hf);
     fprintf(fst, " m\n");
   }
+  for(i = 0; i < 8; i++)
+    fd_prof[i] = 0.0;
+  tm0 = fsrup_now();
   for(n = 0; n < nsteps; n++){
     if(fd_step_slipweak(s, st, &fr, 1)){
       fprintf(stderr, "step %d failed\n", n);
@@ -600,6 +617,7 @@ static int run_fsrup(int argc, char **argv)
       fprintf(fst, "\n");
     }
   }
+  tm1 = fsrup_now();
   if(fst){
     fclose(fst);
     sprintf(fn, "%s_slip.dat", outp);
@@ -616,5 +634,9 @@ static int run_fsrup(int argc, char **argv)
   printf("fd_dynamic fsrup %s %s: dip %g, fault %g km / %g m, top %g m, %d steps: |slip| top / middle / bottom %.3f / %.3f / %.3f m; arrival at the top %.3f s; peak slip rate %.2f m/s\n",
          sense < 0.0 ? "thrust" : "normal", hp ? "half plane" : "full plane", dip, Lf/1e3, hf, top, nsteps,
          fabs(st->delta[ntop]), fabs(st->delta[nf/2]), fabs(st->delta[nbot]), rt_top, vpk);
+  /* wall times: the table build, and the marching split as fd_march.c counts it (history sums,
+     static part, local solve, push of the new step, other); for the speed comparisons */
+  printf("fd_dynamic fsrup timing: tables %.2f s, marching %.2f s (history %.2f, static %.2f, solve %.2f, push %.2f, other %.2f, dense products %.2f s)\n",
+         tb1 - tb0, tm1 - tm0, fd_prof[0], fd_prof[1], fd_prof[2], fd_prof[3], fd_prof[5], fd_prof[7]);
   return 0;
 }

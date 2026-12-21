@@ -3761,7 +3761,8 @@ event at 183.917 yr, mean slip 1.5173 m (100 m 1.5088), peak 15.0 m/s (100 m 12.
 slip at 0 / 5 / 10 / 12.5 / 15 km 3.935 / 3.973 / 3.814 / 3.084 / 2.370 m (100 m 3.918 / 3.954 /
 3.797 / 3.075 / 2.363; sem2dpack 3.992 / 4.002 / 3.848 / 3.291 / 2.401); second event at 275.619
 yr, 91.70 yr after the first, mean slip 0.9503 m (100 m 0.9595). Phase wall times 1121 and 905 s.
-The deficit at 12.5 km (6 percent) does not change from 100 to 50 m; not explained. sem2dpack's own
+The deficit at 12.5 km (6 percent) does not change from 100 to 50 m; not explained (resolved below:
+a measurement artefact). sem2dpack's own
 resolution, single rupture: elements 200 to 100 m change its potency by 0.1 percent, the
 Kelvin-Voigt row by 0.04 percent; fsrup 100 m against sem2dpack 100 m: 1.003 (every lag), 1.017
 (tol 1e-2 with -fd_tail).
@@ -4677,3 +4678,73 @@ the prototype dumps to 1e-12) delivered 2026-10-17.
 3. Enhanced weakening (thermal pressurization, flash heating): the
    literature puts the largest QD/FD differences there; not in scope so
    far.
+
+### The 6 percent deficit at 12.5 km in BP3-FD 90 degrees: a measurement artefact (2026-12-20, Claude Code on walter)
+
+cmp_event1.py took the rsf_solve event slip from the series record just before the dynamic phase,
+but the sem2dpack slip from its last fault record before onset, which is 0.09 yr earlier (its
+records before an event are about 0.1 yr apart). The sem2dpack interval therefore includes the late
+nucleation slip, up to 0.17 m at 12 to 13 km (the hypocentre). With the rsf_solve slip taken over
+the same interval (series record nearest the same time before its own onset), event 1 slip at
+0 / 5 / 10 / 12.5 / 15 km against sem2dpack (one-sided, h0 0.2 km): 50 m -1.4 / -0.7 / -0.9 / -0.8 /
+-0.9 percent, 100 m -1.8 / -1.2 / -1.3 / -3.8 / -1.6 percent; converging with refinement.
+cmp_onset.py (new, fully_dynamic/benchmarks/sem2dpack_bp3) compares the state before the event at
+fixed times before each code's own onset: at 5 and 1 yr before, log10 theta and log10 V agree to
+about 0.05 and shear stress to 0.03 MPa at all depths (normal stress constant, vertical fault);
+0.1 yr before, the nucleation zone differs slightly (log10 V -8.18 against -7.92 at 12 km), which
+fits the onsets 0.07 yr apart (183.917 against 183.990 yr). Rupture times at the stations, relative
+to the earliest (12.5 km on both sides), agree to 0.1 to 0.3 s (sem2dpack records 0.1 s apart);
+peak slip rates within 10 percent except at 7.5 km (2.56 against 1.81 m/s) and 17.5 km (1.16
+against 1.87). cmp_event1.py and cmp_onset.py now use the same interval on both sides.
+Still different: slip below 16 km (velocity strengthening), where sem2dpack keeps slipping after
+the dynamic phase (max V below 1e-3 m/s only 36 days after onset; rsf_solve after 1667 s): at
+17.5 / 20 km rsf_solve 1.04 / 0.18 m, sem2dpack 0.90 / 0.00 m at the end of its dynamic phase and
+1.63 / 1.05 m 36 days later. Not checked yet which code's afterslip is right (next: rsf_solve QD
+alone after the hand-back, and sem2dpack's switch back to quasi-static).
+
+### BP3-FD 90 degrees: afterslip agrees with sem2dpack (2026-12-21, Claude Code on walter)
+
+The open item of 2026-12-20 (rsf_solve below 1e-3 m/s 1667 s after onset, sem2dpack only after 36
+days) came from the sem2dpack output: its dynamic phase ends 23.6 s after onset with max V still
+1.1e-2 m/s, and its next fault record is 36.5 days later, so "36 days" was a record time, not the
+time V fell below 1e-3. cmp_afterslip.py (new, benchmarks/sem2dpack_bp3) compares both codes at the
+same times after each code's own onset (rsf_solve onset from rsf_events.dat: the series has no
+records inside a phase), slip from the same interval before onset as cmp_event1.py. The rsf_solve
+station files (fltst_dp*, every 0.1 yr when slow) fill the gap of the all-cell series (records
+every 1 yr below 1e-6 m/s), within 1 to 3 days of sem2dpack's record times (rsf_solve later, so its
+slip there is if anything overestimated). 50 m against h0 0.2 km, one-sided:
+
+| down dip | 36 d | 73 d | 0.5 yr | 1 yr | 3 yr | 10 yr |
+|---|---|---|---|---|---|---|
+| 17.5 km rsf / sem [m] | 1.604 / 1.632 | 1.684 / 1.713 | 1.809 / 1.834 | 1.915 / 1.939 | 2.113 / 2.129 | 2.370 / 2.378 |
+| 20 km | 1.031 / 1.047 | 1.146 / 1.162 | 1.316 / 1.333 | 1.463 / 1.478 | 1.726 / 1.738 | 2.069 / 2.071 |
+| 25 km | 0.359 / 0.361 | 0.489 / 0.495 | 0.691 / 0.699 | 0.870 / 0.876 | 1.189 / 1.196 | 1.613 / 1.607 |
+
+log10 V at the stations agrees to 0.02 to 0.03 (25 km after 0.5 yr: 0.11 to 0.13, rsf_solve slower).
+Differences are 0.4 to 2 percent, shrinking with time, the same order as the coseismic slip
+differences at 50 m; not checked at 100 m. With this, event 1 of BP3-FD 90 degrees agrees with
+sem2dpack in the state before the event, coseismic slip, rupture times and afterslip.
+
+### Default window tolerance 1e-3 in the in-plane half plane (2026-12-21, Claude Code on walter; Thor's decision)
+
+Step 3 of fd_2d_validation_plan.md (single rupture, vertical, to the surface, against sem2dpack 50 m,
+graded mesh, ngll 5): at -fd_tol 1e-2 the potency ratio is 1.015 / 1.016 / 1.016 / 1.013 at 200 / 100 /
+50 / 25 m, a bias set by the window; at 1e-3 1.0146 / 1.0097 / 1.0056 / 1.0031, converging about
+linearly; every lag at 50 m 1.0011. Whole plane (Toeplitz, 1e-2) 1.0145 / 1.0080 / 1.0048 / 1.0032.
+Cost of 1e-3: 10 to 15 percent more wall time, 2 percent more memory (fd_dynamic fsrup, 32 threads).
+rsf_fd.c: the default of -fd_tol is now 1e-3 when the tables are in-plane half plane (fd->hpdwn) and
+-fd_tol is not given; 1e-2 elsewhere (antiplane, whole plane, 3-D). The compression tolerance stays
+1e-7 unless -fd_tol is given (then 1e-5 times it, as before). Runs before this date used 1e-2
+throughout.
+
+### BP3-FD 90 degrees: event 3 differs from sem2dpack (2026-12-21, open)
+
+To 600 yr: sem2dpack (one-sided, h0 0.2 km) 183.99, 275.47, 368.25, 463.10, 557.01 yr (mean slip
+1.53, 0.95, 1.27, 1.11, 1.16 m); rsf_solve 100 m 183.93, 275.60, 395.58, 485.73, 597.31 (1.51, 0.96,
+1.62, 0.88, 1.58); 50 m 183.92, 275.62, 409.16, 496.20 (1.52, 0.95, 1.82, 0.30). The difference arises
+in the interseismic period after event 2: to about 345 yr the state agrees (tau within 0.1 MPa, V near
+11 to 16.5 km within 5 percent); at 346 to 352 yr sem2dpack has a slow transient at 14 to 15 km (V
+3.8e-10 to 7e-10 m/s and back), at 366 yr a second that nucleates event 3 at 12.8 km; rsf_solve (50 and
+100 m alike) creeps smoothly, no transient. -rtol 1e-8 (100 m): event 3 at 393.34 yr, no transient,
+so not the QD step control. Running: sem2dpack two-sided h0 0.2 km and one-sided h0 0.1 km to 420 yr.
+(These runs used -fd_tol 1e-2; the event-3 difference is in the QD part.)

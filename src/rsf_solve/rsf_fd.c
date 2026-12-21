@@ -20,7 +20,7 @@
     -fd_vback <m/s>     return threshold (default 1e-4)
     -fd_vmax_abort <m/s> a 2-D dynamic phase ends the run with an error above this slip rate or at a
                         non-finite one (default 1e3)
-    -fd_tol <f>         window tolerance (default 1e-2)
+    -fd_tol <f>         window tolerance (default 1e-2; in-plane half plane 1e-3)
     -fd_ctol <f>        compression tolerance of the dense tables of non-parallel pairs,
                         relative to the window envelope (default 1e-5 fd_tol; 0: full windows)
     -fd_et <f>          collocation offset (default 1.0)
@@ -146,6 +146,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   struct fd_vars *fd;
   PetscInt mode = 0, i, n2d = 0, nanti = 0, n3d = 0;
   PetscBool set = PETSC_FALSE;
+  PetscBool tol_set = PETSC_FALSE;      /* -fd_tol given: no mode-dependent default */
   PetscMPIInt size;
   PetscFunctionBeginUser;
   rsf->fd = NULL;
@@ -193,8 +194,8 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_vsw",&fd->vsw,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_vmax_abort",&fd->vmax_abort,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_vback",&fd->vback,NULL));
-  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_tol",&fd->tol,NULL));
-  fd->ctol = 1e-5*fd->tol;
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_tol",&fd->tol,&tol_set));
+  fd->ctol = 1e-5*fd->tol;              /* 1e-7 unless -fd_tol is given (also for the half-plane default below) */
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_ctol",&fd->ctol,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_et",&fd->et,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_xi",&fd->xi,NULL));
@@ -303,6 +304,12 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
     fd->hpdwn = PETSC_TRUE;
     fd->halfplane = PETSC_FALSE;
   }
+  /* in-plane half plane: window tolerance 1e-3 by default. At 1e-2 single ruptures keep a potency
+     excess of 1.5 percent against sem2dpack that does not shrink with the element size; at 1e-3 it
+     converges (1.015 / 1.010 / 1.006 / 1.003 at 200 / 100 / 50 / 25 m) for 10 to 15 percent more
+     time (fully_dynamic/docs/fd_2d_validation.md, 2026-12-21). Elsewhere 1e-2 stays. */
+  if(fd->hpdwn && !tol_set)
+    fd->tol = 1e-3;
   fd_tables_set_halfplane(fd->hpdwn ? 1 : 0);
   PetscCheck(rsf->state_law == RSF_AGING_LAW,PETSC_COMM_WORLD,PETSC_ERR_SUP,"-fd_mode: aging law only (-state_law 1) in this version");
   fd->mu = shear_modulus_si;

@@ -21,7 +21,6 @@ if not ev:
 k0, k_below, t_on = ev[0]
 k_on = k0 + 1
 ph = [float(m.group(1)) for m in (re.search(r"rsf_fd: phase 1: t ([0-9.]+) yr.*over ([0-9.]+) s", l) for l in open(f"{rd}/fd/run.log")) if m]
-r_dyn = f[3][k_below] - f[3][k0]
 # sem2dpack
 hdr = open(f"{sd}/Flt05_sem2d.hdr").read().split("\n"); nx, nd = map(int, hdr[1].split())
 xs = np.loadtxt(f"{sd}/Flt05_sem2d.hdr", skiprows=4)[:, 0]; ws = np.gradient(xs)
@@ -31,6 +30,12 @@ tab = [l.split() for l in open(f"{sd}/Flt05_time_sem2d.tab")][:nt]
 ts = np.array([float(r[2]) for r in tab]); dyn = np.array([r[4] == "T" for r in tab])
 vs = np.abs(fs[:, 1, :]).max(axis=1)
 s_on = int(np.argmax(vs >= 1e-3)); s0 = s_on - 1
+# rsf_solve slip over the same interval as sem2dpack's: from the series record at the time of the last
+# sem2dpack record before its onset (sparse, about 0.1 yr before; the interval includes late nucleation
+# slip, up to 0.17 m at 12 to 13 km; until 2026-12-20 the rsf_solve slip started just before the phase
+# and showed a 6 percent deficit there that is not in the solution)
+ka = int(np.argmin(abs(t - (t_on - (ts[s_on] - ts[s0])/3.15576e7))))
+r_dyn = f[3][k_below] - f[3][ka]
 kd = [i for i in np.where(dyn)[0] if i >= s_on - 1]
 s_dynend = kd[0] if kd else s_on
 while s_dynend + 1 < nt and dyn[s_dynend + 1]:

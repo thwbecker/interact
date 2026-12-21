@@ -111,9 +111,13 @@ slip).
 A 2-D phase stops the run with an error when a slip rate becomes non-finite or
 exceeds `-fd_vmax_abort` (1e3 m/s), as a guard against numerical instability.
 
-Window. Lags are kept while |W| exceeds `-fd_tol` (1e-2) times the static
-interaction envelope; tightening to 1e-3 changed BP1-FD results by less than
-the printed precision. `-fd_lmax` caps the window (memory), which is
+Window. Lags are kept while |W| exceeds `-fd_tol` (1e-2; 1e-3 in the in-plane
+half plane) times the static interaction envelope; tightening to 1e-3 changed
+BP1-FD results by less than the printed precision. In the in-plane half plane
+1e-2 leaves single ruptures 1.5 percent too large in potency against sem2dpack
+at every element size, 1e-3 converges with the element size (1.010 / 1.006 /
+1.003 at 100 / 50 / 25 m) for 10 to 15 percent more time; hence its default
+there since 2026-12-21 (fully_dynamic/docs/fd_2d_validation.md). `-fd_lmax` caps the window (memory), which is
 appropriate when the natural window is set by distant pairs.
 
 ## 2. Verification
@@ -197,7 +201,7 @@ Time marching:
 
 History window and 2-D tables:
 
-- `-fd_tol <f>` (1e-2) window tolerance; `-fd_lmax <n>` (0 = natural bound)
+- `-fd_tol <f>` (1e-2; in-plane half plane 1e-3) window tolerance; `-fd_lmax <n>` (0 = natural bound)
   cap on the window in fine-grid lags.
 - `-fd_tail <0|1>` (1) in-plane dense pairs (the half plane, polylines, non-parallel
   segments): the lags beyond each entry's window, including the large-time series to
@@ -205,7 +209,7 @@ History window and 2-D tables:
   response to a slip rate that is constant over the window. 0 drops them (the behaviour
   before 2026-12-20, which made half-plane events 10 to 20 percent too small; see the
   section on the half-plane window below).
-- `-fd_ctol <f>` (1e-5 times `-fd_tol`) compression tolerance of the dense tables.
+- `-fd_ctol <f>` (1e-5 times `-fd_tol` when given, else 1e-7) compression tolerance of the dense tables.
 - `-fd_conv <0|2>` (2) history convolution: 0 direct sum; 2 hybrid, partitioned
   FFT for short substeps and direct for long ones (about three times the memory,
   fastest: BP1-FD at 50 m, history 14 s against 77 s). Results agree to roundoff.
@@ -423,8 +427,8 @@ Two errors of the dense in-plane tables made the fully dynamic events in a half 
    and more) the dropped sum acts as a damping. `-fd_tail 1` (the default) adds it to the last kept
    lag; the large-time series of the direct part makes the sum to infinity one evaluation.
 
-With both, BP3-FD at 90 degrees, 100 m: first-event slip within 1.2 to 6.6 percent of sem2dpack at
-0 to 15 km down dip (before: 27 to 35 percent low), time between the first two events 91.7 yr
+With both, BP3-FD at 90 degrees, 100 m: first-event slip within 1.2 to 3.8 percent of sem2dpack at
+0 to 15 km down dip (50 m: 0.7 to 1.4 percent; slip over the same interval on both sides) (before: 27 to 35 percent low), time between the first two events 91.7 yr
 against 91.5 / 91.9 yr (one- and two-sided sem2dpack; before: 100.0 yr). A single rupture on a
 vertical fault from the surface agrees with sem2dpack to 0.5 percent in final slip with full windows
 and to 2 percent at -fd_tol 1e-2 (fully_dynamic/benchmarks/sem2dpack_rupture). The whole plane and

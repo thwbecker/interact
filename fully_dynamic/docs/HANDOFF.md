@@ -85,9 +85,9 @@ Checks (definitions in the scripts; full record in fd_plan.md, 2026-12-20):
 | TPV205-2D, whole plane, C 50 m | Dunham MDSBI 6.25 m (ref/) | arrivals +7 to +25 ms, final slip within 0.7 percent |
 | single rupture, vertical fault from the surface, 100 m, every lag | sem2dpack master, 200 m elements | potency 1.004, slip within 0.6 percent (whole plane 1.009 at 50 m) |
 | the same at -fd_tol 1e-2 | same | before 0.29; reflected fix only 0.876; with -fd_tail 1.018 |
-| BP3-FD 90 degrees, 100 m, first event | sem2dpack h0 0.2 km | slip at 0 to 15 km within 1.2 to 6.6 percent (before 27 to 35 percent low); peak 12.9 m/s (sem2dpack 16.9) |
+| BP3-FD 90 degrees, 100 m, first event | sem2dpack h0 0.2 km | slip at 0 to 15 km within 1.2 to 3.8 percent (before the fix 27 to 35 percent low); peak 12.9 m/s (sem2dpack 16.9) |
 | BP3-FD 90 degrees, 100 m, time between events 1 and 2 | sem2dpack 91.48 / 91.85 yr | 91.67 yr (before 99.95) |
-| BP3-FD 90 degrees, 50 m (fd_checks/bp3/bp3_thrust_90_dz50_tail) | sem2dpack h0 0.2 km | slip at 0 to 15 km within 0.7 to 6.3 percent (100 m: 1.2 to 6.6), mean 1.5173 m (100 m 1.5088); peak 15.0 m/s; events 1 and 2 91.70 yr apart |
+| BP3-FD 90 degrees, 50 m (fd_checks/bp3/bp3_thrust_90_dz50_tail) | sem2dpack h0 0.2 km | slip at 0 to 15 km within 0.7 to 1.4 percent, 1 percent at the hypocentre (12.5 km) (slip over the same interval as sem2dpack's, from its last fault record before onset; see the entry of 2026-12-20 in fd_plan.md on the 12.5 km deficit, which was a measurement artefact); mean 1.5173 m (100 m 1.5088); peak 15.0 m/s; events 1 and 2 91.70 yr apart |
 
 The cycle path itself (coarse history, step factor, normal-stress coupling) was ruled out: those
 settings left BP3's first event unchanged to 4 digits. In a whole plane (Toeplitz tables, no tail
@@ -106,8 +106,12 @@ treatment) the window tolerance changes BP3's first event by 1e-4 and the second
    orientation study (run_orient2d.sh). The earlier conclusion that QD and FD differ little on the
    Cascadia sections came from the faulty tables.
 2. BP3-FD 90 degrees against sem2dpack over several cycles (run_fd_checks.sh, with the new runs;
-   50 m to 300 yr done, see the table above). Open: slip 6 percent low at 12.5 km at both 100
-   and 50 m.
+   50 m to 300 yr done, see the table above). Afterslip below 16 km agrees (1 to 2 percent at 17.5,
+   20, 25 km from 36 days to 10 yr, cmp_afterslip.py; the earlier "36 days" was sem2dpack's record
+   spacing). Runs to 600 yr started 2026-12-21 (fd_checks/validation/s5).
+2b. BP3-FD 90 degrees, event 3: rsf_solve has no slow transient at 14 to 15 km after event 2 that
+   sem2dpack has; event 3 at 396 / 409 yr (100 / 50 m) against 368 yr (fd_plan.md, 2026-12-21).
+   Since 2026-12-21 -fd_tol defaults to 1e-3 in the in-plane half plane.
 3. Tail treatment for the Toeplitz builder (fd_pair_build: parallel straight pairs, whole plane
    and stepovers); small effect in BP3 whole plane, not yet quantified for stepover sequences.
 4. Reflected tail beyond the reflected window (-fd_hpdwn_win 1.5) is still dropped; check with 3.
