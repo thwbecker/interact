@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """
-plot_phase_diagram.py [rundir | table.txt] [-o phase_diagram]: regime
+plot_phase_diagram.py [rundir ... | table.txt] [-o phase_diagram]
+[--progress F]: regime
 diagrams of the Cattania setup for the aging law, the slip law and two
 state variables (b = 0.02; slip law with b = 0.01 as diamonds), from the
 si_* run directories in rundir (plot_antiplane.stats) or from a table
 written by plot_slip_space.py (columns law b a/b W/Linf events full alpha
-CV nlen period).
+CV nlen period). With several run directories the run with the most cells
+per min(L_inf, L_b) is used at each point. --progress F also uses runs that
+are not finished but have covered at least the fraction F of their length;
+they get a red ring, and onsets that depend on them are marked with "*".
 
 Per run:
   open circle       no catalog events
@@ -54,7 +58,17 @@ def ratio(ab):
     return 1.0 / (math.pi * (1.0 - ab) ** 2)
 
 
-def read(src):
+def read_all(srcs, progress=None):
+    """runs of several directories; finer cells replace coarser ones"""
+    res = {}
+    for src in srcs:
+        for k, s in read(src, progress).items():
+            if k not in res or s.get("cells", 0) > res[k].get("cells", 0):
+                res[k] = s
+    return res
+
+
+def read(src, progress=None):
     res = {}
     if src.endswith(".txt"):
         for line in open(src).readlines()[1:]:
@@ -69,8 +83,10 @@ def read(src):
     for d in sorted(glob.glob(os.path.join(src, "si_*_b*_ab*_X*"))):
         nm = os.path.basename(d)
         law = nm.split("_")[1]
+        if not os.path.isdir(d) or ".failed." in nm:
+            continue
         try:
-            s = cr.load(d)
+            s = cr.load(d, progress)
         except Exception as e:          # noqa: BLE001
             print("%s: not read (%s)" % (nm, e), file=sys.stderr)
             continue
@@ -86,6 +102,10 @@ def read(src):
 
 def coarse(s):
     return s.get("coarse", False)
+
+
+def unfinished(s):
+    return s.get("done", 1.0) < 1.0
 
 
 def short(s):
@@ -141,6 +161,8 @@ def draw(res, mode, fn):
                 s = res[k]
                 x = k[3] * xfac(k[2], mode)
                 y = k[2] + off
+                if unfinished(s):
+                    a.scatter(x, y, marker="o", s=130, facecolor="none", edgecolor="C3", lw=0.8, zorder=5)
                 if coarse(s):
                     a.scatter(x, y, marker="x", s=14, color="0.75", lw=0.8, zorder=2)
                 elif s["n"] == 0:
@@ -172,7 +194,7 @@ def draw(res, mode, fn):
     fig.colorbar(sm, ax=ax, fraction=0.02, label="events per full-rupture cycle (partial ruptures)")
     fig.text(0.01, -0.04, "open: no events; grey dot: periodic full ruptures; triangle: full ruptures with longer "
              "period (number; 0 = none); coloured: partial ruptures (thick edge: no repetition); diamonds: b 0.01; "
-             "square: no event reaches 0.9 W; cross: under-resolved; "
+             "square: no event reaches 0.9 W; cross: under-resolved; red ring: run not finished; "
              "red: onset of partial ruptures" + ("" if xlb else "; dashed/dotted: constant W/L_b; grey band: "
                                                   "Cattania's onset W/L_inf 5 +- 2"), fontsize=7, color="0.35")
     fig.savefig(fn, dpi=150, bbox_inches="tight")
@@ -224,8 +246,12 @@ def main():
         i = args.index("-o")
         out = args[i + 1]
         del args[i:i + 2]
-    src = args[0] if args else "."
-    res = read(src)
+    progress = None
+    if "--progress" in args:
+        i = args.index("--progress")
+        progress = float(args[i + 1])
+        del args[i:i + 2]
+    res = read_all(args if args else ["."], progress)
     draw(res, "inf", out + ".png")
     draw(res, "b", out + "_Lb.png")
     draw(res, "nuc", out + "_Lnuc.png")
@@ -246,6 +272,9 @@ def main():
                 else:
                     s1, s2, s3 = ("%g to %g" % (lo, hi), "%.0f to %.0f" % (lo * r, hi * r),
                                   "%.1f to %.1f" % (lo * q, hi * q))
+                if any(x is not None and unfinished(res[(law, b, ab, x)]) for x in (lo, hi)) or \
+                        (hi is None and unfinished(res[(law, b, ab, xm)])):
+                    s1 += "*"
                 lines.append("%-6s %5.2f %6.3f %22s %22s %22s %8g" % (law, b, ab, s1, s2, s3, xm))
     open(out + "_onsets.txt", "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))

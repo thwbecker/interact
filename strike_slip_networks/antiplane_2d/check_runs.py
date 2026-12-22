@@ -69,13 +69,40 @@ def coarse_flags(s):
     return f
 
 
-def load(d):
-    if not os.path.isdir(d) or not pa.run_finished(d):
+def in_progress(d, fmin):
+    """params and events of a run that is not finished, if it has covered at
+    least the fraction fmin of its run length; None otherwise. As for a
+    finished run, the first quarter of the full run length is discarded. The
+    last event is left out, it may still be going on. Not cached."""
+    stop = log_value(d, "stop ")
+    if stop is None:
         return None
-    p, r = pa.analyze(d)
+    done = pa.read_monitor(d, (2,))[-1, 0] / stop
+    if done < fmin:
+        return None
+    p, r = pa._analyze(d)
+    k = r["on"] >= 0.25 * stop
+    k[-1:] = False
+    return p, {q: r[q][k] for q in ("on", "ln", "nuc")}, done
+
+
+def load(d, progress=None):
+    """statistics of a finished run, None if not finished; with progress
+    also of runs that have covered that fraction of their length ("done"
+    is the fraction covered)"""
+    if not os.path.isdir(d):
+        return None
+    done = 1.0
+    if pa.run_finished(d):
+        p, r = pa.analyze(d)
+    else:
+        q = in_progress(d, progress) if progress else None
+        if q is None:
+            return None
+        p, r, done = q
     s = pa.stats(p, r)
     c, c1, _ = resolution(d)
-    s.update(W=p["W"], ds=p["ds"], a=p["a"], b=p["b"], law=os.path.basename(d).split("_")[1].split("-")[0], cells=c, cells1=c1,
+    s.update(done=done, W=p["W"], ds=p["ds"], a=p["a"], b=p["b"], law=os.path.basename(d).split("_")[1].split("-")[0], cells=c, cells1=c1,
              longest=max(r["ln"]) / p["W"] if len(r["ln"]) else np.nan,
              stop=log_value(d, "stop "), vth=log_value(d, "|v| = "))
     return s

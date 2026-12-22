@@ -1,0 +1,20 @@
+law        b    a/b          onset W/L_inf            onset W/L_b          onset W/L_nuc    max X
+aging   0.02  0.100               32 to 45               13 to 18            9.1 to 12.8      128
+aging   0.02  0.200               23 to 32               11 to 16            8.3 to 11.6      128
+aging   0.02  0.300               16 to 23               10 to 15            7.5 to 10.8      128
+aging   0.02  0.400               11 to 16               10 to 14            7.1 to 10.3      128
+aging   0.02  0.500               11 to 16               14 to 20           10.2 to 14.8      128
+aging   0.02  0.625                8 to 11               18 to 25            8.0 to 11.0      128
+aging   0.02  0.750               5.7 to 8               29 to 41             5.7 to 8.0       90
+aging   0.02  0.875                8 to 11             163 to 224            8.0 to 11.0       23
+slip    0.02  0.100        none up to 362*         none up to 142         none up to 103      362
+slip    0.02  0.200        none up to 362*         none up to 180         none up to 131      362
+slip    0.02  0.300        none up to 256*         none up to 166         none up to 121      256
+slip    0.02  0.400            181 to 256*             160 to 226         116.2 to 164.3      256
+slip    0.02  0.500        none up to 181*         none up to 230         none up to 167      181
+slip    0.02  0.625        none up to 128*         none up to 290         none up to 128      128
+slip    0.02  0.750          none up to 32         none up to 163          none up to 32       32
+slip    0.02  0.875          none up to 11         none up to 224          none up to 11       11
+slip    0.01  0.300             181 to 256             118 to 166          85.4 to 120.7      256
+slip    0.01  0.500             90 to 181*             115 to 230          83.2 to 167.3      181
+two     0.02  0.500          none up to 45          none up to 57          none up to 42       45
