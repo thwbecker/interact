@@ -29,7 +29,10 @@
     -fd_fsrup_tol <f> window tolerance (1e-12: every lag), -fd_fsrup_first
     first-order marching, -fd_fsrup_nonormal no normal-stress coupling,
     -fd_fsrup_out <prefix> station series and final slip profile for
-    fully_dynamic/benchmarks/sem2dpack_rupture/cmp_fsrup.py; any -fd_* setting
+    fully_dynamic/benchmarks/sem2dpack_rupture/cmp_fsrup.py, -fd_fsrup_second <m>
+    a second parallel fault that far into the hanging wall, -fd_fsrup_nuc <m>
+    length of the nucleation zone (1200; it starts only just above strength,
+    use 2000 or more where faults interact); any -fd_* setting
     of fd_opts (e.g. -fd_tail 0, -fd_hp_method dwn).
 */
 static int run_hd(int argc, char **argv);
@@ -473,17 +476,20 @@ static int run_fsrup(int argc, char **argv)
   double AL, BE, RHO, sense, Lf, hf, top, T, dip, dt, ang, sd[2], tol, tt, vpk, rt_top, along;
   double tb0, tb1, tm0, tm1;          /* wall clock: table build, marching */
   int hp, nf, N, i, nsteps, n, ntop, nbot;
-  struct fd_segment seg[1];
+  struct fd_segment seg[2];
   struct fd_seglist segs;
-  struct fd_pair *pairs[1];
+  struct fd_pair *pairs[4];
   struct fd_sys *s;
   struct fd_state *st;
   struct fd_slipweak fr;
-  int *gidx[1];
+  int *gidx[2];
+  int nfl, j, m;                      /* faults (2 with -fd_fsrup_second), their indices */
+  double nuc;                         /* nucleation zone at the bottom, length along dip (-fd_fsrup_nuc, 1.2 km) */
+  double off;                         /* horizontal offset of the second fault into the hanging wall */
   char err[256];
   const char *outp;
   char fn[512];
-  FILE *fst;
+  FILE *fst[2];                       /* station series, one file per fault */
   FILE *fsl;
   double *trup;
   int ist[4];
@@ -525,23 +531,39 @@ static int run_fsrup(int argc, char **argv)
   seg[0].s[1] = sd[1];
   seg[0].X0[0] = 0.5*hf*sd[0];
   seg[0].X0[1] = -top + 0.5*hf*sd[1];
-  N = nf;
-  gidx[0] = malloc(sizeof(int)*nf);
-  for(i = 0; i < nf; i++)
-    gidx[0][i] = i;
-  segs.nseg = 1;
+  /* -fd_fsrup_second d: a second, parallel fault with the same elements, stresses and nucleation,
+     d m further into the hanging wall (the side the fault dips to); tests the cross-fault tables */
+  nuc = fd_arg("-fd_fsrup_nuc") ? atof(fd_arg("-fd_fsrup_nuc")) : 1.2e3;
+  nfl = 1;
+  off = 0.0;
+  if(fd_arg("-fd_fsrup_second")){
+    nfl = 2;
+    off = atof(fd_arg("-fd_fsrup_second"));
+    seg[1] = seg[0];
+    seg[1].X0[0] += (sd[0] < 0.0) ? -off : off;
+  }
+  N = nfl*nf;
+  for(j = 0; j < nfl; j++){
+    gidx[j] = malloc(sizeof(int)*nf);
+    for(i = 0; i < nf; i++)
+      gidx[j][i] = j*nf + i;
+  }
+  segs.nseg = nfl;
   segs.seg = seg;
   segs.gidx = gidx;
   fd_tables_set_halfplane(hp ? 1 : 0);
   tol = fd_arg("-fd_fsrup_tol") ? atof(fd_arg("-fd_fsrup_tol")) : 1e-12;
   tb0 = fsrup_now();
-  pairs[0] = fd_pair_build(seg, seg, FD_MODE_INPLANE, dt, 1.0, AL, BE, RHO, tol, nsteps + 2, 1, 0, err);
+  for(k = 0; k < nfl; k++)
+    for(j = 0; j < nfl; j++){
+      pairs[k*nfl + j] = fd_pair_build(seg + k, seg + j, FD_MODE_INPLANE, dt, 1.0, AL, BE, RHO, tol, nsteps + 2, 1, 0, err);
+      if(!pairs[k*nfl + j]){
+        fprintf(stderr, "table build failed: %s\n", err);
+        return 1;
+      }
+    }
   tb1 = fsrup_now();
-  if(!pairs[0]){
-    fprintf(stderr, "table build failed: %s\n", err);
-    return 1;
-  }
-  s = fd_sys_create(&segs, pairs, 1, NULL, NULL, FD_MODE_INPLANE, dt, AL, BE, RHO, -1);
+  s = fd_sys_create(&segs, pairs, nfl, NULL, NULL, FD_MODE_INPLANE, dt, AL, BE, RHO, -1);
   if(!s){
     fprintf(stderr, "fd_sys_create failed\n");
     return 1;
@@ -561,8 +583,8 @@ static int run_fsrup(int argc, char **argv)
     fr.mu_s[i] = 0.677;
     fr.mu_d[i] = 0.525;
     st->sigma0[i] = 120e6;
-    along = (i + 0.5)*hf;                       /* distance from the top along dip */
-    st->tau0[i] = (along > Lf - 1.2e3) ? 81.6e6 : 70e6;
+    along = (i % nf + 0.5)*hf;                   /* distance from the top along dip */
+    st->tau0[i] = (along > Lf - nuc) ? 81.6e6 : 70e6;
   }
   ntop = 0;
   nbot = nf - 1;
@@ -572,26 +594,27 @@ static int run_fsrup(int argc, char **argv)
      elements nearest to 0, 1/4, 1/2 and 3/4 of the fault length from the top) and prefix_slip.dat
      (distance from the top along dip, final slip, rupture time at 0.1 m/s, -1 if not reached) */
   outp = fd_arg("-fd_fsrup_out");
-  fst = NULL;
-  trup = malloc(sizeof(double)*nf);
-  for(i = 0; i < nf; i++)
+  fst[0] = NULL;
+  fst[1] = NULL;
+  trup = malloc(sizeof(double)*N);
+  for(i = 0; i < N; i++)
     trup[i] = -1.0;
   for(k = 0; k < 4; k++){
     ist[k] = (int)floor(k*0.25*nf);
     if(ist[k] > nf - 1)
       ist[k] = nf - 1;
   }
-  if(outp){
-    sprintf(fn, "%s_st.dat", outp);
-    fst = fopen(fn, "w");
-    if(!fst){
+  for(j = 0; outp && j < nfl; j++){             /* the second fault's files: prefix_2_st.dat, prefix_2_slip.dat */
+    sprintf(fn, "%s%s_st.dat", outp, j ? "_2" : "");
+    fst[j] = fopen(fn, "w");
+    if(!fst[j]){
       fprintf(stderr, "cannot write %s\n", fn);
       return 1;
     }
-    fprintf(fst, "# t; slip, V, tau, sigma at along-dip distances");
+    fprintf(fst[j], "# t; slip, V, tau, sigma at along-dip distances");
     for(k = 0; k < 4; k++)
-      fprintf(fst, " %g", (ist[k] + 0.5)*hf);
-    fprintf(fst, " m\n");
+      fprintf(fst[j], " %g", (ist[k] + 0.5)*hf);
+    fprintf(fst[j], " m\n");
   }
   for(i = 0; i < 8; i++)
     fd_prof[i] = 0.0;
@@ -602,7 +625,7 @@ static int run_fsrup(int argc, char **argv)
       return 1;
     }
     tt = (n + 1)*dt;
-    for(i = 0; i < nf; i++){
+    for(i = 0; i < N; i++){
       if(fabs(st->V[i]) > vpk)
         vpk = fabs(st->V[i]);
       if(trup[i] < 0.0 && fabs(st->V[i]) > 0.1)
@@ -610,30 +633,35 @@ static int run_fsrup(int argc, char **argv)
     }
     if(rt_top < 0.0 && fabs(st->V[ntop]) > 0.1)
       rt_top = tt;
-    if(fst){
-      fprintf(fst, "%.8e", tt);
-      for(k = 0; k < 4; k++)
-        fprintf(fst, " %.8e %.8e %.8e %.8e", st->delta[ist[k]], st->V[ist[k]], st->tau[ist[k]], st->sigma[ist[k]]);
-      fprintf(fst, "\n");
+    for(j = 0; outp && j < nfl; j++){
+      fprintf(fst[j], "%.8e", tt);
+      for(k = 0; k < 4; k++){
+        m = j*nf + ist[k];
+        fprintf(fst[j], " %.8e %.8e %.8e %.8e", st->delta[m], st->V[m], st->tau[m], st->sigma[m]);
+      }
+      fprintf(fst[j], "\n");
     }
   }
   tm1 = fsrup_now();
-  if(fst){
-    fclose(fst);
-    sprintf(fn, "%s_slip.dat", outp);
+  for(j = 0; outp && j < nfl; j++){
+    fclose(fst[j]);
+    sprintf(fn, "%s%s_slip.dat", outp, j ? "_2" : "");
     fsl = fopen(fn, "w");
     if(!fsl){
       fprintf(stderr, "cannot write %s\n", fn);
       return 1;
     }
     for(i = 0; i < nf; i++)
-      fprintf(fsl, "%.6e %.10e %.6e\n", (i + 0.5)*hf, st->delta[i], trup[i]);
+      fprintf(fsl, "%.6e %.10e %.6e\n", (i + 0.5)*hf, st->delta[j*nf + i], trup[j*nf + i]);
     fclose(fsl);
   }
   free(trup);
   printf("fd_dynamic fsrup %s %s: dip %g, fault %g km / %g m, top %g m, %d steps: |slip| top / middle / bottom %.3f / %.3f / %.3f m; arrival at the top %.3f s; peak slip rate %.2f m/s\n",
          sense < 0.0 ? "thrust" : "normal", hp ? "half plane" : "full plane", dip, Lf/1e3, hf, top, nsteps,
          fabs(st->delta[ntop]), fabs(st->delta[nf/2]), fabs(st->delta[nbot]), rt_top, vpk);
+  if(nfl > 1)
+    printf("fd_dynamic fsrup second fault, %g m into the hanging wall: |slip| top / middle / bottom %.3f / %.3f / %.3f m\n",
+           off, fabs(st->delta[nf + ntop]), fabs(st->delta[nf + nf/2]), fabs(st->delta[nf + nbot]));
   /* wall times: the table build, and the marching split as fd_march.c counts it (history sums,
      static part, local solve, push of the new step, other); for the speed comparisons */
   printf("fd_dynamic fsrup timing: tables %.2f s, marching %.2f s (history %.2f, static %.2f, solve %.2f, push %.2f, other %.2f, dense products %.2f s)\n",

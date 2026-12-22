@@ -206,6 +206,13 @@ if want ruptures; then
   # the same for a 30 degree thrust from the surface (200 m, 20 s; every lag: 9.076 / 7.411 / 1.554 m):
   # 9.116 / 7.420 / 1.557 m; without -fd_hp_keep 9.633 / 8.067 / 1.608 m at -fd_tol 1e-3
   fsrup_win_check "half plane rupture, 30 degrees, window 1e-2" 0.08 9.076 7.411 1.554 "-fd_fsrup_tol 1e-2" "-1 1 15000 200 0 20 30"
+  # a 10 degree thrust from the surface (6 km, 200 m, 8 s): the elements at the trace are nearer to their
+  # images than they are long (cdh_entry_split, 2026-12-21; before, the top element's first lag was 600
+  # times too large and it never slipped). DWN: 6.661 / 4.889 / 1.292 m
+  fsrup_win_check "half plane rupture, 10 degrees to the surface" 0.03 6.519 4.771 1.218 "" "-1 1 6000 200 0 8 10"
+  # two parallel 60 degree normal faults 3 km apart (cross-fault half-plane tables; the second stops the
+  # first): the second fault's slip, within 0.5 percent of sem2dpack in potency at 100 m
+  fsrup_win_check "half plane, two faults, 60 degrees" 0.02 6.007 5.703 1.213 "-fd_fsrup_tol 1e-3 -fd_fsrup_second 3000 -fd_fsrup_nuc 2400" "1 1 15000 200 0 20 60"
   # 3-D: TPV3 (slip weakening) and TPV101 (rate and state, 6 s) at 500 m against the prototype
   check "3-D TPV3" "$R/bin/fd3d_test tpv3 500 $R/$d/ref/ref_tpv3_dx500.txt"
   check "3-D TPV101" "$R/bin/fd3d_test tpv101 500 $R/$d/ref/ref_tpv101_dx500.txt 6"

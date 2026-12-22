@@ -1,5 +1,77 @@
 # 2-D FD validation: results (plan: fd_2d_validation_plan.md)
 
+## State of 2026-12-21, night (supersedes the older tables below where they differ)
+
+Code: src of this date, i.e. with -fd_hp_keep 1 (every lag of the reflected window kept) and cdh_entry_split (elements close to
+their own mirror image). References: sem2dpack master, ngll 5; dipping faults with Kelvin-Voigt rows kv 0.2 (weaker damping
+left noise in the normal stress and wrong slip). Potency = slip integrated over the fault at the end of the run (20 s; vertical
+30 s), fd_dynamic / sem2dpack. "Every lag": -fd_fsrup_tol 1e-12; "defaults": -fd_fsrup_tol 1e-3.
+
+Single faults:
+| case | reference | every lag, 200 / 100 / 50 m | defaults, 100 m |
+|---|---|---|---|
+| vertical, from the surface | 50 m | - / - / 1.0011 | 1.0023 (200 m 1.0045, 50 m 1.0011) |
+| 60 degrees thrust, from the surface | 100 m | 1.0062 / 1.0040 / 1.0027 | 1.0040 |
+| 60 degrees normal, from the surface | 100 m | 1.0085 / 1.0050 / 1.0031 | 1.0050 |
+| 60 degrees thrust, buried 1 km | 100 m | 1.0246 / 1.0136 / 1.0078 | |
+| 30 degrees thrust, from the surface | 100 m | 0.9998 / 0.9994 / 0.9997 | 1.0034 |
+| 30 degrees normal, from the surface | 100 m | 1.0069 / 1.0043 / 1.0029 | 1.0118 |
+| 30 degrees thrust, buried 2 km down dip (1 km depth) | 200 m | 1.0190 / 1.0110 / 1.0070 | |
+| 20 degrees thrust, from the surface | 200 m | | 1.0105 (200 m 1.0096) |
+| 20 degrees normal, from the surface | 200 m | | 1.0023 (200 m 1.0024) |
+| 15 degrees thrust, from the surface | 200 m | | 1.0114 (200 m 1.0115) |
+| 15 degrees normal, from the surface | 200 m | | 1.0086 (200 m 1.0081) |
+| 15 degrees thrust, nucleation zone 2.4 km | 200 m (400 m) | | 1.0109 (1.0238); 200 m 1.0100 (1.0228) |
+(the every-lag runs of the dipping cases were made before cdh_entry_split, which does not change them at these dips: 30 degrees,
+200 m, equal to the printed mm)
+20 and 15 degrees (s15, cmp.sh; made with cdh_entry_split): one usable reference mesh each with the 1.2 km nucleation zone. With 2.4 km at 15 degrees, sem2dpack's
+potency rises by 1.3 percent from 400 to 200 m, towards fd_dynamic, so part of the remaining 1 percent can be the reference. Slip on 0.1 to 0.9 Lf
+within 2.2 percent everywhere, 0.9 percent or better on average. Rupture times: fd_dynamic 0.2 to 0.5 s earlier (median), 0.03 s later with the 2.4 km nucleation zone, so the offset is the slow
+start in the small zone. Peak slip rates at the stations: at 20 degrees normal sem2dpack's are 28 to 112 percent higher, but as spikes shorter than 0.1 s;
+averaged over 0.3 s they agree to 1 to 4 percent there, and to about 10 percent or better in all four cases (peakv.py). At 400 m with the 1.2 km zone (3 elements)
+sem2dpack's 15 degree ruptures died at the start: not usable.
+
+Two parallel faults (cross-fault tables), fd_dynamic -fd_fsrup_second, nucleation zones of 2.4 km, defaults, 100 m; fault 1 / 2:
+| case | reference | ratio |
+|---|---|---|
+| 60 degrees thrust, 3 km apart | 200 m | 1.0065 / 1.0027 |
+| 60 degrees normal, 3 km apart (fault 2 stops fault 1) | 100 m | 1.052 / 1.002 (fault 1 slips a sixth as much as fault 2) |
+| 30 degrees thrust, 4 km apart | 200 m | 0.984 / 1.015 |
+With the 1.2 km nucleation zone, only 0.36 MPa above strength, the 60 degree normal pair ruptured in fd_dynamic (all sizes) and
+died at the start in sem2dpack (400 to 100 m): a marginal start, not a test of the kernels.
+
+Cycles, BP3-FD, 100 m (events 1 and 2: slip, time):
+| case | defaults | reference: same code, -fd_tol 1e-6 | before -fd_hp_keep |
+|---|---|---|---|
+| 30 degrees thrust | 1.312 m; 255.26 yr, 0.23 m | 1.314 m; 255.27 yr, 0.20 m | 1.405 m; 275.69 yr, 1.17 m |
+| 60 degrees normal | 1.602 m; 292.09 yr, 1.218 m | 1.605 m; 292.08 yr, 1.220 m | 1.686 m; 292.59 yr, 1.187 m |
+| 60 degrees thrust | 1.393 m | 1.396 m; 287.41 yr, 1.331 m | 1.399 m; 287.45 yr, 1.330 m |
+(the 1e-6 runs at 60 degrees were made without -fd_hp_keep, which that tolerance makes irrelevant). 90 degrees, defaults, to 600 yr:
+events at 183.93, 275.80, 406.35, 494.03 yr, slip 1.515, 0.939, 1.795, 0.288 m, now close to the 50 m run (183.92, 275.62, 409.16,
+496.20; 1.517, 0.950, 1.816, 0.299 m), so most of the earlier 100 m / 50 m disagreement at event 3 was the window tolerance.
+Independent references for dipping cycles are missing: sem2dpack's cycle branch blew up at the first event (60 degrees) without
+Kelvin-Voigt rows.
+
+Other checks: one planar fault with a 0.001 degree kink against the straight one, BP3 60 degrees: event 1 slip equal to the printed
+digits, onset 0.01 yr earlier. Final state against exact half-plane statics (static_check.py), 10 degrees, 60 s: 0.1 percent.
+Dips below 30 degrees to the surface: Cagniard-de Hoop against DWN on a 6 km fault: 15 degrees 0.1 to 0.2 percent at the top and
+middle (3 percent at the bottom element), 10 degrees 2 percent; at 5 degrees 19 percent, where DWN is itself not converged in its time refinement (q 4 to 8) and
+fd_dynamic converges only slowly with element size (11.2 m at 50 m, 11.8 at 100 m, 12.7 at 200 m at the top): not confirmed.
+Test suite: 76 tests, all pass (the failure of "3-D parallel planes" was an Open MPI option given to MPICH's mpirun in the
+test script); four of the tests are new or tightened and would have caught the errors found today.
+
+Cost, quiet walter, single vertical rupture 15 km / 30 s, defaults: 100 m 177 / 30 / 13 s on 1 / 8 / 32 threads (0.39 GB), 50 m
+227 / 103 s on 8 / 32 threads (2.9 GB). BP3 60 degrees, 100 m, to the end of event 1 (total / phase): 16 OpenMP threads 287 /
+147 s, 16 MPI ranks 318 / 180 s, 32 MPI ranks 185 / 110 s, the same slip (s14/bp3t.sh).
+-fd_hpdwn_win 1.0 instead of 1.5 made the phases of two BP3 cases (30 degrees thrust, 60 normal) 15 to 30 percent faster (shared machine) with event 1 and 2
+slip within 0.01 m and times within 0.003 yr; single rupture, 60 degrees normal: 0.2 percent. PD13 at 250 m: lag data 4.4 GB (3.9 without
+-fd_hp_keep).
+
+Not checked: dips below 10 degrees that reach the surface; non-parallel faults against an independent code (their tables are checked
+statically, and by Cagniard-de Hoop against DWN); faults that join; rate-and-state single ruptures against an independent code.
+
+# Older tables
+
 Run directories: fd_checks/validation/ (s1: timings of fd_dynamic fsrup, s2: sem2dpack timings,
 s2b: BP3 timings, s6: BP3 onset comparison); every run in fd_checks/validation/runs.txt.
 

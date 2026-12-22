@@ -32,9 +32,12 @@ ok=`echo "$g" | awk '{ print ($1 == $1+0 && $1 < 1e-8 && $2 < 1e-8 && $3 < 1e-8)
 ( cd $d/r1 && $R/bin/rsf_solve $O -stop_time_yr 0.0001 -fd_stations 60,180 > run.log 2>&1 )
 grep -q "3-D phase 1 (two planes)" $d/r1/run.log || ok=0
 mpi="skipped"
-if command -v mpirun > /dev/null 2>&1; then
-  ( cd $d/r3 && ( mpirun --oversubscribe -np 3 $R/bin/rsf_solve $O -stop_time_yr 0.0001 -fd_stations 60,180 > run.log 2>&1 || \
-      mpirun --allow-run-as-root --oversubscribe -np 3 $R/bin/rsf_solve $O -stop_time_yr 0.0001 -fd_stations 60,180 > run.log 2>&1 ) )
+mpirun=""                      # the launcher options differ between Open MPI and MPICH (as test_fd_mpi2d.sh)
+for m in "mpirun" "mpirun --oversubscribe" "mpirun --allow-run-as-root --oversubscribe"; do
+  if $m -np 3 true > /dev/null 2>&1; then mpirun=$m; break; fi
+done
+if [ -n "$mpirun" ]; then
+  ( cd $d/r3 && $mpirun -np 3 $R/bin/rsf_solve $O -stop_time_yr 0.0001 -fd_stations 60,180 > run.log 2>&1 )
   if cmp -s $d/r1/fd_phase_1_st60.dat $d/r3/fd_phase_1_st60.dat && cmp -s $d/r1/fd_phase_1_st180.dat $d/r3/fd_phase_1_st180.dat; then mpi="1 and 3 ranks identical"; else mpi="1 and 3 ranks DIFFER"; ok=0; fi
 fi
 echo "test_fd3d_pair: `[ $ok = 1 ] && echo PASS || echo FAIL` (whole-space gates: within $(echo $g | cut -d' ' -f1), across $(echo $g | cut -d' ' -f2), normal $(echo $g | cut -d' ' -f3); $mpi)"

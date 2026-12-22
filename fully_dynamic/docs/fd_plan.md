@@ -4886,3 +4886,30 @@ makefile, FD_HEADERS: fd_opts.h, fd_hpcdh.h and fd_hpdwn.h were missing, so a ch
 files edited and left the others with the old layout (found before a build was used). Added.
 New binary against the old one: tools/regress_rsf.sh (QD, three cases) and BP1-FD at 100 m (antiplane, first phase)
 bit-identical. static_check.py now uses the tdd_coeff wrapper of proto/fs_static2d.py instead of its own.
+
+### Elements nearer to their mirror image than they are long: cdh_entry_split (2026-12-21, Claude Code on walter)
+
+A thrust from the surface failed at shallow dips (200 m): at 15 and 10 degrees the top element never slipped, at 5 the run blew up. Cause:
+the reflected tables by Cagniard-de Hoop for the elements at the trace. First-lag shear response of the top element in units of eta,
+Cagniard-de Hoop / DWN (q 32): 45 degrees 0.32 / 0.45, 30 0.82 / 0.76, 20 1.90 / 0.84, 15 19.0 / 0.86, 10 575 / 0.98, 5 -673 / 1.24; so the self term of the first
+step changed sign (damping -1.23 eta in the interior; +8 at 15 degrees, +286 at 10). The four rays cancel almost entirely and 16 nodes per piece do not
+resolve a source whose image is nearer than its length. Fix (fd_hpcdh.c): such a source is cut into an odd number of equal parts (odd, so that an element's
+own centre is not on a joint, where the static part is singular) and the parts' responses added; image distance below CDH_NEAR = 2 half-lengths. Lags with
+CDH_NEAR 2, 4 and 8 agree to 1e-5 of the largest value from 60 to 3 degrees, later lags with DWN to 1e-4. Results at 30 degrees and more unchanged to the mm.
+New tests: 10 degree thrust from the surface; two parallel faults (fd_dynamic fsrup -fd_fsrup_second, -fd_fsrup_nuc). QD bit-identical (regress_rsf.sh).
+
+### 2-D simple cases: summary of the validation; 3-D notes (2026-12-21)
+
+Results: fd_2d_validation.md (top), practices: fd_2d_best_practices.md, consequences for 3-D: fd_3d_notes.md. sem2dpack's BP3 runs at 60 and 30 degrees
+were stopped: no Kelvin-Voigt rows, 1e10 m/s at the first event at 60 degrees.
+
+### Cascadia PD13, QD against FD with the corrected half-plane code (2026-12-22, Claude Code on walter)
+
+See cascadia_2d_qd_fd.md: QD set-ups checked; FD events 72 (evolving normal stress) and 31 percent (fixed) larger, recurrence 57 and 24 percent longer than QD over 5000 yr at 500 m;
+the same at 250 m; first event unchanged by tolerance, window, reflected-wave method, time stepping and element size (17.5 to 18.1 m). The earlier 1 to 4 percent, and the
+estimate of 2026-12-08 that supported them, are superseded.
+
+### 20 and 15 degrees against sem2dpack (2026-12-22, Claude Code on walter)
+
+fd_checks/validation/s15; Courant 0.25 sin(dip) (0.129 at 15 and 0.171 at 20 degrees were unstable), kv 0.2, 200 m. Potency fd/sem at 100 m, defaults:
+20 degrees thrust 1.0105, normal 1.0023; 15 degrees thrust 1.0114, normal 1.0086. Details: fd_2d_validation.md, top.

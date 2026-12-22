@@ -20,6 +20,9 @@ extern void tdd_coeff_(double *x, double *y, double *cx, double *cy, double *a, 
 #define CDH_NQ 16         /* Gauss nodes per piece */
 #define CDH_PIECE_TOL 1e-9 /* pieces narrower than this times the segment half-length are skipped */
 #define CDH_NCONT 12      /* continuation steps from the saddle */
+#define CDH_NEAR 2.0      /* a source is cut if its image is nearer than this many half-lengths (cdh_entry_split);
+                             4 and 8 change the lags by at most 1e-5 of their largest value */
+#define CDH_NSPLIT 201    /* at most this many parts */
 #define CDH_TAIL 40.0     /* direct evaluation up to this many first arrivals */
 
 struct cdh_med {
@@ -604,6 +607,63 @@ static void cdh_entry(const struct cdh_med *m, const struct cdh_geo *e, double r
   free(w);
 }
 
+/* the distance from the receiver to the source segment's image (z -> -z) */
+static double cdh_image_dist(const struct cdh_geo *e)
+{
+  double dx, dz, l;
+  dx = e->xr - e->xs;
+  dz = e->zr + e->zs;
+  l = dx*e->tx - dz*e->tz;                       /* along the image's tangent (tx, -tz) */
+  if(l > e->a)
+    l = e->a;
+  if(l < -e->a)
+    l = -e->a;
+  return hypot(dx - l*e->tx, dz + l*e->tz);
+}
+
+/* one entry of the batch: static and lag series. The rays of an entry cancel almost entirely, so the
+   16 nodes per piece are not enough where the source's image is nearer to the receiver than the
+   source is long (elements at the free surface at a shallow dip: at 10 degrees the first lag was wrong
+   by a factor of 600, fd_plan.md, 2026-12-21). Such a source is cut into m equal parts, short against
+   that distance, and their responses added; m = 1 for all other entries */
+static void cdh_entry_split(const struct cdh_med *m, const struct cdh_geo *e, double rtx, double rtz, double dt, int nt,
+                            double *os, double *on, double *ks, double *kn, int every)
+{
+  struct cdh_geo g;
+  double d, k1, k2;
+  double *w;
+  int np, k, l;
+  d = cdh_image_dist(e);
+  np = (d < CDH_NEAR*e->a) ? (int)ceil(CDH_NEAR*e->a/fmax(d, 1e-3*e->a)) : 1;
+  if(np > CDH_NSPLIT)
+    np = CDH_NSPLIT;
+  if(np % 2 == 0)
+    np++;                      /* odd: an element's own centre is not on a joint, where the static part is singular */
+  cdh_static(m, e, rtx, rtz, ks, kn);
+  if(np < 2){
+    cdh_entry(m, e, rtx, rtz, dt, nt, *ks, *kn, os, on, every);
+    return;
+  }
+  w = (double *)malloc(sizeof(double)*2*(size_t)nt);
+  for(l = 0; l < nt; l++){
+    os[l] = 0.0;
+    on[l] = 0.0;
+  }
+  g = *e;
+  g.a = e->a/np;
+  for(k = 0; k < np; k++){
+    g.xs = e->xs + (2*k + 1 - np)*g.a*e->tx;
+    g.zs = e->zs + (2*k + 1 - np)*g.a*e->tz;
+    cdh_static(m, &g, rtx, rtz, &k1, &k2);
+    cdh_entry(m, &g, rtx, rtz, dt, nt, k1, k2, w, w + nt, every);
+    for(l = 0; l < nt; l++){
+      os[l] += w[l];
+      on[l] += w[nt + l];
+    }
+  }
+  free(w);
+}
+
 /* the batch (fd_hpcdh.h): per receiver-source entry the exact static (Crouch and Starfield) and the
    lag series (cdh_entry); entries are independent, so OpenMP over them (dynamic schedule, since
    their cost varies with the window), and the result does not depend on threads or MPI ranks */
@@ -634,9 +694,8 @@ int fd_hpcdh_batch(int ns, const double *sx, const double *sz, const double *stx
     e.tx = stx[j];
     e.tz = stz[j];
     e.a = sa[j];
-    cdh_static(&m, &e, rtx[i], rtz[i], ks + (size_t)i*ns + j, kn + (size_t)i*ns + j);
-    cdh_entry(&m, &e, rtx[i], rtz[i], dt, nt, ks[(size_t)i*ns + j], kn[(size_t)i*ns + j],
-              os + (size_t)p*nt, on + (size_t)p*nt, every);
+    cdh_entry_split(&m, &e, rtx[i], rtz[i], dt, nt, os + (size_t)p*nt, on + (size_t)p*nt,
+                    ks + (size_t)i*ns + j, kn + (size_t)i*ns + j, every);
   }
   return 0;
 }

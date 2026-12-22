@@ -14,20 +14,23 @@ Definitions, the same on both sides:
 Dipping faults (sem_fsrup_dip.py: two-sided fault, output Flt05_*): the along-dip distance of a
 sem2dpack node is hypot(X, Z) (the fault passes through the origin) minus the down-dip distance of the
 fault top, given with --eta0 (top depth / sin(dip); 0 for a fault from the surface).
-usage: cmp_fsrup.py [--eta0 m] semdir PREFIX [PREFIX ...]
+--second d: the second fault of a two-fault run (Flt07_*, its trace at X = d); PREFIX then ends in _2.
+usage: cmp_fsrup.py [--eta0 m] [--second m] semdir PREFIX [PREFIX ...]
 """
 import sys
 import numpy as np
 
 
-def read_sem(d, eta0=0.0):
+def read_sem(d, eta0=0.0, x0=None):
     import os
     fl = "Flt01" if os.path.exists(f"{d}/Flt01_sem2d.hdr") else "Flt05"
+    if x0 is not None:
+        fl = "Flt07"
     hdr = open(f"{d}/{fl}_sem2d.hdr").read().split("\n")
     nx, nd, ns = map(int, hdr[1].split()[:3])
     dt = float(hdr[1].split()[3])
     xz = np.loadtxt(f"{d}/{fl}_sem2d.hdr", skiprows=4)
-    x = xz[:, 0] if fl == "Flt01" else np.hypot(xz[:, 0], xz[:, 1]) - eta0
+    x = xz[:, 0] if fl == "Flt01" else np.hypot(xz[:, 0] - (x0 or 0.0), xz[:, 1]) - eta0
     raw = np.fromfile(f"{d}/{fl}_sem2d.dat", dtype=np.float32)
     rec = nx + 2
     nrec = len(raw)//rec
@@ -54,8 +57,12 @@ eta0 = 0.0
 if args[0] == "--eta0":
     eta0 = float(args[1])
     args = args[2:]
+x0 = None
+if args[0] == "--second":
+    x0 = float(args[1])
+    args = args[2:]
 semdir = args[0]
-xs, ts, fs = read_sem(semdir, eta0)
+xs, ts, fs = read_sem(semdir, eta0, x0)
 slip_s = np.abs(fs[-1, 0])
 V_s = fs[:, 1]
 tr_s = trup_sem(ts, V_s)
