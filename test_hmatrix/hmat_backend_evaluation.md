@@ -326,5 +326,9 @@ each entry is package/dense, alpha is the number of events per full rupture:
 | | hmmvp | 34/34 | 1.00/1.00 | 0.000/0.000 |
 | slip, a/b 0.3, W/L_inf 64 | HTOOL | 59/59 | 1.00/1.00 | 0.092/0.092 |
 | | hmmvp | 59/59 | 1.00/1.00 | 0.092/0.092 |
+| slip, a/b 0.3, b 0.01, W/L_inf 256 (partial ruptures) | hmmvp | 219/218 | 2.01/2.00 | 0.560/0.563 |
+| | HACApK (mode 3, 1e-6) | 218/218 | 2.00/2.00 | |
 
-The slip law with partial ruptures was compared only for HACApK (a/b 0.3, b 0.01, W/L_inf 256: 218/218 events).
+The last case was run with 2 ranks for hmmvp and not with HTOOL. The
+one-event difference is at the level of the statistics (alpha 2.01 and
+2.00), not a different class of sequence.

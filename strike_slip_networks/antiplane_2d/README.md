@@ -890,9 +890,9 @@ such entries are provisional.
 | b | a/b | 7.7 cells | 15.4 cells | W/L_nuc at 15.4 cells | state at 15.4 cells |
 |---|---|---|---|---|---|
 | 0.01 | 0.3 | 181 to 256 | 181 to 256 | 85 to 121 | both finished |
-| 0.02 | 0.4 | 181 to 256 | 181 to 256 | 116 to 164 | 181 finished, 256 in progress (151 yr) |
-| 0.02 | 0.5 | 128 to 181 | 181 to 256 | 167 to 237 | in progress (55 and 15 yr) |
-| 0.02 | 0.625 | 90 to 128 | 128 to 181 | 128 to 181 | in progress (63 and 24 yr) |
+| 0.02 | 0.4 | 181 to 256 | 181 to 256 | 116 to 164 | both finished |
+| 0.02 | 0.5 | 128 to 181 | 181 to 256 | 167 to 237 | in progress (73 and 29 percent) |
+| 0.02 | 0.625 | 90 to 128 | 128 to 181 | 128 to 181 | in progress (61 and 23 percent) |
 
 - At a/b 0.5 and 0.625 the onset at 7.7 cells is therefore too low. At
   a/b 0.625, W/L_inf 128, three initial perturbations at 7.7 cells
@@ -901,9 +901,10 @@ such entries are provisional.
   (seeds 1 and 2) give only full ruptures after start-up. The cell size,
   not the initial condition, thus makes the difference. A run with 30.8
   cells is in progress and has only full ruptures after start-up in the
-  first 10 yr.
+  first 34 yr.
 - At a/b 0.3 (b 0.01) runs with 30.8 cells agree: W/L_inf 181 finished
-  with full ruptures only, 256 in progress (130 yr) with partial ruptures.
+  with full ruptures only, 256 finished with partial ruptures (219 events,
+  2.01 per full rupture, as with 15.4 cells).
 - No single value of W/L_nuc lies in all four brackets, so the onset at
   W/L_nuc of about 120 inferred from the 7.7-cell runs is not supported.
   A bracket is an interval of the W/L_inf grid, not an error bar.
@@ -918,7 +919,8 @@ such entries are provisional.
   periods are numerical and not a result.
 - Compressed (HACApK) and dense matrices give the same events and the
   same classification, including a case with partial ruptures (a/b 0.3,
-  b 0.01, W/L_inf 256, 218 events in both).
+  b 0.01, W/L_inf 256, 218 events in both). hmmvp (1e-3, block-relative)
+  gives 219 events and 2.01 events per full rupture there (dense: 2.00).
 
 Follow-up runs started on 2026-12-22, results to be added: the slip-law
 grid up to W/L_inf 362 with 15.4 cells (slip_half, together with the
@@ -977,9 +979,14 @@ more slowly than W^(1/2), so that partial ruptures begin at some W.
 - **One constant per law.** The onset lies at C of about 48 for the aging law
   (eight a/b from 0.1 to 0.875; the onset intervals of a/b 0.1 and 0.4 miss
   each other by 3 percent) and about 21 for the slip law (six cases with a/b
-  0.3 to 0.625 and b 0.01 and 0.02, about 20.5 to 21.5; three of them rest on
-  runs less than 25 percent complete). W/L_inf, W/L_b or W/L_nuc alone do not
-  give a common onset for the slip law.
+  0.3 to 0.625 and b 0.01 and 0.02). Five of the six onset intervals of the
+  slip law share 20.5 to 20.7; the sixth (a/b 0.625) has its run with partial
+  ruptures only 26 percent complete and is not in the table yet. Of the five,
+  those at a/b 0.3 and 0.5 (b 0.02) rest on runs with partial ruptures that
+  are 34 to 39 percent complete. The finished run at a/b 0.1, W/L_inf 362 has
+  only full ruptures at 20.2 and so misses the common range by 1 to 2
+  percent. W/L_inf, W/L_b or W/L_nuc alone do not give a common onset for the
+  slip law.
 - **Fracture energy measured in the runs** (breakdown energy at the surface
   cell): aging law g 390 to 411 for a/b 0.1 to 0.875 (W/L_b > 10), 0.93 to
   0.99 of ln(r)^2/2; slip law g 9 to 26, 0.97 to 1.15 of ln(r), r = v
@@ -996,13 +1003,23 @@ more slowly than W^(1/2), so that partial ruptures begin at some W.
   ten times the damping, a/b 0.5, events above 0.01 m/s because slip rates
   are about ten times lower; otherwise unchanged). The onset stays at W/L_inf
   11 to 16 with the aging law; with the slip law there are only full ruptures
-  up to 90 (C below 24.4; 90 was 43 percent complete), where a resistance
+  up to 90 (C below 24.4, all finished), where a resistance
   growing with the damping would have moved the onset to smaller W. With the
   0.1 m/s threshold (slip_damp10) the aging-law ruptures look shorter than W
   only because of the threshold.
-- Expected from C = 21, not yet run or finished: partial ruptures at W/L_inf
-  512 for a/b 0.1 and 0.2 (these are at C 20.2 and 21.1 at 362, full ruptures
-  only, 69 and 46 percent complete), and an onset near 90 at a/b 0.75.
+- **Two state variables, matched to the slip law** (a/b 0.5, b2/b1 1, dc1/dc2
+  0.2, so that critical stiffness and fracture energy equal those of the slip
+  law; two_r0.2): full ruptures only at W/L_inf 128 and 181, and ruptures of
+  0.6 W alternating with full ones at 256. That is the onset interval of the
+  slip law. Preliminary: 128 is finished, 181 and 256 are 30 and 14 percent
+  complete, the latter still within the part that is normally discarded, but
+  regular from the start. With
+  dc1/dc2 0.048 (two_r0.048) there are full ruptures only up to 90 so far.
+- Expected from C = 21, in progress: partial ruptures at W/L_inf 512 for a/b
+  0.1 and 0.2 (slip_x512, hmmvp; at 362 these have full ruptures only, at C
+  20.2 and 21.1, both finished), and an onset near 90 at a/b 0.75, where the
+  run at 90 has some ruptures of 0.7 W in its first 23 percent and those at 45
+  and 64 have full ruptures only (81 and 65 percent complete).
 - Next to the onset the slip-law sequences are regular: ruptures of 0.55 to
   0.85 W alternate with full ones.
 
