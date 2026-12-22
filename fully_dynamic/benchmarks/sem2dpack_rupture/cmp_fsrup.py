@@ -11,25 +11,32 @@ Definitions, the same on both sides:
             between records, rsf_solve at the end of the step
   stations  the element centres written by fsrup (0, 1/4, 1/2, 3/4 of Lf), sem2dpack
             interpolated linearly in x between nodes
-usage: cmp_fsrup.py semdir PREFIX [PREFIX ...]
+Dipping faults (sem_fsrup_dip.py: two-sided fault, output Flt05_*): the along-dip distance of a
+sem2dpack node is hypot(X, Z) (the fault passes through the origin) minus the down-dip distance of the
+fault top, given with --eta0 (top depth / sin(dip); 0 for a fault from the surface).
+usage: cmp_fsrup.py [--eta0 m] semdir PREFIX [PREFIX ...]
 """
 import sys
 import numpy as np
 
 
-def read_sem(d):
-    hdr = open(f"{d}/Flt01_sem2d.hdr").read().split("\n")
+def read_sem(d, eta0=0.0):
+    import os
+    fl = "Flt01" if os.path.exists(f"{d}/Flt01_sem2d.hdr") else "Flt05"
+    hdr = open(f"{d}/{fl}_sem2d.hdr").read().split("\n")
     nx, nd, ns = map(int, hdr[1].split()[:3])
     dt = float(hdr[1].split()[3])
-    x = np.loadtxt(f"{d}/Flt01_sem2d.hdr", skiprows=4)[:, 0]
-    raw = np.fromfile(f"{d}/Flt01_sem2d.dat", dtype=np.float32)
+    xz = np.loadtxt(f"{d}/{fl}_sem2d.hdr", skiprows=4)
+    x = xz[:, 0] if fl == "Flt01" else np.hypot(xz[:, 0], xz[:, 1]) - eta0
+    raw = np.fromfile(f"{d}/{fl}_sem2d.dat", dtype=np.float32)
     rec = nx + 2
     nrec = len(raw)//rec
     raw = raw[:nrec*rec].reshape(nrec, rec)[:, 1:nx + 1]
     nt = nrec//nd
     f = raw[:nt*nd].reshape(nt, nd, nx).astype(float)
     t = np.arange(nt)*dt
-    return x, t, f            # f[:, 0] slip, 1 slip rate, 2 shear stress change?, 3 normal, 4 friction
+    o = np.argsort(x)                   # increasing along dip (two-sided output starts at the deep end)
+    return x[o], t, f[:, :, o]            # f[:, 0] slip, 1 slip rate, 2 shear stress change?, 3 normal, 4 friction
 
 
 def trup_sem(t, V, thr=0.1):
@@ -42,12 +49,17 @@ def trup_sem(t, V, thr=0.1):
     return out
 
 
-semdir = sys.argv[1]
-xs, ts, fs = read_sem(semdir)
+args = sys.argv[1:]
+eta0 = 0.0
+if args[0] == "--eta0":
+    eta0 = float(args[1])
+    args = args[2:]
+semdir = args[0]
+xs, ts, fs = read_sem(semdir, eta0)
 slip_s = np.abs(fs[-1, 0])
 V_s = fs[:, 1]
 tr_s = trup_sem(ts, V_s)
-for pre in sys.argv[2:]:
+for pre in args[1:]:
     a = np.loadtxt(f"{pre}_slip.dat")
     xe, slip_e, tr_e = a[:, 0], np.abs(a[:, 1]), a[:, 2]
     hf = xe[1] - xe[0]

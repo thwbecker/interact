@@ -4766,3 +4766,20 @@ symmetry reduction is not the cause. One-sided h0 0.1 km: 183.92, 274.87, 391.61
 sensitive to resolution in both codes (rsf_solve 50 m: 409.2 yr, 1.82 m; sem2dpack 368 to 392 yr from
 h0 0.2 to 0.1 km); its timing after the long interseismic period following the small event 2 is not
 a converged quantity at these element sizes, events 1 and 2 are.
+
+### 2-D validation steps 4 and 7 set up: dipping faults against sem2dpack (2026-12-21, Claude Code on walter)
+
+sem_fsrup_dip.py (single ruptures) and mk_bp3_dip_2s.py (BP3 cycles, cycle branch): two-sided faults
+on skewed tensor-product meshes whose lines run parallel to the fault and the free surface.
+sem2dpack's slip is (u2 - u1) along t = (n_z, -n_x), n the outward normal of side 1; with the
+footwall as side 1 and the fault dipping towards +X, thrust is negative slip (checked with
+osides=T: hanging wall up dip). sem2dpack's time step ignores the skew of the elements: at 30
+degrees Courant 0.5 and 0.35 blew up within 0.2 s, 0.25 was stable; both scripts now use
+min(0.5, 0.5 sin(dip)). DIST_LINEAR needs ascending input (its sort is unreachable code).
+First results against sem2dpack 200 m (20 s, potency ratio fd / sem): 60 degrees thrust from the
+surface 0.998 (fd 100 m every lag), 0.997 (50 m every lag), 1.001 (50 m, tol 1e-3); normal 0.993
+(100 m); thrust buried 1 km 1.016 / 1.005 (fd 200 / 100 m). Surface slip of the 60 degree thrust
+11.0 m (fd 100 m) against 11.9 m (sem2dpack 200 m), to be checked with the finer sem2dpack runs.
+Running: sem2dpack 100 and 50 m (60 degrees), 200 and 100 m (30 degrees, Courant 0.25); fd_dynamic
+200 to 25 m; sem2dpack BP3 at 60 and 30 degrees (h0 0.2 km, to 400 yr) against rsf_solve 100 m
+(bp3_thrust_{60,30}_dz100_fix1221). HANDOFF.md section 4b now holds the plan for 3-D.

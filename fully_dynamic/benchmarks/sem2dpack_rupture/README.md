@@ -30,3 +30,19 @@ ratio 1.004, slip within 0.3 to 0.6 percent on 0.1 to 0.9 Lf; window tolerance 1
 50 m. rsf_solve's rupture starts about 0.4 s earlier at every point (nucleation by an overstress of only
 0.36 MPa, sensitive to the discretisation); propagation times agree. The graded mesh gives the same
 result as a uniform 200 m box (potency to 1e-6).
+
+## Dipping faults and the converged reference (2026-12-21)
+
+- `sem_fsrup_dip.py`: the dipping counterpart of `fd_dynamic fsrup sense 1 Lf h top T dip`, two-sided
+  fault (split nodes) on a skewed tensor-product mesh whose lines run parallel to the fault and the
+  free surface; thrust or normal, any dip, top at the surface or buried. Its header gives the sense
+  convention (side 1 footwall: thrust is negative slip for a fault dipping towards +X; checked from
+  the displacements of each side) and the Courant number, min(0.5, 0.5 sin(dip)): sem2dpack's time
+  step ignores the skew, and at 30 degrees Courant 0.5 and 0.35 blew up.
+- `cmp_fsrup.py --eta0 <top / sin(dip)> semdir prefix ...` compares dipping runs (Flt05 output,
+  along-dip distance from the fault top).
+- Vertical fault, converged sem2dpack reference (50 m, 5040 s on one core; whole plane 10688 s):
+  fd_dynamic half plane at -fd_tol 1e-3 potency 1.0146 / 1.0097 / 1.0056 / 1.0031 at 200 / 100 / 50 /
+  25 m, every lag at 50 m 1.0011; at 1e-2 1.013 to 1.016 at every size (why the half-plane default
+  became 1e-3). Runs in fd_checks/validation/s2, s2t, s4; results in
+  ../../docs/fd_2d_validation.md.

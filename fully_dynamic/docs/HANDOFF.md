@@ -1,8 +1,11 @@
 # Hand-off: fully dynamic (FD) extension of rsf_solve, verification of the 2-D implementations
 
-Updated 2026-12-20 (evening: in-plane FD error fixed, section 3.2), for continuing the work in Claude Code on Thor Becker's machine (walter) or a
-similar multi-core Linux machine with PETSc, where the agent can run the tests itself. This file
-replaces the hand-off of 2026-10-29. The complete record of every step, with numbers, is
+Updated 2026-12-21 (evening: 2-D validation of accuracy and speed under way, sections 3.4 and 4;
+plan for 3-D, section 4b), for continuing the work in Claude Code on Thor Becker's machine (walter)
+or a similar multi-core Linux machine with PETSc, where the agent can run the tests itself. This
+file replaces the hand-off of 2026-10-29. The 2-D validation has its own plan
+(`fd_2d_validation_plan.md`), results (`fd_2d_validation.md`) and the practices drawn from it
+(`fd_2d_best_practices.md`: options, resolution, how to compare cycles, cost). The complete record of every step, with numbers, is
 `fd_plan.md` (newest sections near the top of the dated part); user documentation in
 `../../rsf_solve_fd.md`; design notes in `fd_c_design.md`; the sandbox build recipe in
 `../tools/SANDBOX.md`; the sem2dpack comparison in `../benchmarks/sem2dpack_bp3/HANDOFF_sem2dpack.md`.
@@ -47,7 +50,9 @@ next task is to redo the in-plane results with the fixed code (section 4).
   sixth argument), `bin/fd3d_test` (3-D), and others in `src/testing/rsf_solve/`.
 - Benchmark and study scripts: `fully_dynamic/benchmarks/` (run_bp1_fd.sh, run_bp3.sh,
   bp3_summary.py, run_thomas2014.sh, plot_thomas2014.py, run_orient2d.sh, orient2d_summary.py,
-  tpv14_stcmp.py, sem2dpack_bp3/), `fully_dynamic/subduction2d/` (Cascadia: run_2d_cascadia.sh,
+  tpv14_stcmp.py, sem2dpack_bp3/: BP1/BP3 cycles against sem2dpack, cmp_event1.py, cmp_onset.py,
+  cmp_afterslip.py, mk_bp3_dip_2s.py for dipping BP3; sem2dpack_rupture/: single ruptures,
+  sem_fsrup.py vertical, sem_fsrup_dip.py dipping, cmp_fsrup.py), `fully_dynamic/subduction2d/` (Cascadia: run_2d_cascadia.sh,
   run_cascadia_cycles.sh, plot_cascadia_cycles.py, plot_cascadia_compare.py,
   make_2d_subduction.py, compare_runs_2d.py), `fully_dynamic/proto/` (Python prototypes; they
   share derivations with the C code, so agreement with them is not an independent check).
@@ -99,33 +104,81 @@ treatment) the window tolerance changes BP3's first event by 1e-4 and the second
   (fd_hpcdh.c, `CDH_PIECE_TOL`); runaway guard `-fd_vmax_abort` (1e3 m/s).
 - BP3 needs the normal-stress coupling (-calc_sigma_dot 1, BP3 eq. 15); run_bp3.sh couples it.
 
+### 3.4 2-D validation of 2026-12-21 (fd_2d_validation.md; runs in fd_checks/validation)
+
+| what | reference | result |
+|---|---|---|
+| single rupture, vertical, half plane, converged reference (step 3) | sem2dpack 50 m | potency at -fd_tol 1e-3: 1.0146 / 1.0097 / 1.0056 / 1.0031 at 200 / 100 / 50 / 25 m (linear convergence); every lag at 50 m 1.0011; at 1e-2 a fixed 1.5 percent excess, hence the new default (below) |
+| the same, whole plane | sem2dpack 50 m | 1.0145 / 1.0080 / 1.0048 / 1.0032 (tol 1e-2) |
+| speed, single rupture (step 2) | sem2dpack, one core | fd_dynamic one thread 4 to 8 times faster at equal element size (100 m: 157 against 1303 s; 50 m: 1226 against 5040 s); 32 threads about 20 times one; cost about N^3 (25 m: 674 s, 22 GB on 32 threads) |
+| BP1-FD to 600 yr, 100 and 50 m (step 5) | sem2dpack h0 0.2 km | intervals 105.4 / 106.2, 118.9 / 118.9, 112.9 / 112.8 yr against 104.5, 119.4, 112.8; slip per event within 1.7 percent |
+| BP3-FD 90 degrees, afterslip (step 6) | sem2dpack | 1 to 2 percent from 36 days to 10 yr at 17.5 to 25 km (cmp_afterslip.py) |
+| BP3-FD 90 degrees to 600 yr (step 6) | sem2dpack h0 0.2 km one- and two-sided, h0 0.1 km | events 1, 2 agree; event 3 is resolution-sensitive in both codes (sem2dpack 368 yr at h0 0.2, 392 yr at h0 0.1; rsf_solve 396 / 409 yr at 100 / 50 m) |
+| dipping single ruptures (step 4, running) | sem2dpack, two-sided skewed mesh (sem_fsrup_dip.py) | first results, sem2dpack 200 m: 60 degrees from the surface, thrust potency 0.997 to 1.001 (fd 50 m every lag / tol 1e-3), normal 0.993 (fd 100 m); 60 degrees buried 1 km 1.016 / 1.005 (fd 200 / 100 m) |
+
+Changed defaults: `-fd_tol` is 1e-3 in the in-plane half plane since 2026-12-21 (1e-2 elsewhere;
+`-fd_ctol` stays 1e-7). sem2dpack on skewed meshes needs Courant min(0.5, 0.5 sin(dip)) (30 degrees
+at 0.5 blew up; sem_fsrup_dip.py and mk_bp3_dip_2s.py set it).
+
 ## 4. Next tasks
 
-1. Redo the in-plane half-plane results computed before 2026-12-20: Cascadia QD-FD comparison
-   (run_cascadia_cycles.sh, plot_cascadia_compare.py; at 250 m), BP3-FD at 30 and 60 degrees, the
-   orientation study (run_orient2d.sh). The earlier conclusion that QD and FD differ little on the
-   Cascadia sections came from the faulty tables.
-2. BP3-FD 90 degrees against sem2dpack over several cycles (run_fd_checks.sh, with the new runs;
-   50 m to 300 yr done, see the table above). Afterslip below 16 km agrees (1 to 2 percent at 17.5,
-   20, 25 km from 36 days to 10 yr, cmp_afterslip.py; the earlier "36 days" was sem2dpack's record
-   spacing). Runs to 600 yr started 2026-12-21 (fd_checks/validation/s5).
-2b. BP3-FD 90 degrees, event 3: sem2dpack h0 0.2 km puts it at 368 yr after a slow transient, but
-   h0 0.1 km at 391.6 yr without it, as rsf_solve 100 m (393 to 396 yr); event 3 timing is
-   resolution-sensitive in both codes (rsf_solve 50 m 409 yr; fd_plan.md, 2026-12-21).
-   Since 2026-12-21 -fd_tol defaults to 1e-3 in the in-plane half plane.
-3. Tail treatment for the Toeplitz builder (fd_pair_build: parallel straight pairs, whole plane
-   and stepovers); small effect in BP3 whole plane, not yet quantified for stepover sequences.
-4. Reflected tail beyond the reflected window (-fd_hpdwn_win 1.5) is still dropped; check with 3.
-5. Dipping faults against sem2dpack (two-sided, unstructured mesh) for an independent check of
-   non-vertical half-plane tables.
-6. Pre-existing test failure (also at commit 29d7617): rsf tier "3-D parallel planes"
-   (e2e/test_fd3d_pair.sh) reports 1 and 3 MPI ranks differing.
+Running on walter (2026-12-21 evening; fd_checks/validation/runs.txt logs every run):
+- Step 4: sem2dpack dipping single ruptures (fd_checks/validation/s4: run_sem.sh, run_sem30.sh;
+  thrust and normal, 60 and 30 degrees, from the surface and buried 1 km; 200 / 100 m, 50 m at 60
+  degrees) and fd_dynamic fsrup for the same cases at 200 to 25 m, every lag and tol 1e-3
+  (run_fd.sh). Compare with `cmp_fsrup.py --eta0 <top/sin(dip)> semdir prefix`.
+- Step 7: sem2dpack BP3-FD thrust at 60 and 30 degrees, two-sided skewed mesh, h0 0.2 km, to 400 yr
+  (fd_checks/sem2dpack_bp3/sem_bp3_th{60,30}_2s_h0.2, mk_bp3_dip_2s.py), against rsf_solve BP3 at
+  60 and 30 degrees, 100 m, QD and FD to 600 yr with the fixed code
+  (fd_checks/bp3/bp3_thrust_{60,30}_dz100_fix1221).
+
+Then, in order:
+1. Finish the step 4 and 7 comparisons; record them in fd_2d_validation.md and the best practices.
+2. Cascadia QD against FD (HANDOFF task of 2026-12-20; the 500 m results are invalid): one plain
+   run first (run_2d_cascadia.sh options, -rtol 1e-5, -ts_rk_type 3bs), then run_cascadia_cycles.sh at
+   250 m into fd_checks/cascadia, plot_cascadia_compare.py. Splays meet the megathrust at angles, so
+   step 4's dipping checks are the relevant ones; the junctions themselves are not verified
+   independently (an item for sem2dpack with a branched mesh, if needed).
+3. The orientation study (run_orient2d.sh), redo with the fixed code.
+4. Tail treatment for the Toeplitz builder (fd_pair_build: parallel straight pairs, whole plane and
+   stepovers); reflected tail beyond -fd_hpdwn_win 1.5. Small in BP3, not quantified for stepovers.
+5. Pre-existing test failures: rsf tier "3-D parallel planes" (e2e/test_fd3d_pair.sh, 1 and 3 MPI
+   ranks differ); unit tier, six prototype reference checks need `sympy` in python3 (not installed
+   on walter on 2026-12-21).
+
+Done since 2026-12-20: BP3 deficit at 12.5 km (a measurement artefact), afterslip (agrees), BP3
+event 3 (sem2dpack resolution), steps 2, 3, 5 of the validation plan.
 
 Rules for comparisons (Thor's standing request): list the definitions on both sides (units,
 moment convention, time windows, spatial domain, thresholds) and make them identical or say so;
 match one to one and look at the largest outliers individually; say whether each difference
 exceeds the expected numerical noise and whether processing could cause it; end with what was
 and was not checked.
+
+## 4b. Plan for 3-D (after the 2-D validation and the Cascadia comparison)
+
+State: the 3-D marcher (fd3d.c) handles several planes, dipping faults, a free surface (mirror
+images, virtual surface rows, surface strips), MPI over receiver rows, and the hand-over in
+rsf_solve; single ruptures checked against SCEC TPV10 (500 m: surface slip 3.14 against 3.07 m),
+TPV101 (250 m, second order: final slip within 1.8 to 4 percent, arrivals 0.5 to 0.9 s late) and
+TPV14 (main fault converging, branch not); 3-D cycles run but with fixed fine steps (slow).
+
+Steps, each with the comparison rules above:
+1. Audit the 3-D table windows for the failure found in 2-D on 2026-12-20: is any part of an entry
+   (mirror images, virtual-surface or strip contributions) cut against an envelope it is much
+   smaller than, and is a dropped tail acting as damping? Check by every-lag runs (-fd3d_dp 0 and a
+   tight window) of TPV10 and a dipping case against the default.
+2. Quasi-2-D limit against the verified 2-D code: a long-strike 3-D fault with uniform conditions
+   along strike against fd_dynamic fsrup (vertical and dipping, half space), extending fd3d_test
+   q2d; this ties 3-D to the 2-D validation.
+3. Resolution ladders for TPV10 and TPV101 to 250 and 125 m (MPI) to show convergence to the
+   references; the TPV14 branch junction (the gap rule and first cross lag) at 250 m.
+4. Fix the 3-D parallel planes MPI test (results differ between 1 and 3 ranks).
+5. Speed of 3-D cycles: variable time steps and the coarse history of the 2-D path in the 3-D
+   marcher, MPI for the table builds (Thor prefers MPI to OpenMP); measure against the 2-D cost
+   model (best practices, section 4).
+6. A 3-D cycle benchmark: SEAS BP5 (3-D, QD in its definition) as the QD part with FD phases, and
+   an FD comparison against an independent 3-D cycle code if one is available (to be found).
 
 ## 5. Build and run
 
@@ -156,8 +209,13 @@ The comparison script of the last runs, which reuses results already present:
 Run directories (2026-12-20): all FD check runs and the test scratch directories are under
 fd_checks/ in the repository root (not under git): bp3/, orient2d/, thomas2014/ (written by
 run_bp3.sh, run_orient2d.sh, run_thomas2014.sh), sem2dpack_bp3/ (run_fd_checks.sh),
-sem2dpack_rupture/ (single-rupture comparison), tpv14/, and tests/ (run_tests.sh and the e2e
-scripts, formerly tmp_* in the root). fd_checks/README.md lists them, with the BP3 runs.
+sem2dpack_rupture/ (single-rupture comparison), tpv14/, tests/ (run_tests.sh and the e2e
+scripts, formerly tmp_* in the root), and validation/ (the 2-D validation of 2026-12-21: s1 to s7,
+runs.txt). fd_checks/README.md lists them, with the BP3 runs.
+
+walter is shared: keep about 12 cores free (Thor's own jobs take up to 12 more), count every
+job's threads, and do not pin OpenMP threads (OMP_PROC_BIND, taskset) while others run; at most
+10 to 16 OpenMP threads per job.
 
 Runs that take long: tables of in-plane half-plane cases scale with N^2 times the window
 (800 elements of 50 m: 3.5 GB of lag data since the window fix of 2026-12-20, 2 GB before;

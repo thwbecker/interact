@@ -30,6 +30,10 @@ faster than N^3 (factor 11 from 50 to 25 m). Where that time goes is not measure
 
 ## Steps, in order
 
+Status 2026-12-21 evening: steps 1, 2, 3, 5, 6 done (fd_2d_validation.md); step 4 and step 7
+running (dipping single ruptures; dipping BP3 cycles with mk_bp3_dip_2s.py); 30-degree sem2dpack runs
+restarted at Courant 0.25 (0.5 unstable on the skewed mesh); 50 m at 30 degrees dropped (over 12 h).
+
 ### 1. Where the time goes (fd_dynamic fsrup, half and whole plane) — about 1 h
 - -fd_profile 1 on fsrup at 100 and 50 m, half and whole plane, 1 and 8 ranks: table build
   (direct part, Cagniard-de Hoop reflected part), history products, static solve, push.

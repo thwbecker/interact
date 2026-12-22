@@ -214,3 +214,22 @@ first event at fixed depths for BP3 (both sem2dpack models) and BP1.
 - First results of the 90 degree run (running in the sandbox at the time of writing).
 - Resolution: h0 = 400 m (about 100 m node spacing) as our 100 m runs; the BP3 suggestion is 25 m.
 - Dipping cases (two-sided fault, unstructured mesh).
+
+## 2026-12-21: same-interval comparisons, afterslip, longer runs, dipping set-up
+
+- `cmp_event1.py` now takes the rsf_solve slip over the same interval as sem2dpack's (from its last
+  fault record before onset, about 0.1 yr earlier); the 6 percent deficit at 12.5 km was nucleation
+  slip counted on one side only. `cmp_onset.py`: the state before the event at fixed lead times
+  (agrees to 0.05 in log10 theta and V, 0.03 MPa). `cmp_afterslip.py`: slip and slip rate after the
+  event at the same times after onset; agrees to 1 to 2 percent from 36 days to 10 yr. sem2dpack has
+  no fault record between the end of its dynamic phase (24 s after onset) and 36 days later.
+- Runs to 600 / 420 yr (fd_checks/sem2dpack_bp3): one-sided h0 0.2 km 183.99, 275.47, 368.25,
+  463.10, 557.01 yr; two-sided h0 0.2 km 183.99, 275.84, 368.58; one-sided h0 0.1 km 183.92, 274.87,
+  391.61. The 368 yr event follows a slow transient at 14 to 15 km that the finer mesh does not have;
+  rsf_solve 100 m has event 3 at 393 to 396 yr: event 3 is resolution-sensitive (fd_plan.md).
+- `mk_bp3_dip_2s.py rundir dip h0_km tend_yr eqmax`: BP3 at a dip below 90 degrees, two-sided skewed
+  mesh in physical coordinates (fault dipping towards -X, so positive slip is thrust with the
+  footwall as side 1), the BP3 tables in Z (DIST_LINEAR dim=2: its input must be ascending, the
+  sort in read_linear_dist is never reached, and it extrapolates the end segments), Courant
+  min(0.5, 0.5 sin(dip)). Run as run_sem_bp3_90.sh does (cycle branch, LU). Running at 60 and 30
+  degrees, h0 0.2 km.
