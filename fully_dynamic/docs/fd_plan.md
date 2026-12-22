@@ -4735,7 +4735,12 @@ Cost of 1e-3: 10 to 15 percent more wall time, 2 percent more memory (fd_dynamic
 rsf_fd.c: the default of -fd_tol is now 1e-3 when the tables are in-plane half plane (fd->hpdwn) and
 -fd_tol is not given; 1e-2 elsewhere (antiplane, whole plane, 3-D). The compression tolerance stays
 1e-7 unless -fd_tol is given (then 1e-5 times it, as before). Runs before this date used 1e-2
-throughout.
+throughout. Check, BP3-FD 90 degrees, 100 m, event 1 with the new default (fd_checks/validation/s2b/
+dz100_omp32_default1e-3): mean slip 1.5184 m (1e-2: 1.5088; 50 m at 1e-2: 1.5173; sem2dpack 1.526 at
+the end of its dynamic phase), peak 13.69 m/s (1e-2: 12.93; sem2dpack 16.9), lag data 601 MB (492),
+run to 190 yr 138 s on 32 threads. Tests after the change: unit and ruptures 50 passed, 6 failed (no
+sympy in walter's python3: the prototype reference checks), rsf 7 passed, 1 failed (3-D parallel
+planes, failing before, section 4 item 6 of HANDOFF.md).
 
 ### BP3-FD 90 degrees: event 3 differs from sem2dpack (2026-12-21, open)
 
@@ -4748,3 +4753,16 @@ in the interseismic period after event 2: to about 345 yr the state agrees (tau 
 100 m alike) creeps smoothly, no transient. -rtol 1e-8 (100 m): event 3 at 393.34 yr, no transient,
 so not the QD step control. Running: sem2dpack two-sided h0 0.2 km and one-sided h0 0.1 km to 420 yr.
 (These runs used -fd_tol 1e-2; the event-3 difference is in the QD part.)
+
+### BP3-FD 90 degrees, event 3: sem2dpack at h0 0.2 km is not converged there (2026-12-21)
+
+sem2dpack runs to 420 yr: two-sided h0 0.2 km 183.99, 275.84, 368.58 yr (1.53, 0.97, 1.25 m), the same
+as one-sided h0 0.2 km (183.99, 275.47, 368.25), with the same transient at 348 to 352 yr; so the
+symmetry reduction is not the cause. One-sided h0 0.1 km: 183.92, 274.87, 391.61 yr (1.52, 0.93,
+1.60 m), no transient at 348 yr (max V at 11 to 16.5 km stays 3.6e-10 to 3.8e-10 m/s), a transient at
+364 to 366 yr that does not nucleate. Event 3 at h0 0.1 km agrees with rsf_solve 100 m (393.3 yr at
+-rtol 1e-8, 395.6 yr at 1e-6; 1.59 / 1.62 m), and event 1 with rsf_solve's 183.917 yr (h0 0.2 km:
+183.99). The 368 yr event of sem2dpack at h0 0.2 km is a resolution effect of that run. Event 3 is
+sensitive to resolution in both codes (rsf_solve 50 m: 409.2 yr, 1.82 m; sem2dpack 368 to 392 yr from
+h0 0.2 to 0.1 km); its timing after the long interseismic period following the small event 2 is not
+a converged quantity at these element sizes, events 1 and 2 are.

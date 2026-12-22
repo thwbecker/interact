@@ -109,8 +109,9 @@ treatment) the window tolerance changes BP3's first event by 1e-4 and the second
    50 m to 300 yr done, see the table above). Afterslip below 16 km agrees (1 to 2 percent at 17.5,
    20, 25 km from 36 days to 10 yr, cmp_afterslip.py; the earlier "36 days" was sem2dpack's record
    spacing). Runs to 600 yr started 2026-12-21 (fd_checks/validation/s5).
-2b. BP3-FD 90 degrees, event 3: rsf_solve has no slow transient at 14 to 15 km after event 2 that
-   sem2dpack has; event 3 at 396 / 409 yr (100 / 50 m) against 368 yr (fd_plan.md, 2026-12-21).
+2b. BP3-FD 90 degrees, event 3: sem2dpack h0 0.2 km puts it at 368 yr after a slow transient, but
+   h0 0.1 km at 391.6 yr without it, as rsf_solve 100 m (393 to 396 yr); event 3 timing is
+   resolution-sensitive in both codes (rsf_solve 50 m 409 yr; fd_plan.md, 2026-12-21).
    Since 2026-12-21 -fd_tol defaults to 1e-3 in the in-plane half plane.
 3. Tail treatment for the Toeplitz builder (fd_pair_build: parallel straight pairs, whole plane
    and stepovers); small effect in BP3 whole plane, not yet quantified for stepover sequences.

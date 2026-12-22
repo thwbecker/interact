@@ -17,6 +17,9 @@ s2b: BP3 timings, s6: BP3 onset comparison); every run in fd_checks/validation/r
 
 | BP3-FD 90 degrees, afterslip after event 1 | 50 m | h0 0.2 km, one-sided | slip at 17.5 / 20 / 25 km from 36 days to 1 yr after onset within 1.3 to 2.0 / 1.0 to 1.5 / 0.5 to 1.2 percent, slip rates within 0.03 in log10 (0.1 at 25 km after 0.5 yr); at 3 and 10 yr within 0.8 and 0.4 percent (cmp_afterslip.py; s6/afterslip_dz50.png) |
 
+| BP3-FD 90 degrees, events to 600 yr | 100 / 50 m | h0 0.2 km one- and two-sided, h0 0.1 km one-sided (to 420 yr) | events 1, 2 agree; event 3: sem2dpack 368.3 yr (h0 0.2) and 391.6 yr (h0 0.1), rsf_solve 395.6 / 409.2 yr (100 / 50 m), 393.3 yr (100 m, -rtol 1e-8): not converged in either code (fd_plan.md, 2026-12-21) |
+| BP1 antiplane, events to 600 yr | 100 / 50 m | h0 0.2 km | intervals 105.4 / 106.2, 118.9 / 118.9, 112.9 / 112.8 yr against 104.5, 119.4, 112.8; mean slip per event within 1.7 percent |
+
 Open: dipping faults not checked against an independent solution.
 
 ## Speed (status 2026-12-20; walter, AMD 64 cores; times are wall clock)
