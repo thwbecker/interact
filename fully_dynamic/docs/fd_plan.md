@@ -4823,3 +4823,66 @@ at 1e-3 are errors of opposite sign and no verification. Tolerance scan, normal,
 memory (373 to 376 MB): 1e-4 would be the better half-plane default for dipping faults; its cost in a
 cycle run (long phases, window not capped by the run length) is not measured yet. static_check.py (new) compares a final state with
 the exact static half plane. Unit tier with sympy on walter: 30 of 30 pass.
+
+### Assessment of the FD record before further changes; window of the half-plane tables (2026-12-21, Claude Code on walter)
+
+At Thor's request the record was read before changing anything. What it already settles (dates: entries here):
+- Exact half-plane kernels replaced the virtual surface (2026-11-05); a thrust reaching the surface agrees
+  with a converged virtual surface to 0.1 percent at the top. Cagniard-de Hoop against DWN: 2026-11-19/22.
+- Table build already sped up (anchors, own complex division, shared roots, prediction: 1134 -> 233 s);
+  single-precision lags, band reordering, MPI rows and one-pass prefix moments done; a transposed history,
+  row blocks and the partitioned-only convolution were tried and dropped.
+- Cascadia PD13 at 250 m has been run (904 elements, 16 ranks, 2026-12-07): tables 561 to 581 s, a phase
+  1032 s, of which dense history products 758 s, lag data 4.1 GB in single process (before the window fix).
+  In cycles the history products are the cost, not the reflected-wave tables; those dominate single ruptures
+  only. The cost has to be measured again with the present windows, not for the first time.
+- QD and FD a few percent apart on Cascadia is also what the friction parameters suggest (2026-12-08), so
+  small differences there are not by themselves a sign of an error.
+- The reflected window 1.5 was chosen on 3 km faults over 3 s; the remark on its tail is open since 2026-12-20.
+
+Tried in a separate copy (not in src): -fd_hp_keep (keep every lag of the reflected window whatever -fd_tol) and
+-fd_hp_tail (the reflected tail beyond the window, c - b / t). 60-degree normal fault from the surface, 100 m,
+potency against sem2dpack 100 m: every lag 0.9918; tol 1e-3 now 1.0251, with the tail only 1.0394, with keep
+0.9918, both 0.9918; tol 1e-2 with both 0.9918; memory 370 to 374 MB in all. With both, window 1.0 / 0.75 / 0.5:
+0.9936 / 0.9903 / 1.0752 with 277 / 223 / 166 MB. So keeping the window's lags removes the dependence on -fd_tol.
+Not checked: cycles, Cascadia memory, the test suite.
+BP3-FD 60 degrees thrust, 100 m, first event: tol 1e-3 1.3990 m, 1e-4 1.3938 m; lag data 929 and 963 MB.
+30 degrees against sem2dpack 200 m (Courant 0.25), potency at 200 / 100 / 50 m: every lag, thrust 1.0023 / 1.0019 /
+1.0023, normal 0.9922 / 0.9896 / 0.9883, buried 1 km 1.0187 / 1.0107 / 1.0067; tol 1e-3, thrust 1.0727 / 1.0590 /
+1.0430, normal 1.0699 / 1.0511 / 1.0318, buried 1.0246 / 1.0115 / 1.0077. The error of tol 1e-3 grows as the
+dip decreases. sem2dpack at 60 degrees without its Kelvin-Voigt rows (kv 0) gives 1.6 times the slip; its
+sensitivity to kv is being measured (fd_checks/validation/s4long) before the 1 percent offset of the normal
+faults is assigned to either code.
+
+### The 1 percent offset of dipping faults that reach the surface was sem2dpack's (2026-12-21, Claude Code on walter)
+
+sem2dpack, 60 degrees from the surface, 200 m elements, Kelvin-Voigt rows eta = kv dt; potency ratio of fd_dynamic (50 m, every lag):
+| kv | 0 | 0.05 | 0.1 (used so far) | 0.2 | 0.3 |
+|---|---|---|---|---|---|
+| normal | 0.628 | 0.897 | 0.992 | 1.0042 | 1.0043 |
+| thrust | - | 1.0039 | 0.997 | 1.0044 | - |
+| normal-stress change, 2 to 12 km, normal fault [MPa] | -51 to 64 | -33 to 42 | -16 to 17 | -1.4 to 10 | -1.4 to 10 |
+Below 0.2 the normal stress carries grid-scale noise, which feeds the slip through friction; the vertical
+fault has no normal-stress change and is not affected. With kv 0.2 both senses agree to 0.4 percent at 50 m, as
+the vertical fault. The step 4 runs of today at kv 0.1 (60 and 30 degrees) are replaced by
+fd_checks/validation/s4kv. The dipping BP3 cycle set-up (mk_bp3_dip_2s.py) has no Kelvin-Voigt rows: its
+normal stress has to be checked at the first event before it is used as a reference.
+
+### -fd_hp_keep: every lag of the reflected window kept in the half plane (2026-12-21, Claude Code on walter; cleared by Thor)
+
+fd_tables.c (fd_pair_build_poly), option -fd_hp_keep, default 1: in the in-plane half plane the window of an entry
+reaches at least the end of the reflected window (-fd_hpdwn_win 1.5), whatever -fd_tol. Cause of the error it
+removes: a window cut by the tolerance has its remaining sum added to one lag (tail_lump), which is right for
+slow slip but too early while the fault still slips. 30 degree thrust from the surface, 200 m, slip top / middle /
+bottom: every lag 9.076 / 7.411 / 1.554 m; tol 1e-3 without the option 9.633 / 8.067 / 1.608; tol 1e-2 with it
+9.116 / 7.420 / 1.557. New test for this case; the vertical window test tightened from 0.25 to 0.03 m.
+Not adopted: the reflected tail beyond its window (-fd_hp_tail in the trial copy): worse alone (1.039 against 1.025 on
+the 60 degree normal fault), no effect on slip with -fd_hp_keep. The flaw is real (the normal stress of a planar
+fault jumps to its static value when the reflected window ends); its effect in cycles is open.
+
+### bin/rsf_solve with -fd_hp_keep; header dependencies (2026-12-21, Claude Code on walter)
+
+makefile, FD_HEADERS: fd_opts.h, fd_hpcdh.h and fd_hpdwn.h were missing, so a change of struct fd_opts rebuilt only the
+files edited and left the others with the old layout (found before a build was used). Added.
+New binary against the old one: tools/regress_rsf.sh (QD, three cases) and BP1-FD at 100 m (antiplane, first phase)
+bit-identical. static_check.py now uses the tdd_coeff wrapper of proto/fs_static2d.py instead of its own.

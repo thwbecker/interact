@@ -676,6 +676,11 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
           if(hp){
             envr = hp_env(src, rcv, ic, jc, mu, nu, dt);
             hiR = hp_last(hos, hon, hks, hkn, (size_t)(pos[ic] - k0)*ns + jc, ntr, lmax, dt, tol*envr);
+            /* -fd_hp_keep: every lag of the reflected window, whatever the tolerance. A window cut
+               earlier has its tail added to one lag while the fault still slips (tail_lump), which made
+               ruptures of dipping faults up to 7 percent too large at -fd_tol 1e-3 (fd_plan.md, 2026-12-21) */
+            if(fd_opt.hp_keep)
+              hiR = (ntr - 1 < lmax) ? ntr - 2 : lmax - 1;
           }
           poly_entry(src, rcv, ic, jc, mode, dt, et, alpha, beta, rho, mu, nu, tol, lmax, full, fd_opt.tail, hiR + 1, W, Wn, &p->Kd_s[e], &p->Kd_n[e], &env, tl);
           cenv = env;

@@ -12,10 +12,12 @@ fault and to the free surface. Node (i, j) is at X = xi_i + eta_j cos(dip), Z = 
 is the distance down dip along the fault direction, xi the horizontal offset from the fault plane
 (xi = 0, split for all eta). Elements are parallelograms with angles dip and 180 - dip. Spacing h
 along eta to eta_top + Lf + 3 km and along xi for |xi| < 3 km / sin(dip), then growing by 5 percent
-per element to 1.5 km; the far sides are FAR = 100 km (perpendicular distance) from the fault and its
-ends, so P waves reflected there return after 33 s. ngll 5. Courant number min(0.5, 0.5 sin(dip)):
+per element to 1.5 km; the far sides are FAR (default 100 km, perpendicular distance) from the fault and its
+ends, so P waves reflected there return after FAR/3 s (33 s; use a larger FAR for longer T). ngll 5. Courant number min(0.5, 0.5 sin(dip)):
 sem2dpack's time step ignores the skew (30 degrees at 0.5 and 0.35: unstable; 0.25: stable). One row of Kelvin-Voigt elements on each
-side of the fault (eta = kv dt), as sem_fsrup.py.
+side of the fault (eta = kv dt). kv default 0.2, not the 0.1 of sem_fsrup.py: on a dipping fault the
+normal stress changes, and at 60 degrees kv 0 / 0.05 / 0.1 left grid-scale normal-stress noise (up to
++-60 / 40 / 17 MPa) that changed the slip by 60 / 12 / 1 percent; 0.2 and 0.3 agree to 1e-4 (2026-12-21).
 
 Sense: the fault dips towards +x; the elements with xi > 0 are the hanging wall. Tags: 5 the fault
 seen from the footwall (side 1), 6 from the hanging wall (side 2). sem2dpack's slip is
@@ -24,7 +26,7 @@ the down-dip direction and positive slip is normal faulting; a thrust has negati
 initial shear traction. Normal traction Tn -120 MPa (compression negative).
 
 Output in rundir: Par.inp, mesh.mesh2d, Flt05_sem2d.* (fault output every otd 0.01 s), run.log.
-usage: sem_fsrup_dip.py sem2dsolve rundir thrust|normal dip_deg [h_m] [T_s] [Lf_m] [top_m] [kv]
+usage: sem_fsrup_dip.py sem2dsolve rundir thrust|normal dip_deg [h_m] [T_s] [Lf_m] [top_m] [kv] [FAR_km]
 """
 import os
 import subprocess
@@ -39,11 +41,11 @@ h = float(sys.argv[5]) if len(sys.argv) > 5 else 200.0
 T = float(sys.argv[6]) if len(sys.argv) > 6 else 30.0
 Lf = float(sys.argv[7]) if len(sys.argv) > 7 else 15e3
 top = float(sys.argv[8]) if len(sys.argv) > 8 else 0.0
-kv = float(sys.argv[9]) if len(sys.argv) > 9 else 0.1
+kv = float(sys.argv[9]) if len(sys.argv) > 9 else 0.2
 assert sense in ("thrust", "normal")
 G = 1.05
 HMAX = 1500.0
-FAR = 100e3
+FAR = 1e3*float(sys.argv[10]) if len(sys.argv) > 10 else 100e3
 sd, cd = np.sin(np.radians(dip)), np.cos(np.radians(dip))
 # sem2dpack's time step does not account for the skew of the elements: at 30 degrees Courant 0.5 and
 # 0.35 blew up within 0.2 s, 0.25 was stable (2026-12-21); at 60 degrees 0.5 was stable

@@ -315,6 +315,8 @@ void rsf_print_help(const char *prog)
   fprintf(stderr," history window and 2-D tables\n");
   fprintf(stderr,"  -fd_tol <f>             window tolerance: an entry's window ends where its lag increments stay\n");
   fprintf(stderr,"                          below f times its static envelope (default 1e-2; in-plane half plane 1e-3)\n");
+  fprintf(stderr,"  -fd_hp_keep <0|1>       in-plane half plane: keep every lag of the reflected window whatever\n");
+  fprintf(stderr,"                          -fd_tol (default 1; 0 cuts them, too much slip on dipping faults)\n");
   fprintf(stderr,"  -fd_tail <0|1>          in-plane dense tables: the increments beyond each window, with the\n");
   fprintf(stderr,"                          large-time series to infinity, are added to its last kept lag (default 1;\n");
   fprintf(stderr,"                          0 drops them, which made half-plane events 10 to 20 percent too small)\n");

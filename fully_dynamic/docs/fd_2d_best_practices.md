@@ -71,8 +71,9 @@ sem2dpack (independent spectral-element code) unless stated.
 
 - Dipping faults (step 4, 60 and 30 degrees, thrust and normal, buried and surface-breaking): running.
 - BP3-FD dipping cycles against sem2dpack (step 7): running.
-- -fd_tol 1e-3 is not enough for dipping faults that break the surface (60-degree normal, 100 m: 2.5
-  percent high; 1e-4: within 0.2 percent of every lag, same memory). Until the default is settled, use
-  -fd_tol 1e-4 -fd_ctol 1e-7 there; cost in long cycle phases not measured.
+- `-fd_hp_keep 1` (default since 2026-12-21) must stay on in the half plane: without it -fd_tol 1e-3 gave up to 7
+  percent too much slip on a 30-degree fault.
+- sem2dpack on dipping faults: Kelvin-Voigt rows with kv 0.2 (sem_fsrup_dip.py); below that the normal stress is
+  noisy and the slip wrong. Look at the normal stress along the fault, not only at the slip.
 - Not covered by either: dips below 30 degrees, curved faults, splay and megathrust together, i.e. the
   Cascadia geometry (HANDOFF.md, section 4, item 3).

@@ -4,26 +4,23 @@ At the end of a run the fault is at rest and the waves have left, so the stress 
 exact static half-plane solution (Crouch and Starfield, interact's tdd_coeff) of that code's own final
 slip. Prints computed / static changes of shear stress and normal stress (compression positive).
 Slip is taken constant on elements of h m (centre values); shear stress change is negative where
-stress dropped. Needs TDD_LIB (HANDOFF.md, section 5).
+stress dropped. Needs TDD_LIB (HANDOFF.md, section 5)
+and sympy (proto/fs_static2d.py).
 usage: static_check.py dip thrust|normal eta0_m fd PREFIX | sem DIR  [h_m for sem, default 50]"""
-import ctypes
 import os
 import sys
 import numpy as np
 AL, BE, RHO = 6000.0, 3464.0, 2670.0
 MU = RHO*BE*BE
 NU = (AL**2 - 2*BE**2)/(2*(AL**2 - BE**2))
-lib = ctypes.CDLL(os.environ.get("TDD_LIB", "/tmp/tdd/libtdd.so"))
-D = ctypes.c_double
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "proto"))
+import fs_static2d                                      # tdd: tdd_coeff through TDD_LIB
+fs_static2d.MU, fs_static2d.NU = MU, NU
 
 
 def tdd(x, y, cx, cy, a, c, s):
-    args = [D(x), D(y), D(cx), D(cy), D(a), D(c), D(s), ctypes.c_int(1), D(NU), D(1 - 2*NU), D(2*(1 - NU)),
-            D(1/(4*np.pi*(1 - NU))), D(2*MU), D(3 - 4*NU)]
-    o = [D() for _ in range(10)]
-    ir = ctypes.c_int()
-    lib.tdd_coeff_(*[ctypes.byref(v) for v in args], *[ctypes.byref(v) for v in o], ctypes.byref(ir))
-    return o[0].value, o[4].value, o[2].value          # sxx, sxy, syy for shear slip
+    """global stresses sxx, sxy, syy at (x, y) of unit shear slip in the half plane"""
+    return fs_static2d.tdd(x, y, cx, cy, a, c, s, 1)[0]
 
 
 dip, sense, eta0, kind, path = np.radians(float(sys.argv[1])), sys.argv[2], float(sys.argv[3]), sys.argv[4], sys.argv[5]

@@ -203,6 +203,11 @@ History window and 2-D tables:
 
 - `-fd_tol <f>` (1e-2; in-plane half plane 1e-3) window tolerance; `-fd_lmax <n>` (0 = natural bound)
   cap on the window in fine-grid lags.
+- `-fd_hp_keep <0|1>` (1) in-plane half plane: every lag of the reflected window (1.5 S
+  times along the longest image path, `-fd_hpdwn_win`) is kept, whatever `-fd_tol`, which
+  then acts on later lags only. 0 cuts the windows by `-fd_tol` (before 2026-12-21): with
+  1e-3 single ruptures of dipping faults that reach the surface slipped up to 7 percent
+  too much (30 degrees). Memory was the same in the cases tried (15 km fault).
 - `-fd_tail <0|1>` (1) in-plane dense pairs (the half plane, polylines, non-parallel
   segments): the lags beyond each entry's window, including the large-time series to
   infinity, are added to its last kept lag, so the truncated window still gives the

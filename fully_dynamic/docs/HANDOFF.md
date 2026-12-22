@@ -137,12 +137,12 @@ Then, in order:
    Step 7 also needs: sem2dpack at h0 0.1 km (at 90 degrees h0 0.2 km was not enough for event 3),
    the thrust sense of mk_bp3_dip_2s.py confirmed from its output (derived, not yet tested), and the
    90-degree rsf_solve cycle repeated at the new -fd_tol 1e-3 (all 90-degree cycles used 1e-2).
-2. Two findings of step 4 (fd_plan.md, 2026-12-21, "Step 4, 60 degrees"): (a) dipping faults that break
-   the surface settle 0.5 (thrust) to 1 percent (normal) below sem2dpack, with every lag, while the
-   buried one converges: find out whether the trace treatment in rsf_solve or the sem2dpack mesh corner
-   is the cause (sem2dpack 50 m runs going); (b) -fd_tol 1e-3 is 2.5 percent high for the 60-degree
-   normal fault at 100 m, 1e-4 within 0.2 percent of every lag: measure 1e-4 in a BP3 cycle (give
-   -fd_ctol 1e-7 with it), then decide the default with Thor. Do this before Cascadia.
+2. Step 4 (fd_plan.md, end): the 0.5 to 1 percent offset of dipping faults that reach the surface was numerical
+   noise in sem2dpack (Kelvin-Voigt rows too weak; kv 0.2 now); at 60 degrees both codes agree to 0.4 percent.
+   The excess slip at -fd_tol 1e-3 (up to 7 percent at 30 degrees) is removed by -fd_hp_keep 1 (default since
+   2026-12-21). Open: the repeated sem2dpack runs (fd_checks/validation/s4kv); BP3 cycles with the fix (all earlier
+   half-plane cycles ran without it); memory of PD13 at 250 m; the reflected tail beyond its window; whether the
+   sem2dpack BP3 runs at 60 and 30 degrees, which have no Kelvin-Voigt rows, are usable as a reference.
 3. Close the gap between the validation and Cascadia. Steps 4 and 7 cover ONE planar fault at 60 and
    30 degrees. The Cascadia megathrust dips 3 to 25 degrees (median 9 in PD06 and PD07, 25 in PD13), is
    curved, and interacts with splays; none of that is checked independently.

@@ -459,7 +459,8 @@ $(BDIR)/fd3d_test: $(ODIR)/fd3d_test.o $(ODIR)/fd3d.o $(ODIR)/fd_fft.o $(ODIR)/f
 # pattern rules only depend on the .c file and GEN_P_INC), so that a change
 # to an fd header rebuilds the objects that include it
 FD_HEADERS = src/includes/fd.h src/includes/fd_march.h src/includes/fd_tables.h src/includes/fd3d.h \
-	src/includes/fd_segments.h src/includes/fd_fft.h src/includes/fd_kernels.h
+	src/includes/fd_segments.h src/includes/fd_fft.h src/includes/fd_kernels.h \
+	src/includes/fd_opts.h src/includes/fd_hpcdh.h src/includes/fd_hpdwn.h
 $(FD_OBJS) $(ODIR)/rsf_fd.o $(ODIR)/rsf_solve.o $(ODIR)/fd_dynamic.o \
 	$(ODIR)/test_fd_fft.o $(ODIR)/test_fd_dense.o $(ODIR)/test_fd_rsf.o $(ODIR)/test_fd_hpdwn.o $(ODIR)/test_fd_hpdwn_batch.o $(ODIR)/test_fd_tables.o $(ODIR)/test_fd_segments.o \
 	$(ODIR)/fd3d.o $(ODIR)/fd3d_test.o: $(FD_HEADERS)

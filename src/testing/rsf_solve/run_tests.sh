@@ -92,10 +92,11 @@ fsrup_check() {
 
 # fsrup_win_check name tol_m top_ref mid_ref bot_ref [options]: the vertical in-plane fault of 15 km
 # from the free surface (100 m, 30 s, fd_dynamic fsrup), |slip| top / middle / bottom within tol_m
+# usage: name tolerance top middle bottom options [fsrup arguments]
 fsrup_win_check() {
   name=$1
   t0=`date +%s`
-  ( cd $tmp && $R/bin/fd_dynamic fsrup 1 1 15000 100 0 30 90 $6 ) > $tmp/fsrup.out 2>/dev/null
+  ( cd $tmp && $R/bin/fd_dynamic fsrup ${7:-1 1 15000 100 0 30 90} $6 ) > $tmp/fsrup.out 2>/dev/null
   msg=`awk -v tl=$2 -v t=$3 -v m=$4 -v b=$5 '{for(i=1;i<=NF;i++) if($i=="bottom"){top=$(i+1); mid=$(i+3); bot=$(i+5)}}
        END {if(top == ""){print "no result"; exit 1}
             d=0; e=top-t; if(e<0)e=-e; if(e>d)d=e; e=mid-m; if(e<0)e=-e; if(e>d)d=e; e=bot-b; if(e<0)e=-e; if(e>d)d=e;
@@ -199,8 +200,12 @@ if want ruptures; then
   # the window tolerance of the cycles (-fd_tol 1e-2) in the half plane, against the full window
   # (10.046 / 7.739 / 1.147 m, within 0.4 percent of sem2dpack, fully_dynamic/benchmarks/
   # sem2dpack_rupture): before 2026-12-20 the window dropped the reflected waves of deep pairs (2.77 m
-  # at the top) and, with that fixed, the tail of slow slip (8.97 m); with -fd_tail 1, 10.216 m
-  fsrup_win_check "half plane rupture, window 1e-2 with tail" 0.25 10.046 7.739 1.147 "-fd_fsrup_tol 1e-2 -fd_tail 1"
+  # at the top) and, with that fixed, the tail of slow slip (8.97 m); with -fd_tail 1, 10.216 m; with
+  # every lag of the reflected window kept (-fd_hp_keep 1, 2026-12-21) the full-window values
+  fsrup_win_check "half plane rupture, window 1e-2 with tail" 0.03 10.046 7.739 1.147 "-fd_fsrup_tol 1e-2 -fd_tail 1"
+  # the same for a 30 degree thrust from the surface (200 m, 20 s; every lag: 9.076 / 7.411 / 1.554 m):
+  # 9.116 / 7.420 / 1.557 m; without -fd_hp_keep 9.633 / 8.067 / 1.608 m at -fd_tol 1e-3
+  fsrup_win_check "half plane rupture, 30 degrees, window 1e-2" 0.08 9.076 7.411 1.554 "-fd_fsrup_tol 1e-2" "-1 1 15000 200 0 20 30"
   # 3-D: TPV3 (slip weakening) and TPV101 (rate and state, 6 s) at 500 m against the prototype
   check "3-D TPV3" "$R/bin/fd3d_test tpv3 500 $R/$d/ref/ref_tpv3_dx500.txt"
   check "3-D TPV101" "$R/bin/fd3d_test tpv101 500 $R/$d/ref/ref_tpv101_dx500.txt 6"
