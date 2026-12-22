@@ -19,6 +19,6 @@ Scripts are run from the repository root unless their header says otherwise. Pat
 former flat layout.
 
 Status (2026-12-21): the 2-D FD code is being validated for accuracy and speed against sem2dpack
-(docs/fd_2d_validation.md): vertical faults, BP1 and BP3 cycles and afterslip agree; dipping single
-ruptures and dipping BP3 cycles are running; then the Cascadia QD-against-FD comparison and, after
-it, the 3-D steps of docs/HANDOFF.md (section 4b). Run output goes to ../fd_checks (not under git).
+(docs/fd_2d_validation.md): vertical faults, the BP1 cycle, and BP3 at 90 degrees through event 2 with its
+afterslip agree; dipping single ruptures and dipping BP3 cycles are running; then checks closer to
+Cascadia (shallow dip, two faults, curved fault), the Cascadia QD-against-FD comparison and, after it, the 3-D steps of docs/HANDOFF.md (section 4b). Run output goes to ../fd_checks (not under git).

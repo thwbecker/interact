@@ -20,9 +20,10 @@ sem2dpack (independent spectral-element code) unless stated.
 ## 2. Resolution
 
 - Element size: 100 m resolves the first events of BP1 and BP3 (dc 8 mm, sigma 50 MPa) to 1 to 4 percent
-  in slip; 50 m to about 1 percent. Single slip-weakening ruptures (d0 0.4 m): slip converges about
-  linearly with element size (half plane, tol 1e-3: 1.5 / 1.0 / 0.6 / 0.3 percent at 200 / 100 / 50 /
-  25 m).
+  in slip; 50 m to about 1 percent. Single slip-weakening ruptures (d0 0.4 m, half plane, tol 1e-3):
+  slip 1.5 / 1.0 / 0.6 / 0.3 percent high at 200 / 100 / 50 / 25 m. Much of that is still the window: with
+  every lag kept, 0.3 percent at 100 m and 0.1 at 50 m. For a reference run use a smaller -fd_tol; time
+  rises by up to about 60 percent, memory hardly.
 - Check element sizes against the process zone (fully_dynamic/subduction2d/check_2d_resolution.py,
   Lambda0 and h* per element) before a long run.
 
@@ -42,13 +43,15 @@ sem2dpack (independent spectral-element code) unless stated.
 
 ## 4. Cost
 
-- Half-plane in-plane tables cost 12 to 20 times the whole plane (the reflected-wave part); time and
+- The half plane costs about 90 to 120 times the whole plane on one thread and 5 to 10 times on 32
+  (only the half plane is threaded; the reflected-wave part dominates); time and
   memory grow about as N^3 and N^2 times the window: single rupture, 15 km fault, 30 s, 32 threads:
   200 / 100 / 50 / 25 m: 2 / 10 / 63 / 674 s, 0.04 / 0.37 / 2.9 / 22 GB.
-- OpenMP threads: about 20 times faster on 32 threads than on 1 (table build and history products).
+- OpenMP threads (half plane): 32 threads 12 to 20 times faster than 1, 16 threads 12 to 13 times.
 - BP3 at 100 m (400 elements), to 190 yr: 138 s on 32 threads; at 50 m a dynamic phase takes 15 to
   20 min on 24 to 30 threads.
-- sem2dpack (master, one core) for the same single rupture: 200 / 100 / 50 m: 356 / 1303 / 5040 s.
+- sem2dpack (master, one core) for the same single rupture: 200 / 100 / 50 m: 356 / 1303 / 5040 s;
+  at equal accuracy, not slower than fd_dynamic on one core (four node intervals per element).
 
 ## 5. Running checks on a shared machine
 
@@ -61,10 +64,15 @@ sem2dpack (independent spectral-element code) unless stated.
 
 - Vertical faults: one-sided (antisymmetric) and two-sided models agree; dipping faults need the
   two-sided skewed mesh (sem_fsrup_dip.py, mk_bp3_dip_2s.py) with Courant min(0.5, 0.5 sin(dip)).
-- Check sem2dpack's own convergence (two element sizes) before blaming rsf_solve: in BP3 its h0 0.2
-  km run had a spurious slow transient and an early third event.
+- Check sem2dpack's own convergence (two element sizes) before blaming rsf_solve: in BP3 its
+  third event moved from 368 to 392 yr between h0 0.2 and 0.1 km (rsf_solve's also moves, section 3).
 
 ## 7. Open (to be filled as the validation proceeds)
 
 - Dipping faults (step 4, 60 and 30 degrees, thrust and normal, buried and surface-breaking): running.
 - BP3-FD dipping cycles against sem2dpack (step 7): running.
+- -fd_tol 1e-3 is not enough for dipping faults that break the surface (60-degree normal, 100 m: 2.5
+  percent high; 1e-4: within 0.2 percent of every lag, same memory). Until the default is settled, use
+  -fd_tol 1e-4 -fd_ctol 1e-7 there; cost in long cycle phases not measured.
+- Not covered by either: dips below 30 degrees, curved faults, splay and megathrust together, i.e. the
+  Cascadia geometry (HANDOFF.md, section 4, item 3).

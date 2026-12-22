@@ -13,9 +13,9 @@ h0 and grows by g to hmax, to Ly on each side (as mk_mesh_bp3_90_2s.py).
 
 Sense: side 1 (tag 5) is the footwall, side 2 (tag 6) the hanging wall; sem2dpack's slip (u2 - u1)
 along t = (n_z, -n_x), n the outward normal of side 1, is then along the up-dip direction, so positive
-slip, shear traction and plate rate are thrust motion (checked for the mirror geometry with the
-master branch, sem_fsrup_dip.py, 2026-12-21: there side 1 footwall and dip towards +X gave thrust as
-negative slip).
+slip, shear traction and plate rate are thrust motion. Derived, not yet confirmed from a run of this
+set-up: the convention was checked with the master branch for the mirror image only (sem_fsrup_dip.py,
+dip towards +X, side 1 footwall: thrust is negative slip).
 
 The BP3 depth dependence is in down-dip distance xd = -Z / sin(dip); DIST_LINEAR (dim=2, along Z;
 its input must be in ascending order, and it extrapolates the end segments, so they are flat).

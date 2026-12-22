@@ -6,7 +6,7 @@ or a similar multi-core Linux machine with PETSc, where the agent can run the te
 file replaces the hand-off of 2026-10-29. The 2-D validation has its own plan
 (`fd_2d_validation_plan.md`), results (`fd_2d_validation.md`) and the practices drawn from it
 (`fd_2d_best_practices.md`: options, resolution, how to compare cycles, cost). The complete record of every step, with numbers, is
-`fd_plan.md` (newest sections near the top of the dated part); user documentation in
+`fd_plan.md` (the entries from 2026-12-20 evening on are at its end); user documentation in
 `../../rsf_solve_fd.md`; design notes in `fd_c_design.md`; the sandbox build recipe in
 `../tools/SANDBOX.md`; the sem2dpack comparison in `../benchmarks/sem2dpack_bp3/HANDOFF_sem2dpack.md`.
 
@@ -26,7 +26,7 @@ activation.
 Before the Cascadia comparisons can be interpreted, every 2-D FD implementation has to be
 verified against independent results. The Cascadia runs showed very small QD-FD differences,
 which made us check the in-plane FD; the check found a real problem, now fixed (section 3.2). The
-next task is to redo the in-plane results with the fixed code (section 4).
+in-plane results are being redone with the fixed code (section 4).
 
 ## 2. Where things are
 
@@ -41,7 +41,7 @@ next task is to redo the in-plane results with the fixed code (section 4).
   with the free surface at y = 0 (antiplane: exact image; in-plane: exact half-plane kernels,
   reflected waves from fd_hpcdh/fd_hpdwn).
 - Tests: `src/testing/rsf_solve/run_tests.sh [tiers]`, tiers unit (C modules, about 1 min),
-  ruptures (test drivers, about 5 min), rsf (rsf_solve end to end, about 30 min on one core),
+  ruptures (test drivers, about 5 min), rsf (rsf_solve end to end, 3 min on walter with 16 threads),
   mpi; default unit,ruptures. The half-plane table checks need `TDD_LIB` (a shared library
   built from `src/green/tdd_coeff.F`, see section 5), else they are skipped.
 - Test drivers (no PETSc needed): `bin/fd_dynamic` (single ruptures with slip-weakening
@@ -57,7 +57,7 @@ next task is to redo the in-plane results with the fixed code (section 4).
   make_2d_subduction.py, compare_runs_2d.py), `fully_dynamic/proto/` (Python prototypes; they
   share derivations with the C code, so agreement with them is not an independent check).
 
-## 3. Status of the 2-D verification (2026-12-20)
+## 3. Status of the 2-D verification (2026-12-21)
 
 ### 3.1 Verified
 
@@ -108,13 +108,13 @@ treatment) the window tolerance changes BP3's first event by 1e-4 and the second
 
 | what | reference | result |
 |---|---|---|
-| single rupture, vertical, half plane, converged reference (step 3) | sem2dpack 50 m | potency at -fd_tol 1e-3: 1.0146 / 1.0097 / 1.0056 / 1.0031 at 200 / 100 / 50 / 25 m (linear convergence); every lag at 50 m 1.0011; at 1e-2 a fixed 1.5 percent excess, hence the new default (below) |
+| single rupture, vertical, half plane, converged reference (step 3) | sem2dpack 50 m | potency at -fd_tol 1e-3: 1.0146 / 1.0097 / 1.0056 / 1.0031 at 200 / 100 / 50 / 25 m ; every lag 1.0011 at 50 m, so most of the remaining excess at 1e-3 is still the window, not the element size; at 1e-2 a fixed 1.5 percent, hence the new default (below). The plan's criterion (potency within 0.5 percent) is met at 25 m, narrowly missed at 50 m, not at 100 m |
 | the same, whole plane | sem2dpack 50 m | 1.0145 / 1.0080 / 1.0048 / 1.0032 (tol 1e-2) |
-| speed, single rupture (step 2) | sem2dpack, one core | fd_dynamic one thread 4 to 8 times faster at equal element size (100 m: 157 against 1303 s; 50 m: 1226 against 5040 s); 32 threads about 20 times one; cost about N^3 (25 m: 674 s, 22 GB on 32 threads) |
-| BP1-FD to 600 yr, 100 and 50 m (step 5) | sem2dpack h0 0.2 km | intervals 105.4 / 106.2, 118.9 / 118.9, 112.9 / 112.8 yr against 104.5, 119.4, 112.8; slip per event within 1.7 percent |
+| speed, single rupture (step 2) | sem2dpack, one core | one core, equal element size: 157 against 1303 s (100 m), 1226 against 5040 s (50 m), but this is not equal accuracy: a sem2dpack element (ngll 5) has four node intervals, and its 200 m run (356 s) is already within 0.1 percent of its 100 m run. At equal accuracy one core of each costs about the same or favours sem2dpack; fd_dynamic gains from threads (32 threads 12 to 20 times one in the half plane, none in the whole plane), which sem2dpack master does not have. Cost N^3 or steeper (25 m: 674 s, 22 GB on 32 threads). Taken with the other socket loaded |
+| BP1-FD to 600 yr, 100 and 50 m (step 5) | sem2dpack h0 0.2 km | intervals 105.4 / 106.2, 118.9 / 118.9, 112.9 / 112.8 yr against 104.5, 119.4, 112.8; slip per event within 1.7 percent (rsf_solve to the end of the phase, sem2dpack to the end of its dynamic phase: not the same interval) |
 | BP3-FD 90 degrees, afterslip (step 6) | sem2dpack | 1 to 2 percent from 36 days to 10 yr at 17.5 to 25 km (cmp_afterslip.py) |
-| BP3-FD 90 degrees to 600 yr (step 6) | sem2dpack h0 0.2 km one- and two-sided, h0 0.1 km | events 1, 2 agree; event 3 is resolution-sensitive in both codes (sem2dpack 368 yr at h0 0.2, 392 yr at h0 0.1; rsf_solve 396 / 409 yr at 100 / 50 m) |
-| dipping single ruptures (step 4, running) | sem2dpack, two-sided skewed mesh (sem_fsrup_dip.py) | first results, sem2dpack 200 m: 60 degrees from the surface, thrust potency 0.997 to 1.001 (fd 50 m every lag / tol 1e-3), normal 0.993 (fd 100 m); 60 degrees buried 1 km 1.016 / 1.005 (fd 200 / 100 m) |
+| BP3-FD 90 degrees to 600 yr (step 6) | sem2dpack h0 0.2 km one- and two-sided, h0 0.1 km | events 1, 2 agree; event 3 is resolution-sensitive in both codes (sem2dpack 368 yr at h0 0.2, 392 yr at h0 0.1; rsf_solve 396 / 409 yr at 100 / 50 m, at -fd_tol 1e-2, before the new default). Neither code is converged there, so this is no verification of event 3 |
+| dipping single ruptures (step 4, running) | sem2dpack, two-sided skewed mesh (sem_fsrup_dip.py) | first results, sem2dpack 200 m: 60 degrees from the surface, thrust potency 0.997 to 1.001 (fd 50 m every lag / tol 1e-3), normal 0.993 (fd 100 m); 60 degrees buried 1 km 1.016 / 1.005 (fd 200 / 100 m). Control, two-sided set-up at 90 degrees (sem2dpack 100 m): 1.0035 (fd 100 m, every lag), as the one-sided 1.0033 |
 
 Changed defaults: `-fd_tol` is 1e-3 in the in-plane half plane since 2026-12-21 (1e-2 elsewhere;
 `-fd_ctol` stays 1e-7). sem2dpack on skewed meshes needs Courant min(0.5, 0.5 sin(dip)) (30 degrees
@@ -134,20 +134,44 @@ Running on walter (2026-12-21 evening; fd_checks/validation/runs.txt logs every 
 
 Then, in order:
 1. Finish the step 4 and 7 comparisons; record them in fd_2d_validation.md and the best practices.
-2. Cascadia QD against FD (HANDOFF task of 2026-12-20; the 500 m results are invalid): one plain
-   run first (run_2d_cascadia.sh options, -rtol 1e-5, -ts_rk_type 3bs), then run_cascadia_cycles.sh at
-   250 m into fd_checks/cascadia, plot_cascadia_compare.py. Splays meet the megathrust at angles, so
-   step 4's dipping checks are the relevant ones; the junctions themselves are not verified
-   independently (an item for sem2dpack with a branched mesh, if needed).
-3. The orientation study (run_orient2d.sh), redo with the fixed code.
-4. Tail treatment for the Toeplitz builder (fd_pair_build: parallel straight pairs, whole plane and
+   Step 7 also needs: sem2dpack at h0 0.1 km (at 90 degrees h0 0.2 km was not enough for event 3),
+   the thrust sense of mk_bp3_dip_2s.py confirmed from its output (derived, not yet tested), and the
+   90-degree rsf_solve cycle repeated at the new -fd_tol 1e-3 (all 90-degree cycles used 1e-2).
+2. Two findings of step 4 (fd_plan.md, 2026-12-21, "Step 4, 60 degrees"): (a) dipping faults that break
+   the surface settle 0.5 (thrust) to 1 percent (normal) below sem2dpack, with every lag, while the
+   buried one converges: find out whether the trace treatment in rsf_solve or the sem2dpack mesh corner
+   is the cause (sem2dpack 50 m runs going); (b) -fd_tol 1e-3 is 2.5 percent high for the 60-degree
+   normal fault at 100 m, 1e-4 within 0.2 percent of every lag: measure 1e-4 in a BP3 cycle (give
+   -fd_ctol 1e-7 with it), then decide the default with Thor. Do this before Cascadia.
+3. Close the gap between the validation and Cascadia. Steps 4 and 7 cover ONE planar fault at 60 and
+   30 degrees. The Cascadia megathrust dips 3 to 25 degrees (median 9 in PD06 and PD07, 25 in PD13), is
+   curved, and interacts with splays; none of that is checked independently.
+   a. Shallow dip: single rupture at 15 degrees against sem2dpack (Courant 0.13, strongly skewed
+      elements; try it at 200 m first), and the tables at 5 to 15 degrees by Cagniard-de Hoop against
+      DWN (test_fd_hpdwn_batch, dip argument), two different methods for the reflected waves.
+   b. Two faults: two parallel dipping faults fit in the skewed mesh of sem_fsrup_dip.py (a second
+      split mesh line); this tests the cross-fault half-plane tables. fd_dynamic needs a second segment
+      in fsrup.
+   c. Curved fault: one planar fault cut into two segments with a very small kink must reproduce the
+      unbroken one (as done in 3-D).
+4. Cascadia QD against FD at 250 m (the 500 m results are invalid, and 500 m is also too coarse:
+   h*/h down to 14.6 where 20 is wanted; 250 m gives 29, Lambda0/h 9). Start with PD13 (about 900
+   elements; PD06 has 1435), with normal-stress coupling, using run_2d_cascadia.sh, which sets
+   -rtol 1e-5 and -ts_rk_type 3bs (plain runs without them abort in the QD part). Measure table time and
+   memory on it before starting all three sections and both variants. run_cascadia_cycles.sh writes to
+   2d_<section>_<variant>_<h>m in the repository root, not to fd_checks/cascadia: change that first.
+   Compare recurrence and slip over many events, and repeat one section at another element size,
+   before attributing a difference of a few percent to inertia (the size of the old QD-FD
+   differences, and of the remaining numerical ones).
+5. The orientation study (run_orient2d.sh) with the fixed code.
+6. Tail treatment for the Toeplitz builder (fd_pair_build: parallel straight pairs, whole plane and
    stepovers); reflected tail beyond -fd_hpdwn_win 1.5. Small in BP3, not quantified for stepovers.
-5. Pre-existing test failures: rsf tier "3-D parallel planes" (e2e/test_fd3d_pair.sh, 1 and 3 MPI
-   ranks differ); unit tier, six prototype reference checks need `sympy` in python3 (not installed
-   on walter on 2026-12-21).
+7. Pre-existing test failure: rsf tier "3-D parallel planes" (e2e/test_fd3d_pair.sh, 1 and 3 MPI ranks
+   differ).
 
 Done since 2026-12-20: BP3 deficit at 12.5 km (a measurement artefact), afterslip (agrees), BP3
-event 3 (sem2dpack resolution), steps 2, 3, 5 of the validation plan.
+event 3 (resolution-sensitive in both codes), steps 1, 3 and 5 of the validation plan; step 2 with
+OpenMP threads instead of MPI ranks and without the cost-against-accuracy figure.
 
 Rules for comparisons (Thor's standing request): list the definitions on both sides (units,
 moment convention, time windows, spatial domain, thresholds) and make them identical or say so;
@@ -157,28 +181,32 @@ and was not checked.
 
 ## 4b. Plan for 3-D (after the 2-D validation and the Cascadia comparison)
 
-State: the 3-D marcher (fd3d.c) handles several planes, dipping faults, a free surface (mirror
-images, virtual surface rows, surface strips), MPI over receiver rows, and the hand-over in
-rsf_solve; single ruptures checked against SCEC TPV10 (500 m: surface slip 3.14 against 3.07 m),
-TPV101 (250 m, second order: final slip within 1.8 to 4 percent, arrivals 0.5 to 0.9 s late) and
-TPV14 (main fault converging, branch not); 3-D cycles run but with fixed fine steps (slow).
+Already there (fd_plan.md): the 3-D marcher with several planes, dipping faults and a free surface
+(mirror images, virtual surface, strips); MPI for tables, history and solves; the hand-over in
+rsf_solve. Checked: BP5-FD first event at 1 km against Lambert (BICyclE); quasi-2-D limit of a buried
+30-degree thrust against the 2-D prototype, slip to 0.3 to 0.6 percent (step B6), and fd3d_test q2d;
+TPV101 (250 m, second order: final slip within 1.8 to 4 percent, arrivals 0.5 to 0.9 s late); TPV10 (500
+m: surface slip 3.14 against 3.07 m); TPV14 (main fault converging, branch not). Open: faults that
+reach the surface (step B5, convergence at the trace), the TPV14 branch, cycle speed.
 
-Steps, each with the comparison rules above:
-1. Audit the 3-D table windows for the failure found in 2-D on 2026-12-20: is any part of an entry
-   (mirror images, virtual-surface or strip contributions) cut against an envelope it is much
-   smaller than, and is a dropped tail acting as damping? Check by every-lag runs (-fd3d_dp 0 and a
-   tight window) of TPV10 and a dipping case against the default.
-2. Quasi-2-D limit against the verified 2-D code: a long-strike 3-D fault with uniform conditions
-   along strike against fd_dynamic fsrup (vertical and dipping, half space), extending fd3d_test
-   q2d; this ties 3-D to the 2-D validation.
-3. Resolution ladders for TPV10 and TPV101 to 250 and 125 m (MPI) to show convergence to the
-   references; the TPV14 branch junction (the gap rule and first cross lag) at 250 m.
-4. Fix the 3-D parallel planes MPI test (results differ between 1 and 3 ranks).
-5. Speed of 3-D cycles: variable time steps and the coarse history of the 2-D path in the 3-D
-   marcher, MPI for the table builds (Thor prefers MPI to OpenMP); measure against the 2-D cost
-   model (best practices, section 4).
-6. A 3-D cycle benchmark: SEAS BP5 (3-D, QD in its definition) as the QD part with FD phases, and
-   an FD comparison against an independent 3-D cycle code if one is available (to be found).
+The window error of 2-D is not expected in the 3-D fault tables: their window is the S travel time
+across the plane (fd3d_tab_create), without a tolerance, and 3-D increments vanish after the S wave.
+Not checked: the windows of the dense surface and cross-plane tables.
+
+1. Read the window choice of the dense surface and cross-plane tables (fd3d_layer, fd3d_multi) and
+   run one dipping case with a longer window. (-fd3d_dp 0 is not this check: it only switches the
+   compression off, within the same window.)
+2. The 3-D parallel planes MPI test (results differ between 1 and 3 ranks): fix before relying on
+   runs with several planes.
+3. Quasi-2-D limit for a dipping fault that breaks the surface, against fd_dynamic fsrup once step 4 of
+   the 2-D validation is done; the 2-D code is then an independently checked reference for the trace.
+4. Convergence of TPV10 and TPV101 to 250 m and below. Estimate memory first: TPV14 at 250 m took 66 GB
+   of cross-table lags (157 GB uncompressed), and halving the element size multiplies such tables by
+   about 32, which does not fit walter's 1 TB; planar Toeplitz cases are far cheaper.
+5. The TPV14 branch junction (gap rule, first cross lag) at 250 m.
+6. Cycle speed: steps of several substeps exist (-fd_kmax3 1) but are experimental and refused on
+   several ranks; make them work with MPI, then the coarse history of the 2-D path.
+7. BP5-FD beyond the first event, at two element sizes, against published FD sequence results.
 
 ## 5. Build and run
 
@@ -233,7 +261,8 @@ history products in a phase can use MPI (`mpirun`).
   junction treatment.
 - 3-D FD cycles: the 3-D marcher exists (fd3d.c, several planes, surface strips, MPI); cycles
   are slow (fixed fine steps) and are the next stage after 2-D is verified.
-- MPI instead of OpenMP for the table builds (Thor prefers MPI).
+- Table builds already run on MPI in 2-D (dense pairs, by receiver rows; fd_plan.md M8) and 3-D (S2,
+  H7); OpenMP is an alternative in 2-D. For Cascadia use MPI with one thread per rank.
 
 ## 7. Conventions and Thor's preferences
 

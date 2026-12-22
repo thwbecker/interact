@@ -4783,3 +4783,43 @@ surface 0.998 (fd 100 m every lag), 0.997 (50 m every lag), 1.001 (50 m, tol 1e-
 Running: sem2dpack 100 and 50 m (60 degrees), 200 and 100 m (30 degrees, Courant 0.25); fd_dynamic
 200 to 25 m; sem2dpack BP3 at 60 and 30 degrees (h0 0.2 km, to 400 yr) against rsf_solve 100 m
 (bp3_thrust_{60,30}_dz100_fix1221). HANDOFF.md section 4b now holds the plan for 3-D.
+
+### Review of the plan and hand-off (2026-12-21, Claude Code on walter)
+
+Corrected in HANDOFF.md, the validation files and the best practices:
+- "4 to 8 times faster than sem2dpack" held at equal element size only, not at equal accuracy.
+- The excess at -fd_tol 1e-3 is still mostly the window (every lag at 50 m: 1.0011 against 1.0056).
+- BP3 event 3: called a sem2dpack resolution effect; rsf_solve moves too (396 / 409 yr at 100 / 50 m), so
+  neither is converged and the match at 392 to 396 yr proves little.
+- Steps 4 and 7 do not cover Cascadia: the megathrust dips 3 to 25 degrees (median 9 in PD06, PD07), is
+  curved, and has splays. New checks: HANDOFF.md, section 4, item 3.
+- 3-D plan: MPI table builds, the quasi-2-D dipping check (B6) and BP5-FD against Lambert already
+  existed; the fault-table window has no tolerance (fd3d_tab_create), so the 2-D error does not carry
+  over there; -fd3d_dp 0 does not test the window; 125 m TPV14-type tables do not fit in memory.
+
+### Step 4, 60 degrees against sem2dpack 100 m (2026-12-21, Claude Code on walter)
+
+Potency ratio fd_dynamic / sem2dpack, 20 s (sem2dpack 200 against 100 m: 0.9984 normal, 0.9987 thrust,
+1.0089 buried):
+
+| case | tolerance | 200 m | 100 m | 50 m |
+|---|---|---|---|---|
+| normal, breaks the surface | every lag | 0.9952 | 0.9918 | 0.9900 |
+| | 1e-3 | - | 1.0251 | 1.0025 |
+| thrust, breaks the surface | every lag | 0.9990 | 0.9968 | 0.9955 |
+| | 1e-3 | 1.0140 | 1.0070 | 0.9996 |
+| thrust, buried 1 km | every lag | 1.0246 | 1.0135 | 1.0077 |
+
+The buried fault converges to sem2dpack. The surface-breaking dipping fault does not: with every lag it
+settles about 1 percent (normal) and 0.5 percent (thrust) low; the vertical one is fine (1.0035 at 100
+m). The slip difference arises at 8 to 12 s. Excluded: the reflected window (-fd_hpdwn_win 1.5 / 3 / 6
+identical with every lag) and the reflected-wave method (DWN 0.9950, Cagniard-de Hoop 0.9952 at 200 m).
+Not excluded: the treatment of the fault at the trace in either code, including the sem2dpack mesh corner
+there (its 50 m runs are going). Cause open.
+At 1e-3 the 100 m normal fault is 2.5 percent high, and a longer reflected window makes that worse (1.025 /
+1.033 / 1.038 at win 1.5 / 3 / 6): the tail treatment is not accurate for this case. The good 50 m values
+at 1e-3 are errors of opposite sign and no verification. Tolerance scan, normal, 100 m: 1e-3 1.0251,
+1e-4 0.9940, 1e-5 0.9920, 1e-6 0.9918, every lag 0.9918 (1e-3 without the tail: 0.9591), with the same
+memory (373 to 376 MB): 1e-4 would be the better half-plane default for dipping faults; its cost in a
+cycle run (long phases, window not capped by the run length) is not measured yet. static_check.py (new) compares a final state with
+the exact static half plane. Unit tier with sympy on walter: 30 of 30 pass.

@@ -30,8 +30,10 @@ faster than N^3 (factor 11 from 50 to 25 m). Where that time goes is not measure
 
 ## Steps, in order
 
-Status 2026-12-21 evening: steps 1, 2, 3, 5, 6 done (fd_2d_validation.md); step 4 and step 7
-running (dipping single ruptures; dipping BP3 cycles with mk_bp3_dip_2s.py); 30-degree sem2dpack runs
+Status 2026-12-21 evening: steps 1 and 3 done; step 2 done with OpenMP threads (no MPI ranks, no
+cost-against-accuracy figure, other socket loaded); step 5 done for event times and mean slip (stations,
+rupture times and timing not); step 6 done to event 2 (event 3 not converged in either code; runs at
+-fd_tol 1e-2); step 4 and step 7 running (dipping single ruptures; dipping BP3 cycles with mk_bp3_dip_2s.py); 30-degree sem2dpack runs
 restarted at Courant 0.25 (0.5 unstable on the skewed mesh); 50 m at 30 degrees dropped (over 12 h).
 
 ### 1. Where the time goes (fd_dynamic fsrup, half and whole plane) — about 1 h
@@ -99,13 +101,18 @@ restarted at Courant 0.25 (0.5 unstable on the skewed mesh); 50 m at 30 degrees 
 - fully_dynamic/docs/fd_2d_validation.md: one table per case (accuracy, speed), the cost-accuracy
   figure, what was and was not checked; short entries in fd_plan.md and HANDOFF.md.
 
+### 7b. Between the validation and Cascadia (added 2026-12-21)
+- Shallow dip (15 degrees and below), two faults, curved fault: see HANDOFF.md, section 4, item 3. The
+  megathrust dips 3 to 25 degrees; steps 4 and 7 stop at 30.
+
 ### Afterwards: Cascadia
+- Order, resolution and output directory: HANDOFF.md, section 4, item 4.
 - A plain Cascadia command (the options of run_2d_cascadia.sh, including -rtol 1e-5 and
   -ts_rk_type 3bs, which a first attempt without them showed are needed for the QD part) run as
   QD and with -fd_mode 1 only; then the 250 m comparison of HANDOFF task 1, run_cascadia_cycles.sh
   writing into fd_checks/cascadia.
 
-## Core use on walter (62 cores)
-- Timing blocks (steps 1, 2) run alone, up to 32 cores, with nothing else heavy in parallel.
-- Accuracy runs (steps 3, 5, 6) use the remaining cores outside the timing blocks.
+## Core use on walter (64 cores)
+- Keep about 12 cores free, and up to 12 more for Thor's own jobs; no pinning (HANDOFF.md, section 5).
+- Timings meant for comparison need a quiet machine; say so when they were not.
 - Every run's directory, command and wall time are logged in fd_checks/validation/runs.txt.
