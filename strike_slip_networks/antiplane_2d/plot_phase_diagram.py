@@ -21,9 +21,8 @@ a/b), lines of constant W/L_b (L_b = G dc/(b sigma), L_inf/L_b =
 1/(pi (1 - a/b)^2)), and Cattania's onset W/L_inf = 5 +- 2 (grey band).
 
 Writes <o>.png (W/L_inf axis), <o>_Lb.png (W/L_b axis) and <o>_Lnuc.png
-(W/L_nuc, L_nuc = L_inf for a/b > 0.3781 and 1.3774 L_b below, after
-Rubin and Ampuero 2005; check the constants against the paper before
-publishing), and <o>_onsets.txt with the onset intervals, also in
+(W/L_nuc, L_nuc = max(L_inf, 1.3774 L_b), the two nucleation half-lengths
+of Rubin and Ampuero 2005 for the aging law; they are equal at a/b 0.52), and <o>_onsets.txt with the onset intervals, also in
 W/L_nuc. <o>_collapse_Lnuc.png and <o>_collapse_Lb.png show events per
 full-rupture cycle and the CV of interevent times against W/L_nuc and
 W/L_b, all a/b of a law in one panel (colour: a/b), with the onset
@@ -90,13 +89,14 @@ def onsets(res, law, b):
 
 def xfac(ab, mode):
     """factor from W/L_inf to the x axis: inf (W/L_inf), b (W/L_b) or nuc
-    (W/L_nuc, with the nucleation size of Rubin and Ampuero 2005 as used
-    here: L_inf for a/b above 0.3781, 1.3774 L_b below; constants to be
-    checked against the paper)"""
+    (W/L_nuc). L_nuc is the larger of the two half-lengths of Rubin and
+    Ampuero (2005) for the aging law, 1.3774 L_b (fixed-length solution)
+    and L_inf (crack-like limit), which is continuous in a/b (equal at a/b
+    0.52). For the slip law it is only a reference length."""
     if mode == "b":
         return ratio(ab)
     if mode == "nuc":
-        return 1.0 if ab > 0.3781 else ratio(ab) / 1.3774
+        return min(1.0, ratio(ab) / 1.3774)
     return 1.0
 
 

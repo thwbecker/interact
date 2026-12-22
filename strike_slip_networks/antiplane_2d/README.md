@@ -815,11 +815,11 @@ SIGTERM after 20 s was continued from its checkpoint at 3.1 yr and gave
 the same event onsets as the uninterrupted run.
 
 plot_phase_diagram.py also writes <o>_Lnuc.png with W/L_nuc on the x axis,
-L_nuc = L_inf for a/b > 0.3781 and 1.3774 L_b below (the nucleation size
-of Rubin and Ampuero 2005 as used here; the constants should be checked
-against the paper), and an onset column in W/L_nuc; with the interim
-results the aging-law onset lies at W/L_nuc of about 6 to 16 for all a/b
-from 0.1 to 0.875. The W/L_b labels sit inside the panels, the b = 0.01
+L_nuc = max(L_inf, 1.3774 L_b) (the two aging-law nucleation half-lengths
+of Rubin and Ampuero 2005, equal at a/b 0.52; an earlier version switched
+at a/b 0.3781, where the two differ by a factor of 1.7), and an onset
+column in W/L_nuc; with the interim results the aging-law onset brackets
+lie between W/L_nuc 5.7 and 15 for all a/b from 0.1 to 0.875. The W/L_b labels sit inside the panels, the b = 0.01
 diamonds are offset from the b = 0.02 circles, plot_slip_space.py has one
 legend for all series and shared y axes per row, and runs without events
 no longer produce warnings about empty catalogs.
@@ -833,3 +833,31 @@ colours for the main laws, grey shades with distinct markers and dashed
 lines for the two-state ratio variants) and writes W/L_inf in
 slip_space.txt with %g instead of rounding it to an integer (1.4, 2.8 and
 5.7 were written as 1, 3 and 6 before).
+
+## Resolution test and run checks (`run_convergence`, `check_runs.py`)
+
+The onset of partial ruptures with the slip law was found with 7.7 cells
+per min(L_inf, L_b) and has not been tested at higher resolution there.
+`run_convergence [ncpus] [convdir] [refdir]` repeats 18 runs with 15.4
+cells: the slip law on both sides of its onset (b 0.02, a/b 0.4 and
+0.625; b 0.01, a/b 0.3), the aging law likewise (a/b 0.1, 0.5, 0.75),
+and two-state cases, those with at least 4 cells per L_b1 = G dc1/(b1
+sigma). It then compares runs of the same name one to one
+(convergence.txt). Until this is done, the slip-law onset and the
+two-state periods above 1 should be regarded as provisional: with
+--cmin 7.7 alone the two-state runs have about 1.7 and 1.3 cells per
+L_b1 at a/b 0.5 and 0.75.
+
+New options: gen_antiplane.py --c1min (cells per L_b1) and --ic_amp
+(amplitude of the initial perturbation); run_phase_diagram.py --plan
+convergence, --cmin, --c1min, --seed, --ic_amp, --xmax and --redo_coarse.
+run_phase_diagram.py now compares existing runs with the requested
+settings: finished runs with coarser cells, another seed or another
+amplitude are listed and left alone, unfinished ones are not continued
+with a different number of cells, and --redo_coarse moves coarser runs
+to superseded/ and repeats them. `check_runs.py rundir` lists finished
+runs with coarse cells and runs in which no event reaches 0.9 W.
+
+Tested with short runs (W/L_inf up to 4, 12 recurrence estimates, one
+process): change of cell size, seed, redo and comparison. The
+convergence plan itself has not been run.

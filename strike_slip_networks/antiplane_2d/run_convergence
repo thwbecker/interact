@@ -1,0 +1,14 @@
+#!/bin/bash
+#
+# run_convergence [ncpus] [convdir] [refdir]: resolution test of the regime
+# diagrams. Runs the convergence plan of run_phase_diagram.py (18 runs)
+# with twice the cells per min(L_inf, L_b) and at least 4 cells per L_b1
+# for two state variables in convdir, then compares them with the runs of
+# the same names in refdir (check_runs.py). Restartable.
+#
+ncpus=${1-$(nproc)}
+convdir=${2-slip_conv}
+refdir=${3-slip_space}
+sdir=$(cd "$(dirname "$0")" && pwd)
+"$sdir/run_phase_diagram.py" --plan convergence --cmin 15.4 --c1min 4 --order small --ncpus $ncpus --dir "$convdir"
+"$sdir/check_runs.py" "$convdir" "$refdir" | tee "$convdir/convergence.txt"

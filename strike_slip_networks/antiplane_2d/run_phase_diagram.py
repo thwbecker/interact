@@ -37,6 +37,19 @@ are left out):
   --cycles 30
   --dir slip_space
   --order large      start the largest (default) or the smallest runs first
+  --xmax 512         leave out larger W/L_inf (all laws)
+  --plan grid        grid: the plan above; convergence: the resolution test,
+                     pairs of runs on both sides of the onset of partial
+                     ruptures (slip and aging law) and two-state cases
+                     that gave periods above 1 (see CONV below); use with
+                     --cmin and --c1min and a separate --dir
+  --cmin 7.7         cells per min(L_inf, L_b)
+  --c1min 0          two state variables: cells per L_b1 (gen_antiplane.py)
+  --seed 1           seed and relative amplitude of the initial velocity
+  --ic_amp 0.001     perturbation; use a separate --dir for other values
+  --redo_coarse      move runs whose cells are more than 2 percent larger
+                     than now requested to <dir>/superseded and run them
+                     again (without it they are listed and left alone)
   --dry              list the runs and their ranks without running
 """
 import argparse
@@ -50,7 +63,7 @@ p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDes
 p.add_argument("--ncpus", type=int, default=os.cpu_count())
 p.add_argument("--maxnp", type=int, default=16)
 p.add_argument("--cells_per_rank", type=int, default=125)
-p.add_argument("--maxcells", type=int, default=8000)
+p.add_argument("--maxcells", type=int, default=0, help="0: 8000 for the grid, 10000 for the convergence plan")
 p.add_argument("--laws", nargs="+", default=["aging", "slip", "two"])
 p.add_argument("--cycles", type=float, default=30.0)
 p.add_argument("--dir", default="slip_space")
@@ -58,12 +71,25 @@ p.add_argument("--dry", action="store_true")
 p.add_argument("--checkpoint_wall", type=float, default=120.0)
 p.add_argument("--order", choices=("large", "small"), default="large",
                help="start the largest (default) or the smallest runs first")
+p.add_argument("--plan", choices=("grid", "convergence"), default="grid")
+p.add_argument("--xmax", type=float, default=512.0)
+p.add_argument("--cmin", type=float, default=7.7)
+p.add_argument("--c1min", type=float, default=0.0)
+p.add_argument("--seed", type=int, default=1)
+p.add_argument("--ic_amp", type=float, default=1e-3)
+p.add_argument("--redo_coarse", action="store_true")
 a = p.parse_args()
+if a.maxcells <= 0:
+    a.maxcells = 10000 if a.plan == "convergence" else 8000
 sdir = os.path.dirname(os.path.abspath(__file__))
 FAC = {"aging": 1.0, "slip": 2.0, "two": 4.0}
 XS = (1, 1.4, 2, 2.8, 4, 5.7, 8, 11, 16, 23, 32, 45, 64, 90, 128, 181, 256, 362, 512)
 ABS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.625, 0.75, 0.875)
 XMAX = {"aging": 128, "slip": 512, "two": 512}
+# convergence plan: (law, b, a/b, W/L_inf values)
+CONV = (("slip", 0.02, 0.625, (90, 128)), ("slip", 0.02, 0.4, (181, 256)), ("slip", 0.01, 0.3, (181, 256)),
+        ("aging", 0.02, 0.1, (32, 45)), ("aging", 0.02, 0.5, (11, 16)), ("aging", 0.02, 0.75, (5.7, 8)),
+        ("two", 0.02, 0.3, (16, 32)), ("two", 0.02, 0.5, (23, 45)), ("two", 0.02, 0.75, (4, 11)))
 rsf_solve, mpirun = "rsf_solve", "mpirun"
 cfg = os.path.join(sdir, "..", "config.sh")
 if os.path.exists(cfg):
@@ -75,6 +101,8 @@ if os.path.exists(cfg):
 
 
 def plan():
+    if a.plan == "convergence":
+        return sorted((law, b, ab, x) for law, b, ab, xs in CONV for x in xs if law in a.laws and x <= a.xmax)
     jobs = []
     for law in a.laws:
         for ab in ABS:
@@ -86,7 +114,7 @@ def plan():
             for x in XS:
                 if 16 <= x <= 512:
                     jobs.append(("slip", 0.01, ab, x))
-    return sorted(set(jobs))
+    return sorted(set(j for j in jobs if j[3] <= a.xmax))
 
 
 def name(law, b, ab, x):
@@ -95,9 +123,36 @@ def name(law, b, ab, x):
 
 def gen(law, b, ab, x, out):
     cmd = ["python3", os.path.join(sdir, "gen_antiplane.py"), "cattania", "%g" % x, "--law", law, "--b", "%g" % b,
-           "--a_over_b", "%g" % ab, "--cmin", "7.7", "--out", out]
+           "--a_over_b", "%g" % ab, "--cmin", "%g" % a.cmin, "--c1min", "%g" % a.c1min, "--seed", "%i" % a.seed,
+           "--ic_amp", "%g" % a.ic_amp, "--out", out]
     w = subprocess.run(cmd, capture_output=True, text=True).stdout.split()
     return int(w[w.index("VW") - 1]) + int(w[w.index("VS") - 1])
+
+
+def settings(d):
+    """cell size, seed and perturbation amplitude of the input in d (runs
+    made before these were written used seed 1 and 0.001), None if unknown"""
+    try:
+        w = open(os.path.join(d, "params.txt")).read().split()
+    except OSError:
+        return None
+    v = dict(zip(w[::2], w[1::2]))
+    return float(v["ds"]), int(v.get("seed", 1)), float(v.get("ic_amp", 1e-3))
+
+
+def mismatch(d, ref):
+    """how the existing run d differs from what is requested now (input in
+    ref): '' (same, or finer cells), 'coarse' or 'other'"""
+    s, r = settings(d), settings(ref)
+    if s is None:
+        return ""
+    if s[1:] != r[1:]:
+        return "other"
+    if s[0] > 1.02 * r[0]:
+        return "coarse"
+    # a finished run with finer cells is kept, an unfinished one cannot be
+    # continued with another number of cells
+    return "other" if s[0] < 0.98 * r[0] and status(d) != "finished" else ""
 
 
 def running_dirs():
@@ -177,10 +232,28 @@ busy = running_dirs()
 todo = []
 for job in plan():
     d = name(*job)
-    if os.path.realpath(d) in busy or status(d) == "finished":
+    if os.path.realpath(d) in busy:
         continue
-    n = gen(*job, "/tmp/phase_ncells_%i" % os.getpid())
+    tmp = "/tmp/phase_ncells_%i" % os.getpid()
+    n = gen(*job, tmp)
     if n > a.maxcells:
+        continue
+    mm = mismatch(d, tmp)
+    if mm == "coarse" and a.redo_coarse:
+        print("%-36s has %.3g m cells, %.3g m requested: %s" % (d, settings(d)[0], settings(tmp)[0],
+              "to be redone" if a.dry else "moved to superseded/"), flush=True)
+        if not a.dry:
+            if not lock(d):
+                continue
+            os.makedirs("superseded", exist_ok=True)
+            k = len(glob.glob(os.path.join("superseded", d + ".*")))
+            os.rename(d, os.path.join("superseded", "%s.%i" % (d, k + 1)))
+            os.remove(d + ".lock")
+    elif mm:
+        print("%-36s %s, left alone: %s" % (d, status(d), "coarser cells than requested (--redo_coarse)"
+              if mm == "coarse" else "made with other settings, use another --dir"), flush=True)
+        continue
+    elif status(d) == "finished":
         continue
     np_ = min(a.maxnp, a.ncpus, max(1, n // a.cells_per_rank))
     todo.append((n * FAC[job[0]] * job[3] ** 0.5, d, job, n, np_))

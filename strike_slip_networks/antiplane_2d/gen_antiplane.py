@@ -66,7 +66,12 @@ p.add_argument("--b", type=float, default=0.0,
                help="cattania: b of the velocity-weakening part (default 0.02; she also used 0.01)")
 p.add_argument("--vs_W", type=float, default=1.0, help="cattania: creeping-region extent / W")
 p.add_argument("--depth_W", type=float, default=50.0, help="wuchen: burial depth of the fault top / W")
-p.add_argument("--seed", type=int, default=1)
+p.add_argument("--seed", type=int, default=1, help="random seed of the initial velocity perturbation")
+p.add_argument("--ic_amp", type=float, default=1e-3,
+               help="relative amplitude of the initial velocity perturbation (below 1; default 0.001)")
+p.add_argument("--c1min", type=float, default=0.0,
+               help="two state variables: if > 0, at least this many cells per L_b1 = G dc1/(b1 sigma), the "
+                    "length of the first (short dc) state variable; not resolved by the other rules")
 p.add_argument("--rho", type=float, default=0.048, help="two state variables: dc1/dc2 (default 0.048)")
 p.add_argument("--b2_b1", type=float, default=0.84, help="two state variables: b2/b1 (default 0.84)")
 p.add_argument("--out", default=".")
@@ -117,6 +122,8 @@ if a.law == "two":
     # (a/b 0.3: 1.6 m cells for L_inf 1.95 m)
     if a.cmin > 0 and a.model == "cattania":
         ds = min(ds, lscale / a.cmin)
+    if a.c1min > 0:
+        ds = min(ds, G * dc1 / (b1 * sig) / a.c1min)
 nvw = max(2, int(math.ceil(W / ds)))
 ds = W / nvw
 nvs = 0 if a.model == "wuchen" else int(math.ceil(a.vs_W * W / ds))
@@ -130,8 +137,8 @@ with open(os.path.join(a.out, "geom.in"), "w") as fg, \
         z = ztop + (j + 0.5) * ds
         aa = av if j < nvw else avs
         # steady state at a slightly perturbed plate rate (breaks the
-        # unstable uniform equilibrium; 0.1 percent random)
-        v = vpl * (1.0 + 1e-3 * rng.uniform(-1, 1))
+        # unstable uniform equilibrium; 0.1 percent random by default)
+        v = vpl * (1.0 + a.ic_amp * rng.uniform(-1, 1))
         tau = sig * aa * math.asinh(v / (2 * v0) * math.exp((f0 + bv * math.log(v0 / v)) / aa)) + eta * v
         fg.write("0 %.8e 0 0 -90 %.8e 0 0\n" % (-z, ds / 2.0))
         fr.write("%.6f %.6f\n" % (aa, b1 if a.law == "two" else bv))
@@ -161,6 +168,7 @@ with open(os.path.join(a.out, "run.opts"), "w") as f:
     f.write(opts + "\n")
 with open(os.path.join(a.out, "params.txt"), "w") as f:
     f.write("model %s law %s X %g W %.6e ds %.6e nvw %i nvs %i Lb %.6e lscale %.6e a %g b %g dc %g "
-            "vpl %.6e t_est_yr %.6e\n" % (a.model, a.law, a.X, W, ds, nvw, nvs, Lb, lscale, av, bv, dc, vpl, t_est))
+            "vpl %.6e t_est_yr %.6e seed %i ic_amp %g\n" % (a.model, a.law, a.X, W, ds, nvw, nvs, Lb, lscale, av, bv,
+                                                          dc, vpl, t_est, a.seed, a.ic_amp))
 print("%s %s X %g: W %.1f m, %i VW + %i VS cells of %.3f m (L_b/%.1f), recurrence estimate %.3g yr"
       % (a.model, a.law, a.X, W, nvw, nvs, ds, Lb / ds, t_est))
