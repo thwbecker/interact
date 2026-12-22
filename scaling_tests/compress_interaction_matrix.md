@@ -1,5 +1,8 @@
 # Testing H-matrix backends with `compress_interaction_matrix`
 
+Current settings for cycle runs: `../test_hmatrix/README.md`. The parallel
+scaling below used hmmvp at 1e-7 with its matrix-relative norm.
+
 `compress_interaction_matrix` builds the (strike-stress, by default)
 fault interaction operator twice - once dense, once with a hierarchical
 matrix backend constructed from the *same* Green's function kernel - 

@@ -2,8 +2,14 @@
 """
 check_runs.py rundir [refdir] [--all]: checks of finished si_* runs.
 
+resolution(d) gives the same cell counts from the input files alone, for
+runs that are planned or not finished; run_phase_diagram.py uses it to
+refuse under-resolved runs.
+
 One directory: lists runs (all with --all) that need attention:
   coarse     fewer than 5.9 cells per min(L_inf, L_b)
+  coarse_slip  slip law (one state variable) with fewer than 14: with 7.7 cells
+             the onset of partial ruptures at a/b 0.5 and 0.625 was too low
   coarse1    two state variables: fewer than 3 cells per L_b1 = G dc1/(b1
              sigma), the length of the first (short dc) state variable
   short      no event reaches 0.9 W: the full ruptures of
@@ -38,17 +44,40 @@ def log_value(d, key):
     return float(s.split(key)[1].split()[0]) if key in s else None
 
 
+def resolution(d):
+    """cells per min(L_inf, L_b), cells per L_b1 (nan with one state
+    variable) and the resolution flags, from params.txt, run.opts and
+    rsf.dat"""
+    w = open(os.path.join(d, "params.txt")).read().split()
+    p = dict(zip(w[::2], w[1::2]))
+    ds = float(p["ds"])
+    s = dict(law=p["law"], cells=min(float(p["lscale"]), float(p["Lb"])) / ds, cells1=np.nan)
+    if p["law"] == "two":
+        b1 = float(open(os.path.join(d, "rsf.dat")).readline().split()[1])
+        s["cells1"] = option(d, "-shear_modulus") * option(d, "-dc") / (b1 * option(d, "-sigma_init")) / ds
+    return s["cells"], s["cells1"], coarse_flags(s)
+
+
+def coarse_flags(s):
+    f = []
+    if s["cells"] < 5.9:
+        f.append("coarse")
+    if s["law"] == "slip" and s["cells"] < 14.0:
+        f.append("coarse_slip")
+    if s["cells1"] < 3.0:
+        f.append("coarse1")
+    return f
+
+
 def load(d):
     if not os.path.isdir(d) or not pa.run_finished(d):
         return None
     p, r = pa.analyze(d)
     s = pa.stats(p, r)
-    s.update(W=p["W"], ds=p["ds"], a=p["a"], b=p["b"], cells=min(p["lscale"], p["Lb"]) / p["ds"], cells1=np.nan,
+    c, c1, _ = resolution(d)
+    s.update(W=p["W"], ds=p["ds"], a=p["a"], b=p["b"], law=os.path.basename(d).split("_")[1].split("-")[0], cells=c, cells1=c1,
              longest=max(r["ln"]) / p["W"] if len(r["ln"]) else np.nan,
              stop=log_value(d, "stop "), vth=log_value(d, "|v| = "))
-    if os.path.basename(d).startswith("si_two"):
-        b1 = float(open(os.path.join(d, "rsf.dat")).readline().split()[1])
-        s["cells1"] = option(d, "-shear_modulus") * option(d, "-dc") / (b1 * option(d, "-sigma_init")) / p["ds"]
     return s
 
 
@@ -58,11 +87,7 @@ def runs(rd):
 
 
 def flags(s):
-    f = []
-    if s["cells"] < 5.9:
-        f.append("coarse")
-    if s["cells1"] < 3.0:
-        f.append("coarse1")
+    f = coarse_flags(s)
     if s["longest"] < 0.9:
         f.append("short")
     return ",".join(f)

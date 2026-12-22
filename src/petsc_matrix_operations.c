@@ -64,14 +64,21 @@ PetscErrorCode interact_petsc_initialize(int *argc, char ***argv)
 #if ( defined(USE_HMMVP) || defined(USE_HACAPK) )
 /* 
    hmmvp (A.M. Bradley) support via hmmvp_c_shim.cpp: index-based
-   block kernel (same ckernel_func as HACApK), in-memory compression
-   with a WHOLE-MATRIX relative Frobenius tolerance -hmmvp_tol
-   (||B-A||_F <= tol ||B||_F, i.e. tol bounds exactly the error this
-   tool measures), OpenMP-threaded construction and matvec. wrapped
-   as a MATSHELL like HACApK; the Mvp needs global vectors, so the
-   same scatter-to-all context is used (at np>1 every rank holds the
-   full H matrix and computes the full product - correct but
-   redundant; intended for serial/threaded use)
+   block kernel (same ckernel_func as HACApK), wrapped as a MATSHELL.
+
+   tolerance -hmmvp_tol: relative to each block with -hmmvp_inorm 1
+   (default, see set_hmat_defaults_and_options), or relative to the
+   whole matrix with -hmmvp_inorm 3 (||B-A||_F <= tol ||B||_F)
+
+   parallel: with USE_HMMVP_MPI the blocks are distributed over the
+   ranks, x is gathered on and y scattered from the root rank. Without
+   it, compression and product are in memory and OpenMP threaded, and
+   at np>1 every rank holds the full H matrix and computes the full
+   product (correct but redundant; for serial/threaded use only)
+
+   speed-up with ranks is limited for small problems (a few thousand
+   cells: efficiency about 0.75 on 6 to 8 ranks and 0.4 to 0.5 on 16
+   for HACApK and hmmvp), see test_hmatrix/README.md
 */
 /* diagonal of a shell H-matrix operator from the cache precomputed at
    assembly (see the diag member of hmat_helper_shell_ctx) */
@@ -1053,8 +1060,10 @@ PetscErrorCode set_hmat_defaults_and_options(struct med *medium, int hmat) /*  t
 #ifdef USE_HMMVP
     /* hmmvp */
     medium->hmmvp_tol = 1.0e-3;	/* 1e-3 is the sweet spot for inorm=1 (BREM):
-				   on fine meshes do NOT tighten, storage explodes
-				   for negligible accuracy gain. */
+				   on fine 3-D meshes (BP5, 64000 cells) do NOT
+				   tighten, storage explodes for negligible
+				   accuracy gain; not tested for complex fault
+				   networks, see test_hmatrix/README.md */
     medium->hmmvp_eta = 3.0;
     medium->hmmvp_nthreads = 1;
     medium->hmmvp_inorm = 1;	/* tolerance norm mode:

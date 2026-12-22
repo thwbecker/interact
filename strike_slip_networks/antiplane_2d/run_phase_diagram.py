@@ -47,6 +47,16 @@ are left out):
   --c1min 0          two state variables: cells per L_b1 (gen_antiplane.py)
   --seed 1           seed and relative amplitude of the initial velocity
   --ic_amp 0.001     perturbation; use a separate --dir for other values
+  --only NAME ...    only these runs of the plan, by directory name
+  --rsf_opts ""      more options for rsf_solve, given as one string with =,
+                     e.g. --rsf_opts="-use_hmatrix 3 -hacapk_ztol 1e-6"
+                     (compressed interaction matrix, for large runs); use a
+                     separate --dir, existing runs are not checked for it
+  --gen_opts ""      likewise for gen_antiplane.py, e.g. the ratios of the two
+                     state variables, --gen_opts="--b2_b1 1 --rho 0.2"
+  --coarse_ok        also start runs that check_runs.py flags as under-resolved
+                     (slip law: use --cmin 15.4; two state variables: --c1min);
+                     without it they are listed and not started
   --redo_coarse      move runs whose cells are more than 2 percent larger
                      than now requested to <dir>/superseded and run them
                      again (without it they are listed and left alone)
@@ -58,6 +68,8 @@ import os
 import shutil
 import subprocess
 import time
+
+import check_runs
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 p.add_argument("--ncpus", type=int, default=os.cpu_count())
@@ -77,7 +89,11 @@ p.add_argument("--cmin", type=float, default=7.7)
 p.add_argument("--c1min", type=float, default=0.0)
 p.add_argument("--seed", type=int, default=1)
 p.add_argument("--ic_amp", type=float, default=1e-3)
+p.add_argument("--only", nargs="+", default=[])
+p.add_argument("--rsf_opts", default="")
+p.add_argument("--gen_opts", default="")
 p.add_argument("--redo_coarse", action="store_true")
+p.add_argument("--coarse_ok", action="store_true")
 a = p.parse_args()
 if a.maxcells <= 0:
     a.maxcells = 10000 if a.plan == "convergence" else 8000
@@ -124,7 +140,7 @@ def name(law, b, ab, x):
 def gen(law, b, ab, x, out):
     cmd = ["python3", os.path.join(sdir, "gen_antiplane.py"), "cattania", "%g" % x, "--law", law, "--b", "%g" % b,
            "--a_over_b", "%g" % ab, "--cmin", "%g" % a.cmin, "--c1min", "%g" % a.c1min, "--seed", "%i" % a.seed,
-           "--ic_amp", "%g" % a.ic_amp, "--out", out]
+           "--ic_amp", "%g" % a.ic_amp, "--out", out] + a.gen_opts.split()
     w = subprocess.run(cmd, capture_output=True, text=True).stdout.split()
     return int(w[w.index("VW") - 1]) + int(w[w.index("VS") - 1])
 
@@ -216,7 +232,7 @@ def start(d, job, np_, restart):
     opts += ["-stop_time_yr", repr(a.cycles * t), "-rtol", "1e-5", "-ts_rk_type", "3bs", "-dt_monitor_yr",
              repr(t / 20), "-rdx_monitor", "0.1", "-rsf_catalog", "-vel_event", "0.1", "-rsf_stations", "stations.in",
              "-rsf_station_dt_yr", repr(t / 500), "-rsf_station_vdense", "1e-3", "-rsf_checkpoint_wall",
-             repr(a.checkpoint_wall)]
+             repr(a.checkpoint_wall)] + a.rsf_opts.split()
     if restart:
         opts += ["-rsf_restart", "rsf_checkpoint.bin"]
     cmd = ["/usr/bin/time", "-f", "wall %e s"]
@@ -232,11 +248,18 @@ busy = running_dirs()
 todo = []
 for job in plan():
     d = name(*job)
+    if a.only and d not in a.only:
+        continue
     if os.path.realpath(d) in busy:
         continue
     tmp = "/tmp/phase_ncells_%i" % os.getpid()
     n = gen(*job, tmp)
     if n > a.maxcells:
+        continue
+    c, c1, bad = check_runs.resolution(tmp)
+    if bad and not a.coarse_ok:
+        print("%-36s under-resolved, not started: %.1f cells per min(L_inf, L_b)%s (%s)" %
+              (d, c, ", %.1f per L_b1" % c1 if c1 == c1 else "", ",".join(bad)), flush=True)
         continue
     mm = mismatch(d, tmp)
     if mm == "coarse" and a.redo_coarse:

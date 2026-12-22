@@ -1,5 +1,7 @@
 # Evaluating H-matrix backends at comparable error (`test_hmatrix`)
 
+(Short rules for small cycle runs and an index of all tests: `README.md`.)
+
 How to compare HTOOL, HACApK, and hmmvp for the `interact` fault-interaction
 operator on a common footing, and what settings to use for each. This
 supersedes the per-tolerance comparisons in
@@ -256,3 +258,73 @@ bracket the single-fault 0.5km and 0.25km counts for the matched-N comparison.
 eta was held fixed per package in these sweeps; a dedicated eta sweep would
 refine the size/accuracy trade but the norm-mode and per-library differences
 dominate what eta does over the 2 to 3 range.
+
+## 2-D antiplane line faults (December 2026)
+
+All results above are for 3-D faults. This section covers a planar 2-D
+antiplane (mode III, half plane) fault with constant cell size, the setup of
+`strike_slip_networks/antiplane_2d`. Host jackie (AMD EPYC 7552, 96 cores),
+which was fully or almost fully loaded with other runs, so times scatter (up
+to about a factor of 2 on one core); errors and storage do not depend on it.
+
+Operator error and storage, N = 5576, `sweep_hmat_bAx.sh` with this geometry
+(`hmat_bAx.ap5576.dat`, 20 random vectors, 1 rank; dense: 237 MB):
+
+| backend | norm mode | eps | generic error | coherent error | MB |
+|---|---|---|---|---|---|
+| HTOOL | 1 | 1e-4 | 4.5e-9 | 3.6e-7 | 9.7 |
+| HACApK | 3 | 1e-1 | 1.0e-8 | 8.8e-7 | 9.6 |
+| HACApK | 3 | 1e-2 | 2.2e-10 | 1.8e-8 | 10.5 |
+| HACApK | 3 | 1e-6 | 3.4e-13 | 2.9e-11 | 13.8 |
+| hmmvp | 1 | 1e-3 | 2.3e-7 | 8.7e-6 | 6.2 |
+| hmmvp | 1 | 1e-6 | 4.1e-11 | 8.3e-11 | 9.6 |
+| hmmvp | 3 | 1e-3 | 1.0e-4 | 8.1e-3 | 3.4 |
+
+As in 3-D, hmmvp stores least and its matrix-relative mode 3 is not suited to
+cycle runs. For HTOOL and HACApK the coherent error is about 80 to 90 times
+the generic one (7 to 14 in 3-D).
+
+Time per accepted step in `rsf_solve` (`-ts_rk_type 3bs`, first 1500 steps,
+`-log_view`, one thread per rank), in ms, N = 5576:
+
+| ranks | HACApK 1e-1 | HACApK 1e-6 | hmmvp 1e-3 | HTOOL 1e-4 | dense |
+|---|---|---|---|---|---|
+| 1 | 6.2 | 8.3 | 6.2 | 14.4 | - |
+| 4 | 1.8 | 2.2 | 1.7 | 2.0 | - |
+| 6 | 1.4 | 1.8 | 1.4 | 1.3 | - |
+| 12 | 1.2 | 1.4 | 1.0 | 0.82 | - |
+| 16 | 1.1 | 1.3 | 0.95 | 0.65 | 10.1 |
+| 24 | 1.4 | 1.5 | 1.0 | 0.58 | - |
+
+N = 15770: HACApK 1e-1 3.2 (12 ranks) and 4.9 (16), HACApK 1e-4 4.6 (12),
+hmmvp 1e-3 3.0 (12) and 2.6 (16), HTOOL 1e-4 3.5 (16). The matrix build took
+less than 0.4 s for every backend at this size. So HTOOL is fastest at N = 5576
+from 6 ranks on and hmmvp at N = 15770; HACApK stops gaining at about 12 to
+16 ranks. Single timings, not repeated. Figure: `hmat_ap5576.png`
+(`plot_ap5576.py`).
+
+Cycle accuracy against dense runs with the same input, HACApK (mode 3) with
+1e-4 and 1e-6, 30 recurrence estimates, events above 0.1 m/s: slip law, a/b
+0.4 and 0.3, W/L_inf 32 and 64 (only full ruptures), and aging law, a/b 0.5,
+W/L_inf 16 (with partial ruptures), have the same number of events (34, 59,
+21) with onsets within 5e-6 yr (recurrence 0.7 yr). An aging-law sequence
+that does not repeat (a/b 0.1, W/L_inf 45) has 36 (1e-6) and 37 (1e-4) events
+against 36, with onsets up to 0.1 yr apart (mean interval 0.6 yr): the
+statistics agree, single events do not.
+
+HTOOL (1e-4) and hmmvp (1e-3, block-relative) against the same dense runs
+(`strike_slip_networks/antiplane_2d/test_hmat`, one rank, `check_runs.py`);
+each entry is package/dense, alpha is the number of events per full rupture:
+
+| case | package | events | alpha | CV of intervals |
+|---|---|---|---|---|
+| aging, a/b 0.1, W/L_inf 45 (does not repeat) | HTOOL | 36/36 | 2.00/2.00 | 0.316/0.299 |
+| | hmmvp | 36/36 | 2.00/2.00 | 0.313/0.299 |
+| aging, a/b 0.5, W/L_inf 16 (partial ruptures) | HTOOL | 21/21 | 1.62/1.62 | 0.278/0.278 |
+| | hmmvp | 21/21 | 1.62/1.62 | 0.278/0.278 |
+| slip, a/b 0.4, W/L_inf 32 | HTOOL | 34/34 | 1.00/1.00 | 0.000/0.000 |
+| | hmmvp | 34/34 | 1.00/1.00 | 0.000/0.000 |
+| slip, a/b 0.3, W/L_inf 64 | HTOOL | 59/59 | 1.00/1.00 | 0.092/0.092 |
+| | hmmvp | 59/59 | 1.00/1.00 | 0.092/0.092 |
+
+The slip law with partial ruptures was compared only for HACApK (a/b 0.3, b 0.01, W/L_inf 256: 218/218 events).

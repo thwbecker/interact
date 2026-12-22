@@ -40,3 +40,40 @@ chaos there.
 scans kappa' from 0.95 to 0.85 (1e5 dc/v0, analysis of the last 5e4,
 start at 1.001 v0); p1_extrema.dat and p1_bifurcation.png are the result
 of that scan, summarized in ../../strike_slip_networks/single_fault_pilot/README.md.
+
+## Matching the one-state slip law (`compare_slip.py`, 2026-12-22)
+
+Question: can b2/b1 be chosen so that the two-state law behaves like the
+one-state slip law (b, dc) with b1 + b2 = b? For a velocity jump the
+fracture energy of the slip law is sigma ln(v/v0) sum_k b_k dc_k, so two
+quantities can be matched: the critical stiffness (sets dc1) and
+Gc = (b1 dc1 + b2 dc2)/(b dc) = 1 (sets b2/b1). `compare_slip.py [-np N]
+[outfile]` computes both and integrates slider cycles with radiation
+damping (compare_slip.txt).
+
+- With b2/b1 = 0.84 and dc1/dc2 = 0.048 (Gu et al. 1984; Becker 2000) and
+  only the critical stiffness matched, Gc is 3.8 at a/b 0.3, 1.5 at 0.5,
+  0.96 at 0.543 and 0.54 at 0.75. At a/b 0.3 the slider then has irregular
+  or multiple events at K/Kc 0.5 and lower peak slip rates.
+- For dc1/dc2 0.048, both are matched by b2/b1 2.57, 1.57, 1.00, 0.57,
+  0.29 at a/b 0.3, 0.4, 0.5, 0.625, 0.75. This is b1 close to a (0.93 to
+  1.03 a), or b2/b1 of about (b - a)/a. b1 = a is also the choice of Gu et
+  al. and Becker, for which b2/b1 = 0.84 implies a/b = 0.543.
+- At K/Kc of 0.2 and 0.05, relative to the one-state law, recurrence
+  interval and stress range are smaller by (dc1/dc2 0.048)
+
+  | a/b | b2/b1 0.84: interval, stress | matched b2/b1: interval, stress |
+  |---|---|---|
+  | 0.3 | 10 to 23 %, 17 to 25 % | 5 %, 5 % (b2/b1 2.57) |
+  | 0.5 | 8 to 12 %, 12 to 13 % | 9 to 10 %, 11 % (b2/b1 1.0) |
+  | 0.75 | 13 to 16 %, 13 to 16 % | 22 %, 23 to 25 % (b2/b1 0.29) |
+
+  so matching helps at a/b 0.3, makes little difference at 0.5 and is
+  worse at 0.75: the fracture energy is not the only control.
+  Near Kc (K/Kc 0.8 to 0.95) it still differs: small-amplitude or
+  irregular cycles, where the one-state law has large periodic events.
+  That difference is a property of two state variables and is smaller for
+  dc1/dc2 closer to 1.
+- For dc1/dc2 = 1 the two-state slip law is the one-state law exactly.
+- The short length dc1 (0.05 to 0.2 dc for dc1/dc2 0.048) makes fault runs
+  expensive; with dc1/dc2 0.2 it is 0.24 to 0.67 dc.

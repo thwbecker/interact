@@ -1,0 +1,33 @@
+#!/bin/bash
+#
+# run_hmat_check [njobs]: repeats four dense slip_space runs with the HTOOL
+# and hmmvp interaction matrices (one rank each), for check_runs.py
+# <backend dir> ../slip_space
+#
+njobs=${1-4}
+cd "$(dirname "$0")" || exit 1
+export OMP_NUM_THREADS=1
+one(){
+    be=$1
+    n=$2
+    d=$be/$n
+    case $be in
+	htool) o="-use_hmatrix 1";;
+	hmmvp) o="-use_hmatrix 4 -hmmvp_tol 1e-3";;
+    esac
+    mkdir -p $d
+    cp ../slip_space/$n/{geom.in,ic.in,rsf.dat,stations.in,params.txt,run.opts} $d
+    cd $d
+    t=$(sed 's/.*t_est_yr//' params.txt | awk '{print $1}')
+    f(){ python3 -c "print(repr($1))"; }
+    /usr/bin/time -f 'wall %e s' rsf_solve $(cat run.opts) -stop_time_yr $(f "30.0*$t") -rtol 1e-5 -ts_rk_type 3bs \
+	-dt_monitor_yr $(f "$t/20") -rdx_monitor 0.1 -rsf_catalog -vel_event 0.1 -rsf_stations stations.in \
+	-rsf_station_dt_yr $(f "$t/500") -rsf_station_vdense 1e-3 $o > rsf_solve.log 2>&1
+}
+export -f one
+for n in si_slip_b0.02_ab0.3_X64 si_aging_b0.02_ab0.1_X45 si_slip_b0.02_ab0.4_X32 si_aging_b0.02_ab0.5_X16;do
+    for be in htool hmmvp;do
+	echo "$be $n"
+    done
+done | xargs -P $njobs -L 1 bash -c 'one $0 $1'
+echo HMAT_CHECK_DONE

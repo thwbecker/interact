@@ -15,6 +15,13 @@ Per run:
   coloured circle   partial ruptures, colour = events per full-rupture
                     cycle; thick black edge if the sequence does not
                     repeat (period 0)
+  open square       events, but none reaches 0.9 W: neither full nor
+                    partial ruptures of W are established
+  light grey cross  under-resolved (check_runs.py: fewer than 5.9 cells per
+                    min(L_inf, L_b), or with two state variables fewer than
+                    3 per L_b1); not used for the onsets and the collapse
+                    figures
+The last two need the run directories; a table has no such information.
 Lines: the onset of partial ruptures per law (geometric mean of the
 largest W/L_inf without and the smallest with partial ruptures at each
 a/b), lines of constant W/L_b (L_b = G dc/(b sigma), L_inf/L_b =
@@ -58,27 +65,40 @@ def read(src):
                 n=int(w[4]), nfull=int(w[5]), alpha=float(w[6]), cv=float(w[7]), nlen=int(w[8]), period=int(w[9]))
         return res
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import plot_antiplane as pa
+    import check_runs as cr
     for d in sorted(glob.glob(os.path.join(src, "si_*_b*_ab*_X*"))):
-        if not pa.run_finished(d):
-            continue
         nm = os.path.basename(d)
         law = nm.split("_")[1]
         try:
-            p, r = pa.analyze(d)
-        except Exception:               # noqa: BLE001
+            s = cr.load(d)
+        except Exception as e:          # noqa: BLE001
+            print("%s: not read (%s)" % (nm, e), file=sys.stderr)
             continue
+        if s is None:                   # not finished
+            continue
+        fl = cr.flags(s).split(",")
+        s["coarse"] = any(f.startswith("coarse") for f in fl)
+        s["short"] = "short" in fl
         res[(law, float(nm.split("_b")[1].split("_ab")[0]), float(nm.split("_ab")[1].split("_X")[0]),
-             float(nm.split("_X")[1]))] = pa.stats(p, r)
+             float(nm.split("_X")[1]))] = s
     return res
 
 
+def coarse(s):
+    return s.get("coarse", False)
+
+
+def short(s):
+    return s["n"] > 0 and s.get("short", False)
+
+
 def partial(s):
-    return s["n"] > 0 and np.isfinite(s["alpha"]) and s["alpha"] > 1.05
+    return s["n"] > 0 and not short(s) and np.isfinite(s["alpha"]) and s["alpha"] > 1.05
 
 
 def onsets(res, law, b):
     out = {}
+    res = {k: v for k, v in res.items() if not coarse(v)}
     for ab in sorted(set(k[2] for k in res if k[0] == law and k[1] == b)):
         ks = sorted(k for k in res if k[0] == law and k[1] == b and k[2] == ab)
         first = next((k[3] for k in ks if partial(res[k])), None)
@@ -121,8 +141,12 @@ def draw(res, mode, fn):
                 s = res[k]
                 x = k[3] * xfac(k[2], mode)
                 y = k[2] + off
-                if s["n"] == 0:
+                if coarse(s):
+                    a.scatter(x, y, marker="x", s=14, color="0.75", lw=0.8, zorder=2)
+                elif s["n"] == 0:
                     a.scatter(x, y, marker=mk, s=40, facecolor="w", edgecolor="k", lw=0.8, zorder=3)
+                elif short(s):
+                    a.scatter(x, y, marker="s", s=32, facecolor="w", edgecolor="0.3", lw=0.9, zorder=3)
                 elif partial(s):
                     a.scatter(x, y, marker=mk, s=70, c=[s["alpha"]], cmap=cmap, norm=norm,
                               edgecolor="k", lw=2.0 if s["period"] == 0 else 0.6, zorder=4)
@@ -146,8 +170,9 @@ def draw(res, mode, fn):
     ax[0].set_ylabel("a/b")
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
     fig.colorbar(sm, ax=ax, fraction=0.02, label="events per full-rupture cycle (partial ruptures)")
-    fig.text(0.01, 0.01, "open: no events; grey dot: periodic full ruptures; triangle: full ruptures with longer "
+    fig.text(0.01, -0.04, "open: no events; grey dot: periodic full ruptures; triangle: full ruptures with longer "
              "period (number; 0 = none); coloured: partial ruptures (thick edge: no repetition); diamonds: b 0.01; "
+             "square: no event reaches 0.9 W; cross: under-resolved; "
              "red: onset of partial ruptures" + ("" if xlb else "; dashed/dotted: constant W/L_b; grey band: "
                                                   "Cattania's onset W/L_inf 5 +- 2"), fontsize=7, color="0.35")
     fig.savefig(fn, dpi=150, bbox_inches="tight")
@@ -164,7 +189,8 @@ def collapse(res, mode, fn):
     for j, (law, title) in enumerate(LAWS):
         for b, ls, mk in ((0.02, "-", "o"), (0.01, "--", "D")):
             for ab in abs_all:
-                ks = sorted(k for k in res if k[0] == law and k[1] == b and k[2] == ab and res[k]["n"] > 2)
+                ks = sorted(k for k in res if k[0] == law and k[1] == b and k[2] == ab and res[k]["n"] > 2
+                            and not coarse(res[k]) and not short(res[k]))
                 if not ks:
                     continue
                 x = [k[3] * xfac(ab, mode) for k in ks]
@@ -174,8 +200,10 @@ def collapse(res, mode, fn):
             for ab, (lo, hi, xm) in onsets(res, law, b).items():
                 if lo and hi:
                     f = xfac(ab, mode)
-                    y = 0.93 - 0.022 * abs_all.index(ab) - (0.2 if b == 0.01 else 0.0)
+                    y = 0.95 - 0.032 * abs_all.index(ab) - (0.28 if b == 0.01 else 0.0)
                     ax[0, j].plot([lo * f, hi * f], [y, y], ls, color=cmap(norm(ab)), lw=3, solid_capstyle="butt",
+                                  transform=ax[0, j].get_xaxis_transform())
+                    ax[0, j].text(hi * f * 1.06, y, "%g" % ab, fontsize=6, va="center",
                                   transform=ax[0, j].get_xaxis_transform())
         ax[0, j].set_title(title, fontsize=11)
         ax[1, j].set_xlabel({"b": "W/L_b", "nuc": "W/L_nuc (Rubin & Ampuero 2005)"}[mode])
@@ -185,7 +213,7 @@ def collapse(res, mode, fn):
     sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
     fig.colorbar(sm, ax=ax, fraction=0.02, label="a/b")
     fig.text(0.01, 0.005, "b 0.02 solid, b 0.01 dashed; bars at the top: onset of partial ruptures (between the "
-             "largest W without and the smallest with partial ruptures) for each a/b", fontsize=7, color="0.35")
+             "largest W without and the smallest with partial ruptures) for each a/b (number)", fontsize=7, color="0.35")
     fig.savefig(fn, dpi=150, bbox_inches="tight")
 
 

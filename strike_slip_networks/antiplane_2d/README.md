@@ -741,10 +741,13 @@ W/L_inf interval in which partial ruptures begin (between grid points
 
 - With the slip law, partial ruptures do occur, but at W/L_inf 64 to 256,
   about 8 to 16 times larger than with the aging law at the same a/b.
-  In units of L_b the onsets group at W/L_b of about 10 to 25 for the
-  aging law and about 80 to 330 for the slip law; the slip-law runs
-  without partial ruptures (a/b 0.1 to 0.3 with b 0.02, 0.75) stop
-  below or within that range (W/L_b 101 to 326). With b 0.01 the slip
+  In units of L_b the intervals are W/L_b of about 10 to 25 for the
+  aging law and about 80 to 330 for the slip law. (Corrected 2026-12-21:
+  an earlier version concluded that the slip-law onsets group in W/L_b.
+  With the finer W/L_inf steps of the regime diagrams no single W/L_b
+  lies in all slip-law intervals. W/L_nuc of about 120 did at 7.7 cells
+  per length, but not with finer cells, which move the onset at a/b 0.5
+  and 0.625 to larger W, see the resolution test below.) With b 0.01 the slip
   law has partial ruptures at a/b 0.3 and W/L_inf 256, where b 0.02 has
   none, so b (with the creeping region's a - b fixed at +0.005) shifts
   the onset somewhat.
@@ -756,8 +759,12 @@ W/L_inf interval in which partial ruptures begin (between grid points
 - The aging law has about 2 events per cycle at W/L_inf 32 to 128 (3 at
   a/b 0.5, W/L_inf 128); the sequences that did not repeat at W/L_inf 64
   (a/b 0.1, 0.2) repeat with period 2 at 128.
-- Two state variables (cells now resolving L_inf): no partial ruptures up
-  to W/L_inf 128 (a/b 0.3, 0.5) and 32 (ratio variants dc1/dc2 0.048 to
+- Two state variables (corrected 2026-12-21: not all of these runs are
+  resolved. Those at a/b 0.3, W/L_inf 16, 32 and 64 still had the old
+  cells, about 1.2 per L_inf; those at a/b 0.5 have 1.3 to 1.7 cells per
+  L_b1 = G dc1/(b1 sigma); the ratio variants with dc1/dc2 0.048 and 0.2
+  at b2/b1 0.5 are also too coarse, see check_runs.py): no partial
+  ruptures up to W/L_inf 128 (a/b 0.3, 0.5) and 32 (ratio variants dc1/dc2 0.048 to
   0.5, b2/b1 0.5 to 2), with periods up to 3 (CV up to 0.12); with the
   stiffness-matched dc1 (see above) the two-state runs at W/L_inf 128 are
   at W/L_b 83 (a/b 0.3) and 163 (a/b 0.5), i.e. below or at the start of
@@ -837,14 +844,14 @@ slip_space.txt with %g instead of rounding it to an integer (1.4, 2.8 and
 ## Resolution test and run checks (`run_convergence`, `check_runs.py`)
 
 The onset of partial ruptures with the slip law was found with 7.7 cells
-per min(L_inf, L_b) and has not been tested at higher resolution there.
+per min(L_inf, L_b).
 `run_convergence [ncpus] [convdir] [refdir]` repeats 18 runs with 15.4
 cells: the slip law on both sides of its onset (b 0.02, a/b 0.4 and
 0.625; b 0.01, a/b 0.3), the aging law likewise (a/b 0.1, 0.5, 0.75),
 and two-state cases, those with at least 4 cells per L_b1 = G dc1/(b1
 sigma). It then compares runs of the same name one to one
-(convergence.txt). Until this is done, the slip-law onset and the
-two-state periods above 1 should be regarded as provisional: with
+(convergence.txt). The slip-law onset and the two-state periods above 1
+depend on this test (results below): with
 --cmin 7.7 alone the two-state runs have about 1.7 and 1.3 cells per
 L_b1 at a/b 0.5 and 0.75.
 
@@ -859,5 +866,94 @@ to superseded/ and repeats them. `check_runs.py rundir` lists finished
 runs with coarse cells and runs in which no event reaches 0.9 W.
 
 Tested with short runs (W/L_inf up to 4, 12 recurrence estimates, one
-process): change of cell size, seed, redo and comparison. The
-convergence plan itself has not been run.
+process): change of cell size, seed, redo and comparison.
+
+run_phase_diagram.py --only NAME ... runs selected cases of a plan, and
+--rsf_opts="..." passes more options to rsf_solve, here the compressed
+interaction matrix (-use_hmatrix 3 -hacapk_ztol 1e-6 or 1e-2 in the runs
+below). For new runs see the rules in ../../test_hmatrix/README.md; the
+tests for this geometry are in ../../test_hmatrix/hmat_backend_evaluation.md
+(speed, storage, event statistics; script test_hmat/run_hmat_check).
+
+### Results of the resolution test (interim, 2026-12-22)
+
+Definitions as above: partial ruptures are present if there are more than
+1.05 events per full-rupture cycle, a full rupture is at least 0.9 W, and
+the first quarter of a run is discarded. "In progress" means the run had
+not reached its stop time and only the time covered was compared by eye;
+such entries are provisional.
+
+- Aging law: the six pairs (7.7 and 15.4 cells) agree. The onset brackets
+  stand: W/L_inf 32 to 45 at a/b 0.1, 11 to 16 at 0.5, 5.7 to 8 at 0.75.
+- Slip law, W/L_inf bracket of the onset:
+
+| b | a/b | 7.7 cells | 15.4 cells | W/L_nuc at 15.4 cells | state at 15.4 cells |
+|---|---|---|---|---|---|
+| 0.01 | 0.3 | 181 to 256 | 181 to 256 | 85 to 121 | both finished |
+| 0.02 | 0.4 | 181 to 256 | 181 to 256 | 116 to 164 | 181 finished, 256 in progress (151 yr) |
+| 0.02 | 0.5 | 128 to 181 | 181 to 256 | 167 to 237 | in progress (55 and 15 yr) |
+| 0.02 | 0.625 | 90 to 128 | 128 to 181 | 128 to 181 | in progress (63 and 24 yr) |
+
+- At a/b 0.5 and 0.625 the onset at 7.7 cells is therefore too low. At
+  a/b 0.625, W/L_inf 128, three initial perturbations at 7.7 cells
+  (seed 1, 0.1 percent; seeds 2 and 3, 50 percent) all give alternating
+  partial and full ruptures from about 5 yr on, and two at 15.4 cells
+  (seeds 1 and 2) give only full ruptures after start-up. The cell size,
+  not the initial condition, thus makes the difference. A run with 30.8
+  cells is in progress and has only full ruptures after start-up in the
+  first 10 yr.
+- At a/b 0.3 (b 0.01) runs with 30.8 cells agree: W/L_inf 181 finished
+  with full ruptures only, 256 in progress (130 yr) with partial ruptures.
+- No single value of W/L_nuc lies in all four brackets, so the onset at
+  W/L_nuc of about 120 inferred from the 7.7-cell runs is not supported.
+  A bracket is an interval of the W/L_inf grid, not an error bar.
+- Not tested at higher resolution: the slip-law runs at a/b 0.1, 0.2,
+  0.3 (b 0.02), 0.5 (b 0.01) and 0.75.
+- Initial conditions (seed 2, 50 percent, 7.7 cells, slip_ic2): the six
+  aging and four finished slip-law cases have the same classification as
+  the runs with seed 1.
+- Two state variables: five pairs finished, no partial ruptures at either
+  resolution, but the repeat period changed in three of them (a/b 0.5,
+  W/L_inf 23: 4 to 0; 45: 3 to 7; a/b 0.75, W/L_inf 4: 2 to 3). These
+  periods are numerical and not a result.
+- Compressed (HACApK) and dense matrices give the same events and the
+  same classification, including a case with partial ruptures (a/b 0.3,
+  b 0.01, W/L_inf 256, 218 events in both).
+
+Follow-up runs started on 2026-12-22, results to be added: the slip-law
+grid up to W/L_inf 362 with 15.4 cells (slip_half, together with the
+slip-law runs in slip_conv_h), and two-state runs at a/b 0.5 with b2/b1 1,
+for which both the critical stiffness and the fracture energy equal those
+of the one-state slip law (two_r0.2 and two_r0.048, named after dc1/dc2;
+see ../../test_slider/two_state/README.md). run_phase_diagram.py
+--gen_opts="--b2_b1 1 --rho 0.2" passes these ratios to gen_antiplane.py;
+existing runs are not checked for them, so use a separate --dir.
+
+The slip law needs finer cells than L_b suggests, because its smallest
+length shrinks with the velocity jump at the rupture tip (Ampuero &
+Rubin 2008). Agreement at doubled resolution is necessary, not
+sufficient.
+
+plot_phase_diagram.py marks runs in which no event reaches 0.9 W with
+open squares (aging law, a/b 0.875, W/L_inf 1.4 and 2; shown as periodic
+full ruptures before) and under-resolved runs, as flagged by
+check_runs.py, with grey crosses. The latter are not used for the onsets
+and the collapse figures; this removes all two-state runs at a/b 0.5 and
+above. The onset bars in the collapse figures are labelled with a/b.
+
+### Removed runs and the check of cell sizes (2026-12-22)
+
+178 run directories were removed: runs with too few cells and two-state
+runs whose parameters are not comparable to the one-state laws (b1/a and
+fracture energy far from 1, or dc1 not resolved). removed_runs.txt lists
+each with the reason and its params.txt; earlier sections still quote some
+of them.
+
+check_runs.py computes the cells per length from the input files and flags
+runs with fewer than 5.9 cells per min(L_inf, L_b) (coarse), slip-law runs
+with fewer than 14 (coarse_slip), and two-state runs with fewer than 3 per
+L_b1 (coarse1). run_phase_diagram.py refuses to start such runs unless
+--coarse_ok is given, and plot_phase_diagram.py leaves them out of the
+onsets. The slip-law limit follows from the resolution test: 7.7 cells
+give a wrong onset at a/b 0.5 and 0.625. The slip-law runs with 7.7 cells
+in slip_space are kept until the runs in slip_half replace them.

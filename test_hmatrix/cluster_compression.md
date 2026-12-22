@@ -1,6 +1,6 @@
 # Fault-aware vs joint clustering, and a compressibility check
 
-This note documents two things added under `scaling_tests/`: a way to export
+This note documents two things added here (first in `scaling_tests/`): a way to export
 an interact interaction operator for external clustering studies, and a small
 experiment on whether isolating faults from each other before clustering
 improves H-matrix compression. The numbers below are specific to the
@@ -38,7 +38,7 @@ Loading the matrix elsewhere is then a one-liner, for example in numpy:
     m, n = map(int, open("A.bin.info").read().split()[:2])
     A = np.fromfile("A.bin", dtype="<f8").reshape(m, n)
 
-`scaling_tests/cluster_compare.py` is a worked example of using these two
+`cluster_compare.py` is a worked example of using these two
 files together.
 
 ## The clustering question
@@ -69,7 +69,7 @@ blocks dense, so accuracy is held fixed and only the partition changes.
 
 ## What the experiment shows
 
-`scaling_tests/cluster_compression_test.sh` runs a panel of makefault cases
+`cluster_compression_test.sh` runs a panel of makefault cases
 through this comparison and, separately, through the real backends. Two things
 govern whether splitting by fault helps: the orientation contrast between the
 two faults, which sets the sign, and the resolution (patch count), which sets
@@ -147,8 +147,8 @@ reported memory sits slightly above the dense matrix there) to a few-fold
 compression at these larger N, which confirms the small-N readings reflected the
 operator size and the conservative default settings rather than a limitation of
 the library. The broader, larger-N backend scaling and accuracy comparison lives
-in `rsf_solve_compression.md`, `compress_interaction_matrix.md`, and
-`hmat_scaling_test.sh`, and the recommendations there (which backend for
+in `../scaling_tests/rsf_solve_compression.md`, `../scaling_tests/compress_interaction_matrix.md`, and
+`../scaling_tests/hmat_scaling_test.sh`, and the recommendations there (which backend for
 assembly-bound vs matvec-bound work) are the ones to use for production sizing.
 
 ## Files

@@ -1,5 +1,8 @@
 # Solving the UCERF one-step interaction problem: tests and recommendations
 
+Package comparison (storage, speed, error) on these grids:
+`../test_hmatrix/large_grids.md`.
+
 Status as of 2026-09-08, interact master with the near-field
 preconditioner (`-near_pc_rfac`), the single assembly path in
 compress_interaction_matrix, and the full-set (265k) runs included. Problem considered throughout: strike slip
@@ -67,13 +70,15 @@ hmmvp, block-relative (BREM) tolerance 1e-3: assembly 112 s
 
     mode  KSP / PC                       its     solve CPU s
     1     fgmres(2000), none             501     16
-    2     gmres(30), none              20000     544 (not converged, 37 percent off)
+    2     gmres(30), none              20000     533 (not converged, 37 percent off)
+    3     gmres(30), near-field asm/lu    20     1.3
+    4     bcgs, near-field asm/lu         14     1.4
 
 The unpreconditioned iteration count equals the dense one, i.e. the
 operator is well approximated; one iteration costs about 30 ms
-instead of 740 ms. Modes 3 and 4 (near-field ASM) were not yet run on
-this geometry; on the 4000 patch case below they match the dense
-counts (21 iterations).
+instead of 740 ms. Modes 3 and 4 (near-field ASM) also need the same
+number of iterations as the dense operator. The slip of mode 1 differs
+from the dense solution by 2.8e-6 (`solve_test/summary.dat`).
 
 ### 2.3 Sandbox case, N = 4000, three faults with a 4 degree intersection, 2 ranks
 
@@ -194,5 +199,3 @@ if the dense assembly time becomes limiting.
 - The near-field pair search in calc_petsc_Isn_matrices is an
   N^2/np distance test (about a minute at 265k on 64 ranks). A kd-tree
   would remove it if it becomes noticeable.
-- ASM iteration counts were measured up to 100k (20 iterations); the
-  265k count is expected to be similar but is not yet measured.

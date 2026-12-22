@@ -21,22 +21,35 @@
 #
 # Run from bp5/ with the PETSc environment loaded, as for run_new_tests.
 #
+# Usage: sweep_coherent_error.sh [res] [ncore] [geom] [elastic] [eps] [bin]
+#   res      label of the output file; BP5 cell size 1km | 0.5km | 0.25km (1km)
+#   ncore    MPI ranks (24)
+#   geom     geometry file (geom_bp5_<res>.in)
+#   elastic  elastic constants, quoted (BP5 values); "" for the program defaults
+#   eps      tolerances for all packages, quoted (a list per package)
+#   bin      compress_interaction_matrix to use
+#
 # Output: hmat_coherent.<res>.dat with columns
-#   backend imode eps coherent_err stored_scalars mbytes matvec_ms
+#   backend imode eps coherent_err stored_scalars mbytes matvec_ms random_err
+# random_err: mean relative error for random slip vectors (x uniform in 0..1)
 
-res=1km                 # 1km | 0.5km | 0.25km
-ncore=24
+res=${1-1km}
+ncore=${2-24}
+geom=${3-geom_bp5_${res}.in}
+elastic=${4-"-shear_modulus 3.204e10 -s_wave_speed 3464"}
+eps_all=${5-}
+bin=${6-../bin/compress_interaction_matrix}
 nrandom=100
-
-bin=../bin/compress_interaction_matrix
-geom=geom_bp5_${res}.in
 out=hmat_coherent.${res}.dat
-shear=3.204e10
-swave=3464
 
 htool_eps="1e-3 7e-4 5e-4 1e-4 1e-5"
 hacapk_eps="1e-2 1e-3 1e-4 1e-5"
 hmmvp_eps="1e-3 5e-4 1e-4 1e-5 1e-6"
+if [ -n "$eps_all" ];then
+    htool_eps=$eps_all
+    hacapk_eps=$eps_all
+    hmmvp_eps=$eps_all
+fi
 
 # pass-1 extractor: storage (htool reports NA, recovered from compression ratio;
 # N taken from the m field so it is resolution-agnostic)
@@ -51,18 +64,19 @@ END{ if(s=="NA" && ratio>0){ s=int(N*N/ratio); mb=s*8/1048576 } print s, mb }'
 # the H-matrix solve-timing line, not the dense one)
 cohmv_awk='
 /\|b-b_h\|\/\|b\| =/ {ce=$NF}
+/random-x rel err: mean =/ { for(i=1;i<=NF;i++) if($i=="mean")re=$(i+2) }
 /it took/ && /matrix/ { for(i=1;i<=NF;i++){ if($i ~ /^[0-9.]+s$/){t=$i; sub(/s$/,"",t)}; if($i=="for")c=$(i+1) } }
-END{ printf "%s %.4f\n", ce, (c>0?1000*t/c:0) }'
+END{ printf "%s %.4f %s\n", ce, (c>0?1000*t/c:0), re }'
 
-echo "# backend imode eps coherent_err stored_scalars mbytes matvec_ms   ($res, ncore=$ncore)" > $out
+echo "# backend imode eps coherent_err stored_scalars mbytes matvec_ms random_err   ($res, ncore=$ncore)" > $out
 
 run_one(){   # $1 label  $2 imode  $3 eps  rest: backend flags
     local lbl="$1" imode="$2" eps="$3"; shift 3
     read s mb < <(mpirun -np $ncore $bin -geom_file $geom -make_matrix_externally -skip_dense \
-                    -shear_modulus $shear -s_wave_speed $swave "$@" 2>&1 | awk "$storage_awk")
-    read ce mv < <(mpirun -np $ncore $bin -geom_file $geom -nrandom $nrandom \
-                    -shear_modulus $shear -s_wave_speed $swave "$@" 2>&1 | awk "$cohmv_awk")
-    echo "$lbl $imode $eps $ce $s $mb $mv" | tee -a $out
+                    $elastic "$@" 2>&1 | awk "$storage_awk")
+    read ce mv re < <(mpirun -np $ncore $bin -geom_file $geom -nrandom $nrandom \
+                    $elastic "$@" 2>&1 | awk "$cohmv_awk")
+    echo "$lbl $imode $eps $ce $s $mb $mv $re" | tee -a $out
 }
 
 # htool: block-local only (epsilon is block-relative; no matrix-relative mode)

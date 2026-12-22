@@ -1,5 +1,11 @@
 # rsf_solve compression vs speed (single BP5 fault)
 
+Note (2026-12): the hmmvp rows here were run before the block-local norm
+(`-hmmvp_inorm 1`) was available and use the matrix-relative one, which is
+not suited to cycle runs. The statements that hmmvp needs a tight tolerance
+or is slowest do not hold for the present default. Current settings:
+`../test_hmatrix/README.md`.
+
 Companion note to the MPI scaling test. This sweep fixes the rank count and
 varies each H-matrix backend's accuracy tolerance, mapping compression against
 speed on the single SEAS BP5 fault. Numbers below are from a tolerance sweep at

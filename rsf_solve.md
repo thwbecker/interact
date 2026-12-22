@@ -12,13 +12,15 @@ through several hierarchical-matrix (H-matrix) backends, selected with
 | `-use_hmatrix` | backend | parallelism | tolerance knob (default) | notes |
 |:--:|----|----|----|----|
 | 0 | dense | MPI | n/a | exact reference; O(N^2) memory and matvec |
-| 1 | **HTOOL** (PETSc `MATHTOOL`) | MPI | `-mat_htool_epsilon` (3e-5) | also `-mat_htool_eta` (100), `-mat_htool_compressor` |
+| 1 | **HTOOL** (PETSc `MATHTOOL`) | MPI | `-mat_htool_epsilon` (1e-4) | also `-mat_htool_eta` (3), `-mat_htool_compressor` |
 | 2 | H2OPUS | serial/GPU | `-h2opus_eta` | |
-| 3 | **HACApK** (lattice H-matrix) | MPI | `-hacapk_ztol` (1e-1) | shell matvec into HACApK |
-| 4 | hmmvp | MPI | `-hmmvp_tol` (1e-5), `-hmmvp_eta` (3) | run under MPI; matched-accuracy comparisons use tol 1e-7 |
+| 3 | **HACApK** (lattice H-matrix) | MPI | `-hacapk_ztol` (1e-4) | shell matvec into HACApK; `-hacapk_inorm` (3) |
+| 4 | **hmmvp** | MPI | `-hmmvp_tol` (1e-3), `-hmmvp_eta` (3) | run under MPI; keep `-hmmvp_inorm 1` (default) |
 
-This note focuses on the two production MPI backends, **HTOOL** and **HACApK**,
-benchmarked against the **dense** ground truth.
+**Backend, tolerance and number of ranks for small cycle runs: see
+`test_hmatrix/README.md`**, which also lists all H-matrix tests. The
+benchmarks further below compare **HTOOL** and **HACApK** with the **dense**
+ground truth; they date from June 2026, before hmmvp's block-local norm.
 
 ## Per-patch loading
 
@@ -402,16 +404,17 @@ Based on the scaling and compression studies (`scaling_tests/rsf_solve_scaling_t
   `-ts_rk_type 3bs` for production (roughly 24 to 41 percent fewer matvecs, more
   at finer resolution, at a recurrence-interval error well under 0.02 yr). ODE
   `-rtol 1e-4`.
-- Backend: HACApK (`-use_hmatrix 3`) is the robust default (trivial assembly,
-  best compression at matched accuracy, competitive-to-best matvec, flat low
-  memory), strongest at the np = 16 to 24 sweet spot. HTOOL and hmmvp have
-  headroom at higher rank counts on cleanly-scaling hosts. Run hmmvp under MPI.
-- H-matrix tolerance at the matched ~1e-6 accuracy band: HACApK `ztol` 1e-1,
-  HTOOL `epsilon` 3e-5, hmmvp `tol` 1e-7. These sit about a decade below the
+- Backend: for many small cycle runs on planar faults, hmmvp with the
+  block-relative norm (`-use_hmatrix 4`, defaults), see `test_hmatrix/README.md`
+  for the rules, their scope and the number of ranks; HACApK (`-use_hmatrix
+  3`) is a robust second choice. For large networks and irregular grids
+  the choice is open: test on the actual geometry. (Changed 2026-12; the earlier
+  recommendation of HACApK compared it with hmmvp's matrix-relative norm.)
+- H-matrix tolerance: hmmvp `tol` 1e-3 (`-hmmvp_inorm 1`), HACApK `ztol` 1e-1
+  to 1e-4, HTOOL `epsilon` 1e-4. The benchmarks below used the matched ~1e-6
+  band HACApK 1e-1, HTOOL 3e-5, hmmvp 1e-7 (matrix-relative). These sit about a decade below the
   `rtol 1e-4` integration floor that actually limits the cycle accuracy, so the
   dynamics are unperturbed; looser is possible once `nsteps` is confirmed flat.
-  These are now the code defaults for HACApK and HTOOL (see below); hmmvp's
-  default is left at 1e-5, which is still below the integration floor.
 
 All of the above is specific to the tested builds and BP5 geometry; other
 kernels, sizes, or library versions may shift the picture, so measure rather
@@ -420,6 +423,12 @@ than extrapolate.
 ---
 
 ## Default change (2026-06): H-matrix tolerance defaults to the matched band
+
+(Note 2026-12: the code defaults have changed again since; they are now
+HACApK `ztol` 1e-4, HTOOL `epsilon` 1e-4 and hmmvp `tol` 1e-3 with
+`-hmmvp_inorm 1`, see `set_hmat_defaults_and_options` in
+`src/petsc_matrix_operations.c` and `test_hmatrix/hmat_backend_evaluation.md`,
+which also has timings for 2-D antiplane faults.)
 
 The HACApK and HTOOL tolerance defaults in `petsc_interact.c` were loosened to the
 matched ~1e-6 accuracy band:
@@ -699,7 +708,7 @@ read as a property of *that* node rather than a general result:
   left at high rank. The cross-code version of the same conclusion (vs HBI's lattice) is
   in `hbi_tests/rsf_solve_vs_hbi_scaling.md`.
 
-### Practical default (provisional)
+### Practical default (June 2026, superseded by `test_hmatrix/README.md`)
 
 On the evidence so far, keeping HACApK (`-use_hmatrix 3`) is a reasonable default:
 it had the cheapest assembly at every size and rank count tested and won on total

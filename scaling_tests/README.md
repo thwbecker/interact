@@ -1,5 +1,9 @@
 # `scaling_tests`: H-matrix backend benchmarks and scaling
 
+For the settings to use, and an index of all H-matrix tests, see
+`../test_hmatrix/README.md`. This directory has the scaling scripts and
+their results.
+
 Performance and scaling benchmarks for `rsf_solve` and `compress_interaction_matrix`,
 covering the H-matrix backends HTOOL, HACApK, and hmmvp (with the dense operator
 as a self-checking reference, and BigWham as an experimental full-space option).
@@ -118,7 +122,7 @@ compression and accuracy are not.
 
 ## Related tests in other directories
 
-### `hmatrix_test/` (two interacting faults, and clustering)
+### `test_hmatrix/` (two interacting faults, and clustering)
 - `sweep_rsf_hmatrix.sh [ds_km] [stop_yr] [procs]`: two-fault accuracy-versus-speed
   cycle sweep. Builds a coupled two-fault BP5-style problem (`make_two_fault.py`),
   sweeps each backend's tolerance, and scores accuracy against the dense solve
@@ -128,7 +132,7 @@ compression and accuracy are not.
   whether splitting patches by fault before clustering compresses better than a
   single geometric tree, and runs a quick backend compressibility survey on a
   makefault panel. Uses the `-dump_matrix` / `-dump_coords` flags of
-  `compress_interaction_matrix`. See `hmatrix_test/cluster_compression.md`.
+  `compress_interaction_matrix`. See `test_hmatrix/cluster_compression.md`.
 
 ### `hbi_tests/` (head-to-head with HBI)
 - `hbi_bp5_scaling_test.sh [RES] [tmax_yr] [eps_h_label]`: MPI-scaling benchmark

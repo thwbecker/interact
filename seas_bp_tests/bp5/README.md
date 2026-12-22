@@ -90,7 +90,7 @@ mpirun -np 1 bin/rsf_solve \
 ```
 
 Notes:
-- `-use_hmatrix 3` = HACApK, now defaulting to `ztol 1e-1` (about 12 MB, ~10x compression at
+- `-use_hmatrix 3` = HACApK, here with `ztol 1e-1` (the code default is 1e-4; for the settings recommended now see `test_hmatrix/README.md`) (about 12 MB, ~10x compression at
   4000 cells; see `scaling_tests/rsf_solve_compression.md`). `0` = dense, `1` = HTOOL. At this
   matched-accuracy default the three agree on the cycle to within the ODE tolerance (recurrence
   to ~0.01 yr). The earlier `ztol 1e-4` brings HACApK to near-machine-precision agreement with

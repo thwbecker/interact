@@ -1,0 +1,51 @@
+#!/bin/bash
+#
+# run_accuracy_test [ncore] [bin] [parts]: operator error of the H-matrix packages on
+# parts of the UCERF geometry (whole faults from the start of ../geom.in)
+#
+#   1. geom.u15k.in (15,129 triangles): error for uniform and random slip,
+#      ../../test_hmatrix/sweep_coherent_error.sh, dense matrix per setting
+#   2. geom.u45k.in (44,940 triangles): one dense product stored with
+#      -accuracy_ref_file, relative error of each package for that vector
+#      (oscillating slip), log in accuracy.u45k.dat
+#
+# parts: "1 2" (default), "1" or "2"
+#
+ncore=${1-4}
+bin=${2-../../bin/compress_interaction_matrix}
+parts=${3-"1 2"}
+export OMP_NUM_THREADS=1
+cd "$(dirname "$0")" || exit 1
+[ -s geom.u15k.in ] || head -15129 ../geom.in > geom.u15k.in
+[ -s geom.u45k.in ] || head -44940 ../geom.in > geom.u45k.in
+case $parts in
+    *1*) bash ../../test_hmatrix/sweep_coherent_error.sh u15k $ncore geom.u15k.in "" "1e-3 1e-4 1e-5" $bin;;
+esac
+case $parts in
+    *2*) ;;
+    *) exit;;
+esac
+
+g=geom.u45k.in
+out=accuracy.u45k.dat
+mpirun -np $ncore $bin -geom_file $g -use_hmatrix 0 -dense_reference_only -accuracy_ref_file b0.u45k.bin > log.u45k.dense 2>&1
+echo "# backend imode eps rel_l2_err dense_ratio ($g, ncore=$ncore)" > $out
+one(){
+    lbl=$1
+    im=$2
+    eps=$3
+    shift 3
+    log=log.u45k.$lbl.$im.$eps
+    mpirun -np $ncore $bin -geom_file $g -skip_dense -nrandom 0 -accuracy_ref_file b0.u45k.bin "$@" > $log 2>&1
+    err=$(awk '/hmat_accuracy/{print $NF}' $log)
+    ratio=$(awk '/hmat_storage/{for(i=1;i<=NF;i++)if($i=="dense_ratio")r=$(i+1)} /compression ratio:/{h=$NF} END{print (r+0>0)?r:h}' $log)
+    echo "$lbl $im $eps $err $ratio" >> $out
+}
+for eps in 1e-3 1e-4 1e-5;do
+    one HTOOL 1 $eps -use_hmatrix 1 -mat_htool_eta 3 -mat_htool_epsilon $eps
+    one HACApK 1 $eps -use_hmatrix 3 -hacapk_inorm 1 -hacapk_eta 2 -hacapk_ztol $eps
+    one HACApK 3 $eps -use_hmatrix 3 -hacapk_inorm 3 -hacapk_eta 2 -hacapk_ztol $eps
+    one HMMVP 1 $eps -use_hmatrix 4 -hmmvp_inorm 1 -hmmvp_tol $eps
+    one HMMVP 3 $eps -use_hmatrix 4 -hmmvp_inorm 3 -hmmvp_tol $eps
+done
+echo ACCURACY_TEST_DONE

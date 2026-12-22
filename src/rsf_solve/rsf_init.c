@@ -387,11 +387,11 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -use_hmatrix <0..5>     0 dense (default) 1 HTOOL 2 H2OPUS 3 HACApK 4 hmmvp 5 BigWham\n");
   fprintf(stderr,"  -hacapk_ztol <val>      HACApK compression tolerance\n");
   fprintf(stderr,"  -hacapk_eta <val>       HACApK admissibility eta\n");
-  fprintf(stderr,"  -hacapk_inorm <int>     HACApK tolerance norm (1 = block-local)\n");
+  fprintf(stderr,"  -hacapk_inorm <int>     HACApK tolerance norm (1 = absolute, 3 = matrix-relative, default)\n");
   fprintf(stderr,"  -hacapk_verb <int>      HACApK verbosity (0 = error, 1 stand., 2 debug)\n");
   fprintf(stderr,"  -hmmvp_tol <val>        hmmvp compression tolerance\n");
   fprintf(stderr,"  -hmmvp_eta <val>        hmmvp admissibility eta\n");
-  fprintf(stderr,"  -hmmvp_inorm <int>      hmmvp tolerance norm (1 = block, 3 = matrix MREM)\n");
+  fprintf(stderr,"  -hmmvp_inorm <int>      hmmvp tolerance norm (1 = block-relative, default, 3 = matrix-relative)\n");
   fprintf(stderr,"  -hmmvp_nthreads <int>   hmmvp compression threads\n\n");
 
   

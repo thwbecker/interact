@@ -1,127 +1,78 @@
-# Two-fault rsf_solve accuracy-vs-speed sweep (HTOOLS, HACAPK, HMMVP)
+# H-matrix tests: settings for small cycle runs, and where the tests are
 
-A test harness for choosing H-matrix backend settings in `rsf_solve` on an
-interacting two-fault problem, scoring each setting on both accuracy and speed
-against the dense solve. BigWham is deliberately excluded here; the focus is the
-three Okada-fed backends.
+Start here for the choice of the interaction matrix in `rsf_solve`; the
+evidence is in the documents listed below.
 
-## What it does
+## Rules for many small cycle runs
 
-1. Builds an interacting two-fault problem with `make_two_fault.py`: two
-   BP5-QD-style vertical strike-slip faults laid down as parallel planes a few
-   km apart, with their nucleation patches on opposite along-strike ends so the
-   two systems couple through elastic stress transfer rather than rupturing in
-   lockstep. The per-fault friction/medium/initial-condition recipe is copied
-   unchanged from `bp5/make_bp5.py`.
-2. Runs a DENSE reference once (`-use_hmatrix 0`), then runs HTOOLS, HACAPK, and
-   HMMVP each across a range of its accuracy tolerance.
-3. Scores every run on accuracy versus the dense solve and on speed, and writes
-   a table plus a CSV.
+**Scope.** These rules are for ensembles of small quasi-dynamic cycle runs
+on planar faults with a regular grid, about 1,000 to 16,000 cells, on one
+shared-memory machine, as in the earthquake complexity tests of
+`../strike_slip_networks`. They are not a general recommendation. For
+large problems, fault networks and irregular grids (e.g. the UCERF
+geometries) another package or tolerance may be better: test on that
+geometry (last section), and see `large_grids.md` for what was found there.
 
-## Files
+1. **Package.** hmmvp with its block-relative norm, `-use_hmatrix 4
+   -hmmvp_tol 1e-3 -hmmvp_inorm 1` (the defaults of backend 4). It stores
+   least, builds quickly, on 4 to 6 ranks was as fast as the best
+   alternative at 5,576 cells, and was fastest at 15,770 cells (2-D).
+2. **Do not use hmmvp's matrix-relative norm (`-hmmvp_inorm 3`) for
+   cycles.** It drops weak far-field blocks, which changes the response to
+   uniform slip and with it the recurrence times. Tests before 2026-06-27
+   used it.
+3. **Alternatives.** HTOOL (`-use_hmatrix 1`, 1e-4) was fastest in 2-D at
+   5,576 cells on 12 and more ranks; its build is expensive in 3-D (42 s at
+   16,000 cells). HACApK (`-use_hmatrix 3`, `-hacapk_ztol` 1e-1 to 1e-4) has the
+   cheapest build and a result that does not depend on the number of
+   ranks. Dense (`-use_hmatrix 0`) serves for a few hundred cells and as
+   the reference.
+4. **Tolerances** are not comparable between packages; compare measured
+   errors. Tighter values than above did not change the event statistics.
+5. **Ranks.** Parallel efficiency is lost beyond about 8 ranks: run more
+   cases side by side rather than one case on more ranks.
 
-- `make_two_fault.py` two-fault geometry + RSF input generator
-- `sweep_rsf_hmatrix.sh` the sweep driver (runs everything, builds the table)
-- `rsf_accuracy.py` compares one run to the dense reference
-- `README.md` this file
+   | cells | efficiency (matrix product or step, against 1 rank) | ranks for many runs |
+   |---|---|---|
+   | 4,000 (3-D, HACApK, five data sets) | 0.95 on 4, 0.73 on 8, 0.47 on 16 | 4 to 8 |
+   | 5,576 (2-D, HACApK 1e-6; hmmvp) | 0.94; 0.91 on 4, 0.77; 0.74 on 6, 0.40; 0.41 on 16 | 4 to 6 |
+   | 16,000 (3-D, HACApK, six data sets) | 0.82 on 4, 0.72 on 8, 0.56 on 16 (0.34 to 0.75) | 8 |
 
-## Quick start
+   For about 1,000 cells and fewer use 1 or 2 ranks (not measured). HTOOL
+   keeps gaining to 24 ranks, partly because it is slow on one rank. A
+   single urgent run may still gain from up to about 16 ranks.
+6. **Threads.** `export OMP_NUM_THREADS=1`, one rank per physical core.
+7. **Accuracy needed.** Compare the statistics of the sequence (number of
+   events, events per full-rupture cycle, CV of the intervals), not single
+   event times: a sequence that does not repeat amplifies any difference.
 
-On a multi-core node, with `rsf_solve` already built and `PETSC_DIR`/`PETSC_ARCH`
-set (and PETSc libs on `LD_LIBRARY_PATH`):
+The 2-D timings are single measurements on a loaded machine.
 
-```
-./sweep_rsf_hmatrix.sh 1.0 260 8
-#                       ds  yr  procs
-```
+## Documents
 
-This generates a 1 km two-fault problem, runs to 260 yr (past the first event),
-and uses 8-way parallelism per run. Use ds=1.0 or finer: a 2 km grid is too
-coarse to integrate through the coseismic rupture (the adaptive step size
-collapses at the first event and the run appears to stall). Edit the CONFIG block at the
-top of `sweep_rsf_hmatrix.sh` for paths, fault separation, the per-backend
-tolerance lists, and `MPIRUN` (set it to `ibrun` or `srun` on a cluster). On a
-single-core box, pass `procs=1` (or set `MPIRUN` to oversubscribe) for a
-functional check; the timings are only meaningful with real cores.
+| topic | document |
+|---|---|
+| method (comparison at equal measured error), norm modes, 3-D one and two faults, 2-D antiplane speed, storage and cycle statistics | `hmat_backend_evaluation.md` |
+| two interacting faults, full cycles against dense | `two_fault_cycle_sweep.md` |
+| clustering by fault or jointly | `cluster_compression.md` |
+| BP5 cycles: tolerance sweep, 1,000 to 64,000 cells | `../scaling_tests/rsf_solve_compression.md` (hmmvp there in mode 3) |
+| forward operator, parallel scaling, linear solves | `../scaling_tests/compress_interaction_matrix.md` (hmmvp there in mode 3 where not stated) |
+| scripts for scaling tests | `../scaling_tests/README.md` |
+| BP5 single-core and MPI scaling on six hosts | `../rsf_solve.md`, sections on benchmarks and parallel scaling |
+| comparison with HBI | `../hbi_tests/rsf_solve_vs_hbi_scaling.md` |
+| large grids: UCERF (265,464 triangles), rough faults | `large_grids.md` |
+| solves on fault networks, preconditioners | `../ucerf/SOLVER_NOTES.md` |
+| building the packages | `../hmat/HACApK/README.md`, `../hmat/hmmvp/README_hmmvp_mpi_build.md` |
 
-## Accuracy metric
+BigWham and H2OPUS are not recommended for cycle runs
+(`../scaling_tests/bigwham_status_note.md`,
+`../scaling_tests/compress_interaction_matrix.md`).
 
-This follows the methodology already in `rsf_solve.md`. Both the reference and
-each H-run write `rsf_monitor.dat` (a `log10(max|V|)` time trace) and, with
-`-track_events`, `rsf_events.dat` (event onset/arrest times). For each run we
-report, relative to the dense solve:
+## Checks for a new geometry
 
-- `maxdV`, `rmsdV`: the maximum and RMS deviation of the `log10(max|V|)` trace,
-  interpolated onto the reference time samples over the overlapping span (log10
-  units).
-- `dEv1_yr`: the first-event onset-time difference (yr).
-- `dRec_yr`: the mean-recurrence difference when at least two events are present
-  (yr).
-
-These are differences relative to the dense run, not absolute errors, and they
-are specific to the configuration (resolution, `rtol`, monitor cadence, friction
-setup). A small deviation means the backend reproduces the dense sequence for
-this problem.
-
-## Speed metric
-
-Parsed from `-log_view`: `total_s` (wallclock), `asm_s` (total minus
-time-stepping, dominated by H-matrix assembly), `mv_ms` (mean per-`MatMult`),
-`nstep` (TS steps). `mem_MB` is a best-effort read of each package's reported
-H-matrix memory (dense is the exact `N^2` array; HTOOLS/HACAPK from their own
-logs; HMMVP left blank).
-
-## Reading the table
-
-At matched tolerance, the deviation columns say how closely each backend tracks
-the dense sequence and the speed columns say what it costs. On the single BP5
-fault, `rsf_solve.md` found accuracy is a wash at tolerances at or below 1e-4,
-because the ODE `rtol` (1e-4) sets the error floor, not the H-matrix tolerance;
-in that regime the loosest tolerance whose deviation is still in the `rtol`
-noise is the efficient choice, since tightening further buys accuracy you cannot
-see while still costing assembly time. The reason this two-fault test exists is
-to check whether that conclusion survives once cross-fault stress transfer is in
-play, where event timing could in principle be more sensitive to the elastic
-operator. Treat the single-fault result as a hypothesis to confirm here, not a
-given.
-
-## Caveats
-
-- Resolution must carry the rupture. At 2 km the BP5 process zone is only ~3
-  cells and the solve cannot step through the first coseismic event: the step
-  size collapses to zero and every backend (including the exact dense solve)
-  stalls. Use 1 km, where the single-fault BP5 cycle was validated, or 0.5 km if
-  the two-fault coupling still stalls. The progress poll prints the latest dt; a
-  dt collapsing toward 0 with the time stuck is the signature of an
-  under-resolved rupture, distinct from a backend simply being slow.
-- The dense reference is the cost driver at these sizes (no compression, O(N^2)
-  matvec). To keep it tractable you can limit `stop_yr` to just past the first
-  event rather than several recurrence cycles, since the trace and first-event
-  timing already give the accuracy signal; or, if the dense reference is
-  impractical at your chosen resolution, use a tight-tolerance H-run (for
-  example hacapk at `ztol` 1e-6) as the reference instead and compare the looser
-  settings against it.
-- HMMVP needs a tighter tolerance than the others for clean cycle stepping. Its
-  matvec is in-memory and cheap (the MPI path loads the operator into RAM once;
-  per-matvec cost is comparable to HACAPK), but at a loose tolerance its forward
-  operator is the least accurate of the three, and the adaptive rate-and-state
-  integrator responds to that operator noise by collapsing its step size. In
-  testing at a coarse resolution, HMMVP at `-hmmvp_tol` 1e-2 took roughly 200x
-  smaller steps than HACAPK and barely advanced in simulated time, while at
-  `-hmmvp_tol` 1e-7 it stepped normally and finished as fast as HACAPK. The
-  effect is the cost showing up as step count rather than per-step cost, so watch
-  the `nstep` column: a backend/tolerance that inflates `nstep` is paying for
-  operator error through the integrator. The `RUN_TIMEOUT` config guards against
-  any backend/tolerance combination whose step count blows up from stalling the
-  whole sweep; set it generously on a real run, or to 0 to disable. This is the
-  accuracy-vs-speed coupling the sweep is meant to expose, so include tight
-  HMMVP tolerances in `HMTOL_LIST` rather than only loose ones.
-- Parallelism: all four backends (dense, HTOOLS, HACAPK, HMMVP) run on `procs`
-  MPI ranks, so each gets `procs`-way parallelism in its native mode. HMMVP now
-  runs under MPI; set `HMMVP_OMP=1` to instead run it on one rank with `procs`
-  OpenMP threads. Cross-backend timing comparisons are fairest at a fixed
-  `procs` understood this way.
-- Default tolerance lists are a starting point; widen or narrow them in CONFIG.
-  Secondary knobs (`-mat_htool_eta`, `-mat_htool_compressor`, `-hmmvp_eta`) are
-  left at their `rsf_solve` defaults and can be added to the sweep if of
-  interest.
+- Operator error and storage: `sweep_hmat_bAx.sh` (one fault),
+  `sweep_hmat_bAx_2fault.sh`, `sweep_coherent_error.sh`. The error for
+  uniform slip (coherent error) should be about 1e-5 or smaller.
+- Cycle statistics against a dense run with the same input:
+  `sweep_rsf_hmatrix.sh` (3-D), or for 2-D
+  `../strike_slip_networks/antiplane_2d/test_hmat/run_hmat_check`.
