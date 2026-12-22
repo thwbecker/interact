@@ -1,15 +1,24 @@
 #!/bin/bash
 #
-# run_hmat_check [njobs]: repeats four dense slip_space runs with the HTOOL
-# and hmmvp interaction matrices (one rank each), for check_runs.py
+# run_hmat_check [njobs] [np] [backends] [runs]: repeats dense slip_space runs
+# with the HTOOL and hmmvp interaction matrices, for check_runs.py
 # <backend dir> ../slip_space
 #
+#   njobs     runs at a time (4)
+#   np        MPI ranks per run (1)
+#   backends  quoted list ("htool hmmvp")
+#   runs      quoted list of run names (four short runs)
+#
 njobs=${1-4}
+np=${2-1}
+backends=${3-"htool hmmvp"}
+runs=${4-"si_slip_b0.02_ab0.3_X64 si_aging_b0.02_ab0.1_X45 si_slip_b0.02_ab0.4_X32 si_aging_b0.02_ab0.5_X16"}
 cd "$(dirname "$0")" || exit 1
 export OMP_NUM_THREADS=1
 one(){
     be=$1
     n=$2
+    np=$3
     d=$be/$n
     case $be in
 	htool) o="-use_hmatrix 1";;
@@ -20,14 +29,14 @@ one(){
     cd $d
     t=$(sed 's/.*t_est_yr//' params.txt | awk '{print $1}')
     f(){ python3 -c "print(repr($1))"; }
-    /usr/bin/time -f 'wall %e s' rsf_solve $(cat run.opts) -stop_time_yr $(f "30.0*$t") -rtol 1e-5 -ts_rk_type 3bs \
+    /usr/bin/time -f 'wall %e s' mpirun -np $np rsf_solve $(cat run.opts) -stop_time_yr $(f "30.0*$t") -rtol 1e-5 -ts_rk_type 3bs \
 	-dt_monitor_yr $(f "$t/20") -rdx_monitor 0.1 -rsf_catalog -vel_event 0.1 -rsf_stations stations.in \
 	-rsf_station_dt_yr $(f "$t/500") -rsf_station_vdense 1e-3 $o > rsf_solve.log 2>&1
 }
 export -f one
-for n in si_slip_b0.02_ab0.3_X64 si_aging_b0.02_ab0.1_X45 si_slip_b0.02_ab0.4_X32 si_aging_b0.02_ab0.5_X16;do
-    for be in htool hmmvp;do
-	echo "$be $n"
+for n in $runs;do
+    for be in $backends;do
+	echo "$be $n $np"
     done
-done | xargs -P $njobs -L 1 bash -c 'one $0 $1'
+done | xargs -P $njobs -L 1 bash -c 'one $0 $1 $2'
 echo HMAT_CHECK_DONE

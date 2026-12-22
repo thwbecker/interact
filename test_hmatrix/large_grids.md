@@ -92,7 +92,27 @@ is relative to the whole matrix.)
 - hmmvp mode 3 has errors of 1e-4 to 2e-3 and is not suited, as for the
   small grids.
 
-The 44,940-triangle runs are in progress (December 2026).
+44,940 triangles (dense: 15.0 GB), one dense product for an oscillating slip
+vector (which tests neighbouring cells more than the loading by uniform
+slip, so the values are not comparable to the uniform-slip errors above):
+
+| package | norm mode | error at 1e-3, 1e-4, 1e-5 | dense/stored at 1e-3, 1e-4, 1e-5 |
+|---|---|---|---|
+| hmmvp | 1 | 3.3e-7, 7.0e-8, 6.6e-8 | 42, 31, 24 |
+| HACApK | 1 | 2.6e-6, 1.7e-7, 1.6e-8 | 37, 28, 22 |
+| HACApK | 3 | 2.3e-10, 3.5e-11, 3.3e-12 | 20, 17, 14 |
+| HTOOL | 1 | 1.9e-6, 1.2e-7, 6.7e-9 | 24, 18, 14 |
+| hmmvp | 3 | 3.8e-5, 5.5e-6, 8.3e-7 | 132, 92, 67 |
+
+- The order is the same as at 15,129 triangles: hmmvp (mode 1) has the
+  smallest error for its storage down to about 1e-7, and again no gain from
+  1e-4 to 1e-5.
+- For errors below about 1e-7 HACApK mode 3 is the choice: 2e-10 at 1e-3 with
+  less storage than HTOOL at 1e-5 (7e-9).
+
+So for these grids hmmvp, block-relative, 1e-3 is the first choice, and HACApK
+mode 3, 1e-3 where a smaller error is needed. Both are based on parts of the
+network, not on the full set.
 
 ## Rough faults
 
