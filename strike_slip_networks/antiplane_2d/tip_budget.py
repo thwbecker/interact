@@ -10,11 +10,17 @@ that K at its tip follows from elasticity as the sum of
   load   plate loading below 2 W and the stress change of the creeping part
   slide  stress change (friction) of the velocity-weakening part behind the tip
   damp   radiation damping, - mu/(2 cs) v there
-Within the breakdown zone (the first 3 L_b) the stress minimum behind the
-tip is used, so the sum should be (g)^(1/2) in units of (2 mu b sigma dc)^(1/2),
-g the breakdown energy measured at h (stress above its first minimum,
-integrated over slip) over b sigma dc. No parameter is fitted. The last
-column is K for uniform slip S = vpl dt at and below W (energy_balance.py).
+Within the first CUT L_b behind the tip stress and slip rate are replaced by
+their values at the end of that zone. The sum should then be (g + gd)^(1/2) in
+units of (2 mu b sigma dc)^(1/2), where g + gd is the work of friction and of
+radiation damping, above their sum at the end of the zone, over the slip that a
+cell at h accumulates while the tip moves on by CUT L_b, over b sigma dc. No
+parameter is fitted. Both sides depend on CUT, their agreement should not.
+(An earlier version used the stress minimum within 3 L_b and friction only,
+i.e. different zones on the two sides, which left 20 to 50 percent for the
+slip law.) The column g^(1/2) is for friction alone (stress above its first
+minimum). The last column is K for uniform slip S = vpl dt at and below W
+(energy_balance.py).
 
 Events: slip rate above 0.1 m/s, those within an hour merged; the first full
 rupture only serves as the reference. The last 6 events are listed. K is
@@ -31,6 +37,7 @@ import check_runs as cr             # noqa: E402
 import plot_antiplane as pa         # noqa: E402
 
 NCELL = 900
+CUT = 3.0                           # length of the breakdown zone [L_b]
 JC = 25                             # cell from which K is taken
 DEPTHS = (0.75, 0.6, 0.5, 0.42, 0.34, 0.27, 0.2, 0.15, 0.1)
 
@@ -73,7 +80,8 @@ def budget(d):
         else:
             ev.append([i, i])
     print("%s a/b %.3f W/L_b %.1f, K in (2 mu b sigma dc)^(1/2)" % (d, p["a"] / p["b"], W / p["Lb"]))
-    print("  %5s %6s %6s %6s %6s %7s %8s" % ("h/W", "load", "slide", "damp", "sum", "g^(1/2)", "K(S)"))
+    print("  %5s %6s %6s %6s %6s %10s %8s %8s" % ("h/W", "load", "slide", "damp", "sum", "(g+gd)^1/2", "g^(1/2)", "K(S)"))
+    nz = max(4, int(CUT * p["Lb"] / ds))
     ref = None
     for k, (i, j) in enumerate(ev):
         a = i
@@ -102,8 +110,15 @@ def budget(d):
                 y = tau[ip:im + 1, m]
                 g = np.sum((0.5 * (y[1:] + y[:-1]) - y[-1]) * np.diff(sl[ip:im + 1, m])) / e0
                 tt, vv = tau[ip].copy(), 10.0 ** v[ip]
-                m0 = m + np.argmin(tt[m:m + max(4, int(3 * p["Lb"] / ds))])
+                m0 = min(nv - 1, m + nz)
                 tt[m:m0], vv[m:m0] = tt[m0], vv[m0]
+                ku = ip + 3
+                if m >= nz and v[:, m - nz].max() > -1:
+                    ku = max(ku, np.argmax(v[:, m - nz] > -1))
+                y = tau[ip:ku + 1, m] + mu / (2 * cs) * 10.0 ** v[ip:ku + 1, m]
+                gt = max(0.0, np.sum((0.5 * (y[1:] + y[:-1]) - y[-1]) * np.diff(sl[ip:ku + 1, m])) / e0)
+                if m < nz:              # the tip reaches the surface within the zone
+                    gt = np.nan
                 E = m * ds / W
                 c, w, ld = tip_functional(E, 2.0)
                 dt = np.interp(c, z / W, tt - tr) / mu
@@ -111,7 +126,8 @@ def budget(d):
                 load = (-w @ ld * S / W + w @ np.where(c > 1, dt, 0)) * r
                 slide, damp = w @ np.where(c <= 1, dt, 0) * r, w @ dd * r
                 ks = S / W * np.sqrt(np.pi) / (2 * ellipk(1 - E * E) * np.sqrt(E * (1 - E * E))) * r
-                print("  %5.2f %6.1f %6.1f %6.1f %6.1f %7.1f %8.1f" % (E, load, slide, damp, load + slide + damp, g ** 0.5, ks))
+                print("  %5.2f %6.1f %6.1f %6.1f %6.1f %10.1f %8.1f %8.1f"
+                      % (E, load, slide, damp, load + slide + damp, gt ** 0.5, g ** 0.5, ks))
         if rl >= 0.9:
             ref = tau[-1].copy(), t[b]
 

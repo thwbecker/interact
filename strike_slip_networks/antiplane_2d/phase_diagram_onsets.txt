@@ -7,15 +7,17 @@ aging   0.02  0.500               11 to 16               14 to 20           10.2
 aging   0.02  0.625                8 to 11               18 to 25            8.0 to 11.0      128
 aging   0.02  0.750               5.7 to 8               29 to 41             5.7 to 8.0       90
 aging   0.02  0.875                8 to 11             163 to 224            8.0 to 11.0       23
-slip    0.02  0.100         none up to 362         none up to 142         none up to 103      362
-slip    0.02  0.200         none up to 362         none up to 180         none up to 131      362
+slip    0.02  0.100        none up to 512*         none up to 201         none up to 146      512
+slip    0.02  0.200            362 to 512*             180 to 255         130.7 to 184.9      512
 slip    0.02  0.300            256 to 362*             166 to 235         120.7 to 170.7      362
-slip    0.02  0.400             181 to 256             160 to 226         116.2 to 164.3      256
+slip    0.02  0.400             181 to 256             160 to 226         116.2 to 164.3      362
 slip    0.02  0.500            181 to 256*             230 to 326         167.3 to 236.6      256
 slip    0.02  0.625            128 to 181*             290 to 410         128.0 to 181.0      181
 slip    0.02  0.750              64 to 90*             326 to 458           64.0 to 90.0       90
-slip    0.02  0.875         none up to 23*         none up to 469          none up to 23       23
+slip    0.02  0.875          none up to 23         none up to 469          none up to 23       23
 slip    0.01  0.300             181 to 256             118 to 166          85.4 to 120.7      362
-slip    0.01  0.500             128 to 181             163 to 230         118.3 to 167.3      256
-two     0.02  0.300        none up to 256*         none up to 166         none up to 121      256
-two     0.02  0.500        none up to 181*         none up to 230         none up to 167      181
+slip    0.01  0.500             128 to 181             163 to 230         118.3 to 167.3      362
+two     0.02  0.300            256 to 362*             166 to 235         120.7 to 170.7      362
+two     0.02  0.500            181 to 256*             230 to 326         167.3 to 236.6      256
+two     0.02  0.625        none up to 128*         none up to 290         none up to 128      128
+two     0.02  0.750         none up to 64*         none up to 326          none up to 64       64
