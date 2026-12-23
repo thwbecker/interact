@@ -124,13 +124,19 @@ coord_unit_km = 0.001         # geometry length unit in km (0.001: meters)
 
 rows = np.loadtxt(geom, usecols=(0, 1, 3, 5, 7))
 strike = rows[:, 2]
-# +1 where the tangent points down-dip (strike > 90), -1 where it points
-# up-dip; multiplies slip_sense so the prestress has one physical sense
-orient = np.where(strike > 90.0, 1.0, -1.0)
+n = len(rows)
 gids = rows[:, 4].astype(int)
+# +1 where the tangent points down-dip (strike > 90), -1 where it points
+# up-dip; multiplies slip_sense so the prestress has one physical sense.
+# One sign per fault (group), that of most of its length: a fault that
+# curves through horizontal (PD13 splay 3, last 250 m) otherwise starts
+# with the full stress in opposite directions on neighbouring elements
+orient = np.zeros(n)
+for k in np.unique(gids):
+    m = gids == k
+    orient[m] = 1.0 if np.sum(np.where(strike[m] > 90.0, 1.0, -1.0)*rows[m, 3]) > 0 else -1.0
 depth_km = -rows[:, 1] * coord_unit_km
 hl_km = rows[:, 3] * coord_unit_km
-n = len(rows)
 
 profiles = {}
 def get_profile(gid):

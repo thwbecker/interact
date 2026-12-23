@@ -9,8 +9,11 @@ Earlier FD results on these sections (differences of 1 to 4 percent) came from f
   inputs, only -calc_sigma_dot differs.
 - Megathrust continuous (gaps 0, turn per 25 m element below 0.15 degrees), dips 2 to 25 degrees, velocity weakening from 4 to 55 km depth. Splays are
   mostly or entirely velocity strengthening, not loaded (vpl 0, stress transfer only), and end 0.5 to 3 km above the megathrust: no junctions.
-- Signs of the initial stress: thrust sense by dip direction, as the generator intends. Artefact: PD13 splay 3 passes through horizontal near its lower end,
-  so the last 10 elements (250 m) get the opposite sign, a jump from +19 to -19 MPa. Velocity strengthening, small; to be decided by Thor.
+- Signs of the initial stress: thrust sense by dip direction, as the generator intends. PD13 splay 3 passes through horizontal near its lower end,
+  so its last 10 elements (250 m) had the opposite sign until 2026-12-23, a jump from +19 to -19 MPa. Fixed (Thor's decision): rsf_input_gen_cascadia.py takes one sign per
+  fault, that of most of its length; only these 10 rows of PD13's rsf_ic.in change, PD06 and PD07 are identical. All PD13 runs below have the old file
+  (fd_checks/cascadia/rsf_ic_PD13_before_20261223.in). QD at 250 m, 5000 yr, new against old (2d_PD13_ic1_*): events 2 to 9 or 10 shifted by +1.1 to +1.3 yr (evolving) and
+  -2.8 to -3.1 yr (fixed), a nearly constant offset, the intervals after event 3 the same to 0.03 yr; megathrust slip from event 3 on the same to 0.02 percent (event 2: 0.2 and 0.6 percent). FD not repeated.
 - Resolution: at 250 m h*/h is at least 29 and Lambda0/h 9 (20 and 3 wanted); 500 m misses the h* criterion (14.6) but gave the same QD and FD results.
   QD, normal stress evolving, second event: 25 m 542.1 yr, 250 m 542.7, 500 m 542.0.
 - run_cycle: nproc is now fixed to 8 in the working copy (uncommitted change, not from this work).

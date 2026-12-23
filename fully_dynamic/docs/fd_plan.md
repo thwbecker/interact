@@ -4935,7 +4935,7 @@ rate-and-state friction and normal stress changes, against their space-time solu
 - subduction2d/coarsen_2d.py: followed the file order; splays of PD06 and PD07 came out turned by 180 degrees, with the initial shear stress in the wrong sense. Now along the tangents, and it
   stops on gaps. PD13 bit for bit as before; all earlier resampled PD06 and PD07 runs are void (cascadia_2d_qd_fd.md).
 - Compiler warnings of make really_all: petsc_matrix_operations.c (a buffer 16 characters longer), config/makefile.gcc_petsc (hmmvp headers by -isystem); 49 before, none now.
-- bin/rsf_solve of 2026-12-22 20:44 was linked from older objects and does NOT have the new default (the new test fails with it): make needed. Runs of this night used frozen copies (fd_checks/cascadia/rsf_solve.a7096ee5, fd_checks/romanet2021/rsf_solve.dense).
+- bin/rsf_solve of 2026-12-22 20:44 was linked from older objects and does NOT have the new default (the new test fails with it): rebuilt by Thor 2026-12-23 09:36, all 9 tests of the rsf tier pass (curved fault 1.0512 m). Runs of the night before used frozen copies (fd_checks/cascadia/rsf_solve.a7096ee5, fd_checks/romanet2021/rsf_solve.dense).
 
 ### FD against sem2dpack: resolved cycles, dipping cycle; Cascadia at 250 m (2026-12-23, night, Claude Code on walter and theo3)
 

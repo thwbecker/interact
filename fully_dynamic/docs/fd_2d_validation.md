@@ -132,7 +132,7 @@ Reading (2026-12-23):
 - QD: with 36 GPa instead of the stated 30 the paper is matched in the first event, event rate, stress before, drop and released stress; only the
   patch-crossing percentage is higher (2 standard errors; theirs read off the colours of their Figure 8, about +-5).
 - 36 GPa is what the same group uses in later papers, with the same wave speed: Lambert and Lapusta (2021, JGR 126, e2021JB022193) and Lambert, Lapusta and Faulkner
-  (2021, JGR 126, e2021JB021886), both Table 1: 36 GPa, 3299 m/s. That supports, but does not prove, that Thomas et al. ran 36 and printed 30; the authors would know.
+  (2021, JGR 126, e2021JB021886), both Table 1: 36 GPa, 3299 m/s. That supports, but does not prove, that Thomas et al. ran 36 and printed 30; the authors would know (Thor asked them, 2026-12-23).
 - FD: the first event is matched at 36 GPa: drop 2.35 (theirs 2.38) MPa, and at their element size also the peak slip rate: 15.7 / 21.0 / 25.8 m/s at 100 / 50 / 30 m (theirs 27.3 at
   29 m), while its slip changes by 1.5 percent and its time by 0.7 yr. The later statistics are not matched: fewer large events, more of them crossing the patch, less
   stress released. Not chance: five initial states at 100 m (ens_table.py) give 156 +- 20 yr per large event (theirs 122), drop 2.13 +- 0.18 MPa (1.96), released 14.5 +- 0.5 kPa/yr (17.2),
@@ -145,6 +145,8 @@ Reading (2026-12-23):
   The difference is systematic and unexplained. The direct comparison, 30 m to 2600 yr (their size 29 m; full30.sh, and full30_th1.sh from a second initial state), was started
   2026-12-23, about two days. Its first event is that of 50 m, its next large one is not (125.0 yr, 3.13 m, against 178.9 yr, 6.89 m; sem2dpack h 0.25 km 134.7 yr, 4.13 m): the sequence still changes from 50 to 30 m.
   That is no statement on the statistics: at 50 m from the other initial state the second event comes after 63 yr too.
+  Interim, 2026-12-23 10:00 (after 100 yr; drops of at least 1 MPa): 4 events in 473 yr (one per 118 yr, drop 1.67 +- 0.14 MPa, 5 of 7 crossing) and 2 in 207 yr from the second initial state (one per 104 yr,
+  1.94 MPa, 2 of 4 crossing); the paper 122 yr, 1.96 MPa, about 41 percent. The interval may come down to the paper's at their element size; six events are too few to say.
 - How far such statistics can be expected to agree: Lambert and Lapusta (2021) study FD sequences on two segments with a creeping barrier (a crustal-plane model, other
   elasticity than here). Sequences and the rate of two-segment ruptures converge only with at least 22 cells in the quasi-static cohesive zone Lambda0; with 4.5 to 9 cells
   the rate went anywhere from 0.25 to 0.95 (0.48 to 0.54 converged), although single events agreed to 1 percent and the results looked plausible; at a higher
