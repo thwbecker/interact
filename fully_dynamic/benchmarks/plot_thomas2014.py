@@ -145,8 +145,6 @@ def main():
         for e, (k0, k1, te) in enumerate(ev):
             ds = float(np.mean(slip[k1, seis] - slip[k0, seis]))
             pre = float(tav[k0])
-            if te >= a.t0:
-                cross.append(crossing(xs, slip[k1] - slip[k0]))
             drop = float(tav[k0] - tav[k1])
             if r == "fd" and pk:
                 j = int(np.argmin([abs(q[0] - te) for q in pk]))
@@ -160,6 +158,10 @@ def main():
             if ds > 1.0:
                 sdrops.append(drop)
                 slips.append(ds)
+        # crossing the patch: every rupture by itself, as the black lines of their Figure 2 (events() above joins those within a day)
+        for (k0, k1, te) in events(os.path.join(a.outdir, r), t, merge_s=60.0):
+            if te >= a.t0:
+                cross.append(crossing(xs, slip[k1] - slip[k0]))
         if sdrops:
             txt.append(f"   events with mean slip above 1 m: {len(sdrops)}, mean slip {np.mean(slips):.3f} m, "
                        f"mean stress drop {np.mean(sdrops):.3f} MPa")

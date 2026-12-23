@@ -98,6 +98,49 @@ checked on a dipping, curved fault with rate-and-state friction; the reflected w
 
 ## Thomas, Lapusta, Noda and Avouac (2014), QD and FD, redone 2026-12-22
 
+### Reassessment, 2026-12-23 evening (supersedes the FD statistics and the word "systematic" further down)
+
+Two mistakes of ours, one new reference code.
+
+1. The traced Figure 4 held events twice. Its curves are drawn backwards in overlapping pieces; sorted by time, 2 of the FD and 6 of the QD drops came out double. Redone in drawing order
+   (thomas2014_ref/fig4_*.txt). Paper, from 100 yr, drops of at least 1 MPa: FD one per 136 yr (18), 1.95 MPa, before 29.31; not 122 yr (20). QD one per 114 yr (20), 1.67 MPa; not 108 (21).
+   Released by drops of at least 0.4 MPa: FD 15.5, QD 17.0 kPa/yr; not 17.2 and 19.4. QD crossings counted rupture by rupture: 59 of 203 (29 +- 3 percent, four 100 m runs), theirs about 18.
+   Not to be read as full agreement: all nine FD runs (five at 100, two at 50, two unfinished at 30 m) give more than 136 yr per large event (139 to 192; mean 160, scatter 17), so theirs is 1.4 standard deviations
+   low. One run of theirs cannot tell chance from a small remaining bias; the spectral runs may.
+2. Our patch crossings were counted on ruptures joined within one day (plot_cascadia_cycles.events), theirs rupture by rupture (black lines of Figure 2). Counted their way our FD gives 53 percent at every
+   element size: 79 of 148 (100 m, 5 runs), 29 of 55 (50 m, 2), 14 of 26 (30 m so far); not 64 to 75. Theirs: about 41 (Figure 8b, made for Kaneko et al. (2010) with an older code; reading +-5, counting
+   error about 7 with their "more than 50" events), and 4 of 13 in the run of Figure 2a, counted by eye.
+3. benchmarks/sbi_thomas2014.c: their method (spectral, antiplane, period 480 km, waves always on, two-stage steps, history windows per mode) written from Lapusta et al. (2000) and Lapusta and Liu (2009); no code
+   shared with rsf_solve. Runs: fd_checks/thomas2014/sbi.
+
+| first two ruptures, 36 GPa | first: slip 40 to 200 km, m / peak, m/s | second (crosses the patch) |
+|---|---|---|
+| rsf_solve 30 m | 2.714 / 19.06 | 4.488 / 25.8 |
+| spectral, 29.3 m, period 480 km | 2.710 / 19.10 | 4.622 / 22.5 |
+| spectral, 58.6 m, period 480 km | 2.696 / 15.3 | 4.595 / 17.6 |
+| spectral, 58.6 m, period 960 km | 2.702 / 15.3 | 4.493 / 17.4 |
+
+- So the FD of rsf_solve is confirmed by a second independent code for rate-and-state ruptures on a planar antiplane fault: 0.15 percent in slip in the first rupture (rms 8 mm along the fault), 0.1 percent in the second once the
+  period is taken out (the two at different element sizes). The peak of the second differs by 13 percent, open.
+- The stiffness is 36 GPa. The mean stress from 5 to 28 yr, before any event, fitted to their curves with a free shift in time: rms 0.002 to 0.003 MPa at 36 GPa for QD and FD, 0.004 at 37, 0.005 at 35, 0.028 at 30, where the first
+  event also starts at the wrong end. This also confirms the loading and the uniform initial state L/Vpl, which the paper does not give.
+- Their Figure 2a shows our first two ruptures: right segment, stop in the patch, new start at 110 km, left segment, back through the patch; slip about 6.7 and 8.2 m, ours 6.8 and 8.2.
+- At 30 m the first three large FD events come at 36.8, 122.3, 249.6 yr (theirs 38.3, 125.7, 242.8, reading +-1 yr), drops 2.24, 1.26, 1.85 MPa (2.38, 1.47, 2.02); then the sequences part. At 50 m they part at the second.
+
+What can differ between Thomas et al. and us, and what each is worth:
+| difference | effect | status |
+|---|---|---|
+| shear modulus, 30 stated, 36 used | everything | settled from their curves; authors asked |
+| periodic copies at 480 km (we have none) | second rupture +2.3 percent slip, first event 0.26 yr later | tested for the first two ruptures; effect on the statistics open. The earlier "not the cause" came from the early QD stress only |
+| length of the wave history (not stated) | windows of Lapusta et al. (2000), 1 period, qw 4: first peak 9.8 instead of 15.3 m/s at 58.6 m; Lapusta and Liu (2009) report the same and use rc >= 100. Later sequence changes too | their peak, 27 m/s, points to long windows; authors could tell |
+| element size, 29.3 m | see above, sequence not converged | 30 m runs going on |
+| a - b of the patch, 0.004 (Figures 2, 5) or 0.002 (Table 1, Figure 1; also the steady stress behind their 29.4 MPa for the weakening case) | not tested by us; in their Figure 8 fewer crossings at 0.004 | authors could tell |
+| code version: Figure 8b from Kaneko et al. (2010), Figures 2 to 4 new | they report up to 5 percent in crossing | theirs |
+| rupture speed 3.56 km/s stated, above cs 3.3 | figure gives 3.05 to 3.3 | misprint or other cs, open |
+Statistics with their method at their element size, 2600 yr: running (sbi/rc100_16k, rc100_8k, qd16k).
+
+### As of 2026-12-22 and the morning of 2026-12-23
+
 One tool: benchmarks/run_thomas2014.sh and plot_thomas2014.py (paper curves traced from their Figures 3a and 4 in thomas2014_ref/; one event finder for
 all, from 100 yr on). Runs: fd_checks/thomas2014/. The tables of 2026-12-08 are superseded.
 
@@ -145,8 +188,9 @@ Reading (2026-12-23):
   The difference is systematic and unexplained. The direct comparison, 30 m to 2600 yr (their size 29 m; full30.sh, and full30_th1.sh from a second initial state), was started
   2026-12-23, about two days. Its first event is that of 50 m, its next large one is not (125.0 yr, 3.13 m, against 178.9 yr, 6.89 m; sem2dpack h 0.25 km 134.7 yr, 4.13 m): the sequence still changes from 50 to 30 m.
   That is no statement on the statistics: at 50 m from the other initial state the second event comes after 63 yr too.
-  Interim, 2026-12-23 10:00 (after 100 yr; drops of at least 1 MPa): 4 events in 473 yr (one per 118 yr, drop 1.67 +- 0.14 MPa, 5 of 7 crossing) and 2 in 207 yr from the second initial state (one per 104 yr,
-  1.94 MPa, 2 of 4 crossing); the paper 122 yr, 1.96 MPa, about 41 percent. The interval may come down to the paper's at their element size; six events are too few to say.
+  Interim, 2026-12-23 16:00 (after 100 yr; drops of at least 1 MPa): 7 events in 966 yr (one per 138 yr, 1.90 +- 0.14 MPa, 8 of 11 crossing) and 5 in 829 yr from the second initial state (166 yr, 2.26 +- 0.32 MPa,
+  5 of 8). Together one per 150 yr, 13.7 kPa/yr released, 13 of 19 (68 percent) crossing: as at 100 and 50 m, not as in the paper (122 yr, 16.0 kPa/yr by the same count, about 41 percent). Six events at 10:00 had looked closer
+  to it; that was scatter.
 - How far such statistics can be expected to agree: Lambert and Lapusta (2021) study FD sequences on two segments with a creeping barrier (a crustal-plane model, other
   elasticity than here). Sequences and the rate of two-segment ruptures converge only with at least 22 cells in the quasi-static cohesive zone Lambda0; with 4.5 to 9 cells
   the rate went anywhere from 0.25 to 0.95 (0.48 to 0.54 converged), although single events agreed to 1 percent and the results looked plausible; at a higher
@@ -196,14 +240,27 @@ surface (nodes oscillate, open, and the friction solver divides by a sigma = 0),
 - Event 1 agrees: mean slip to 0.6 and 0.1 percent, slip at 0 to 15 km to 0.6 percent (T 0.02; 1.8 at the hypocentre with T 0.05), time to 0.6 percent. Below 16 km the intervals differ (afterslip).
   T changes sem2dpack's mean slip by 0.5 percent, about as much as the two codes differ; it sets sem2dpack's peak slip rate, which therefore is not compared.
 - Our own convergence, event 1: 50 m elements give 177.13 yr and 1.402 m at the end of the phase, 100 m 177.14 yr and 1.393 m (0.6 percent; 30 degrees 1.0 percent).
-- Event 2 does not: ours 287.41 yr, 1.33 m (-fd_tol 1e-6); sem2dpack 264.2 yr (0.79 m) with T 0.02 and 252.5 yr (0.17 m) with T 0.05. sem2dpack's depends on T, so it is no reference; ours holds
-  with element size (next line). sem2dpack's later events: 354.8 and 431.3 yr (T 0.02), 375.1 and 450.7 yr (T 0.05). h0 0.1 km is running.
+- With h0 0.1 km (T 0.02, 2026-12-23) sem2dpack's event 1 is at 177.15 yr (ours 177.14 / 177.13 at 100 / 50 m; h0 0.2 km 176.12): the difference in time was sem2dpack's element size.
+  Mean slip to the end of the event: 1.409 m, ours at 50 m 1.406 m; at 0 / 5 / 10 / 12.5 / 15 km 3.638 / 3.688 / 3.605 / 3.089 / 2.241 against 3.593 / 3.661 / 3.585 / 3.001 / 2.229 m (0.5 to 1.2, at 12.5 km 2.9 percent).
+- Event 2 does not agree, and sem2dpack is no reference for it: 264.2 yr, 0.79 m (h0 0.2, T 0.02), 252.5 yr, 0.17 m (h0 0.2, T 0.05), 252.5 yr, small (h0 0.1, T 0.02); ours 287.4 yr, 1.33 m.
+  Reason: from event 1 on its normal stress becomes rough from node to node and the roughness grows linearly in time, also where the fault is locked. rms about the 2 km running mean, 1 to 25 km down dip, MPa:
+  | t, yr | 170 | 178 | 200 | 230 | 250 |
+  |---|---|---|---|---|---|
+  | h0 0.1, T 0.02 | 0.004 | 0.016 | 0.323 | 0.738 | 1.008 |
+  | h0 0.2, T 0.02 | 0.005 | 0.006 | 0.068 | 0.149 | 0.203 |
+  | h0 0.2, T 0.05 | 0.005 | 0.004 | 0.063 | 0.140 | 0.194 |
+  | rsf_solve, 100 and 50 m | 0.004 | 0.001 | 0.001 | 0.002 | 0.003 |
+  Five times faster at half the element size, so refining makes it worse. At 5 km its normal stress change at 250 yr is 3.7 MPa (h0 0.1), 1.5 and 1.0 (h0 0.2), ours 1.25 and 1.24 at 100 and 50 m. Slip still agrees
+  to about 1 percent at 250 yr. That the roughness triggers the early small event is likely, not shown. sem2dpack's later events (354.8 and 431.3 yr with T 0.02, 375.1 and 450.7 with T 0.05) are void for the same reason.
+  At 30 degrees the roughness is there from before event 1 (h0 0.1: 1.1 MPa at 170 yr, 5.6 at 230) and event 1 comes at 156.6 yr, as with h0 0.2. sem2dpack's cycle branch can be used on a dipping
+  fault to the end of event 1, at 60 degrees, not further. Runs stopped at 301 and 233 yr.
+  The open event 3 at 90 degrees is a different matter: the one-sided runs have no normal stress change by symmetry.
 - Our own convergence, event 2 (100 / 50 m, slip at the end of the phase): 60 degrees 287.39 / 287.28 yr, 1.329 / 1.326 m; 30 degrees, a small event, 255.26 / 254.39 yr, 0.232 / 0.190 m (18 percent less).
   Converged is not the same as checked: no independent solution for event 2.
 - Our later events, 100 m only: 60 degrees 399.2, 510.1 yr, 1.36, 1.34 m (regular); 30 degrees 365.4, 432.9, 557.3 yr, 2.08, 0.27, 2.10 m (large and small in turn).
 - 30 degrees: no reference. Ours (fixed code): 176.22 yr, 1.312 m, and 1.326 m with 50 m elements (1.0 percent); event 2 above. sem2dpack with T 0.02: 178.7 yr, 1.403 m at h0 0.4 km (one
   corrupt record at 0.8 yr), 155.5 yr, 1.08 m at h0 0.2 km, and its quasi-static solution diverged afterwards. Its normal stress is rough at the grid scale already in the quasi-static steps before the
-  event (0.1 to 1.6 MPa; 0.002 to 0.06 at 60 degrees). h0 0.1 km is running.
+  event (0.1 to 1.6 MPa; 0.002 to 0.06 at 60 degrees). h0 0.1 km: 156.6 yr, see above.
 
 # Older tables
 

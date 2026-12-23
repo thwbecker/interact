@@ -57,14 +57,18 @@ sem2dpack (independent spectral-element code) unless stated.
   FD code until that is found. In order: (1) mean stress against time before the first event (elasticity, loading, friction; not
   chaotic), (2) time, side and slip of the first event (initial state, nucleation, resolution), (3) loading rate and
   event statistics over 20 or more large events. Case: Thomas et al. (2014), fd_2d_validation.md.
-- A match in QD does not carry over to FD: with the Thomas et al. (2014) set-up at 36 GPa and 100 m, QD matches the paper in all event statistics but the patch crossing, FD only
-  in the first event. Test FD statistics separately, at a second element size and from a second initial state, before reading anything into them.
+- Test FD statistics separately from QD, at a second element size and from a second initial state, before reading anything into them.
+- Check the reference data like a run: curves traced from a figure can hold pieces twice (Thomas et al., Figure 4: 2 of 20 large FD events, which made a systematic difference out of scatter). A stress history
+  cannot jump back to its value before the event. Count events in both data sets by the same rule: joining ruptures within a day raised our share of patch crossings from 53 to 71 percent.
+- Spectral codes: ask for the length of the wave history. Windows of one period per mode (Lapusta et al., 2000) halve the peak slip rate of fast antiplane ruptures here (9.8 against 15.3 m/s) and change the
+  sequence; windows of rc >= 100 (Lapusta and Liu, 2009) do not. The periodic copies count too: 480 km period, 160 km rupture: 2.3 percent more slip.
 - Leave out the start-up when averaging: on the Cascadia sections FD takes two to four events to settle (first event up to twice as large, then a
   small one), QD one or two. Average the last events, and check that they are steady.
 - State the initial state variable, not only stress and slip rate. A uniform slip rate turns a higher prestress into a higher
   state, a stronger fault: it moved the first event to the wrong side of the fault and by up to 5 yr.
 - Repeating the fault every 480 km (240 km of friction, Vpl between, as Kaneko et al., 2010) instead of one fault with
-  back-slip changes the mean stress before the first event by less than 0.01 MPa: one fault is enough. Copies without sections
+  back-slip changes the mean stress before the first event by less than 0.01 MPa, but the first event
+  comes 0.26 yr later and the second rupture slips 2.3 percent more (2026-12-23): use the copies when comparing with a periodic code at that level. Copies without sections
   sliding at Vpl between them are wrong: nothing loads the middle one.
 - Use the same definitions on both sides: onset at max slip rate 1e-3 m/s; slip over the same
   interval (a record before onset at the same lead time on both sides); the same depth windows. Know
@@ -94,7 +98,9 @@ sem2dpack (independent spectral-element code) unless stated.
 - Vertical faults: one-sided (antisymmetric) and two-sided models agree; dipping faults need the
   two-sided skewed mesh (sem_fsrup_dip.py, mk_bp3_dip_2s.py) with Courant min(0.5, 0.5 sin(dip)).
 - Cycles on dipping faults: sem2dpack's strength follows the normal stress at once, which is unstable at the grid scale on a dipping fault. Kelvin-Voigt rows and a small Courant number
-  do not cure it; a delay (BC_DYNFLT_NOR kind 2, last argument of mk_bp3_dip_2s.py) does for the first event at 60 degrees (later ones depend on the delay; 30 degrees fails). Vary the delay. rsf_solve needs none in these cases.
+  do not cure it; a delay (BC_DYNFLT_NOR kind 2, last argument of mk_bp3_dip_2s.py) does for the first event at 60 degrees. Do not use its later
+  events: from event 1 on the normal stress grows rough from node to node, linearly in time and faster on finer meshes (fd_2d_validation.md); 30 degrees fails. Before using any code as reference,
+  plot its normal stress along the fault at the end of each interseismic period, not only the event list. Vary the delay. rsf_solve needs none in these cases.
 - Check sem2dpack's own convergence (two element sizes) before blaming rsf_solve: in BP3 its
   third event moved from 368 to 392 yr between h0 0.2 and 0.1 km (rsf_solve's also moves, section 3).
 

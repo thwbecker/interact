@@ -82,12 +82,13 @@ event up to twice as large, then a small one). ba, sg: factor on b - a, on sigma
 | PD13, ba 2, 250 m | evolving | 642 / 16.1 | 936 +- 11 / 24.9 +- 0.4 | 1.46 / 1.55 | 10.6 |
 | | fixed | 684 / 17.3 | 1066 +- 69 / 27.9 +- 2.3 | 1.56 / 1.61 | 11.0 |
 | PD13, sg 2, 250 m | evolving | 842 / 20.0 | 1098 +- 35 / 27.5 +- 0.8 | 1.30 / 1.37 | 17.2 |
+| | fixed | 897 / 21.5 | 1064 +- 0 / 26.8 +- 0.0 | 1.19 / 1.25 | 15.7 |
 | PD06 (corrected) | evolving | 535 / 12.4 | 551 +- 12 / 14.2 +- 0.7 | 1.03 / 1.15 | 12.9 |
 | | fixed | 616 / 14.4 | 717 +- 30 / 17.1 +- 0.6 | 1.16 / 1.19 | 5.1 |
 | PD07 (corrected) | evolving | 535 / 12.8 | 561 +- 8 / 14.8 +- 0.3 | 1.05 / 1.16 | 12.8 |
 | | fixed | 616 / 14.9 | 712 +- 28 / 17.6 +- 0.6 | 1.15 / 1.18 | 4.9 |
 
-PD06 and PD07: redone at 500 m, 250 m running or queued. Every resampled run before 2026-12-22 20:00 had their splays turned by 180 degrees: coarsen_2d.py followed the file order, and their elements are
+PD06 and PD07: redone at 500 m, PD06 also at 250 m, PD07 at 250 m running. Every resampled run before 2026-12-22 20:00 had their splays turned by 180 degrees: coarsen_2d.py followed the file order, and their elements are
 listed against their own direction, so the initial shear stress on the splays had the wrong sign and the first element of each was 50 m short. QD and FD alike. Fixed (the tool now
 follows the tangents and stops on gaps); PD13 is listed the other way and comes out bit for bit as before. The faulty runs are fd_checks/cascadia/flipped_splays_*; do not use them.
 
@@ -96,15 +97,17 @@ Reading so far:
   (b - a) sigma alone. On PD06 and PD07 by 15 to 19 percent.
 - PD06 and PD07, both with splays and dips of median 9 degrees, give nearly the same ratios (1.03 / 1.15 and 1.05 / 1.16 evolving, 1.16 / 1.19 and 1.15 / 1.18 fixed), much
   smaller than PD13 (median 25 degrees; 1.57 / 1.68 evolving): the section matters more than b - a or sigma. With normal stress evolving the difference in slip (0.5) is well above
-  the 0.2 of the element size; with it fixed (0.1) it is not. PD13 holds at 250 m; PD06 and PD07 at 250 m are running or queued.
-- Element size: QD is the same at 500 and 250 m to 0.2 percent, FD is not: from 500 to 250 m the ratios change by 0.02 / 0.04 (as given, evolving), 0.01 / 0.06 (ba 2, evolving), 0.06 / 0.08 (as given, fixed), 0.12 / 0.12 (ba 2, fixed) and
+  the 0.2 of the element size; with it fixed (0.1) it is not. PD13 holds at 250 m; PD06 at 250 m see below, PD07 at 250 m is running.
+- Element size: QD is the same at 500 and 250 m to 0.2 percent, FD is not: from 500 to 250 m the ratios change by 0.02 / 0.04 (as given, evolving), 0.01 / 0.06 (ba 2, evolving), 0.06 / 0.08 (as given, fixed), 0.12 / 0.12 (ba 2, fixed), 0.05 / 0.04 (sg 2, fixed) and
   0.17 / 0.22 (sg 2, evolving). So a ratio at 500 m is good to about 0.2, and differences between the rows smaller than that mean nothing; QD convergence says nothing about FD convergence.
 - Evolving normal stress raises the ratio on PD13 as given, at both element sizes (250 m: 1.59 / 1.64 against 1.29 / 1.39 fixed). It is not a rule: with ba 2 at 250 m it is the other way
-  round (1.46 / 1.55 against 1.56 / 1.61), with sg 2 the 500 m result (1.47 against 1.24) did not hold at 250 m (evolving 1.30; fixed running), and on PD06 and PD07 the ratio in recurrence is lower.
+  round (1.46 / 1.55 against 1.56 / 1.61), with sg 2 the 500 m result (1.47 against 1.24) is weaker at 250 m (1.30 / 1.37 against 1.19 / 1.25 fixed), and on PD06 and PD07 the ratio in recurrence is lower.
 - PD06 at 250 m, evolving, 2500 yr (too short for the settled ratios, and sens_table.py's means include the first event): FD events at 8.4, 810.7, 1452.8, 1999.9 yr with 29.1, 22.3, 12.8, 14.3 m,
   against 8.3, 809.5, 1463.3, 2047.1 yr with 29.1, 22.8, 12.6, 16.3 m at 500 m. The last interval, 547 yr, is that of the settled 500 m run (551 +- 12), so the small ratio of PD06 is likely to hold.
+- PD06 at 250 m, fixed, 2500 yr: FD events at 8.7, 1063.8, 1814.5, 2432.7 yr with 30.4, 27.7, 5.4, 25.0 m, against 8.6, 953.6, 1700.2, 2115.9 yr with 30.4, 24.2, 6.4, 19.3 m at 500 m: the same order of
+  events, but from the second on rarer and larger at 250 m. Still in the start-up; the ratio of the fixed case (1.16 / 1.19 at 500 m) is not confirmed. A run to 5000 yr would tell.
 - PD06, normal stress evolving: one element, the shallowest of splay 2, sits at the floor of 1 MPa for part of the time (109 to 210 yr), in QD and FD; none on the megathrust (at 250 m one element too, 384 yr;
   in the FD phases up to 12 elements touch it for a moment, places not recorded). PD07, evolving: the shallowest elements of two splays (799 and
   418 of 5000 yr in FD, one of them 228 yr in QD). None with fixed normal stress.
 - Resolution (check_2d_resolution.py; wanted h*/h 20, Lambda0/h 3): at 500 m only ba 0.5 and sg 0.5 pass; PD06, PD07 and PD13 have h*/h 14.6, ba 2 7.3, sg 2 7.3 and
-  Lambda0/h 2.4. At 250 m ba 2 and sg 2 still miss h* (14.5). 250 m runs of sg 2 fixed, PD06 fixed and PD07 are running or queued.
+  Lambda0/h 2.4. At 250 m ba 2 and sg 2 still miss h* (14.5). 250 m runs of PD07 and a 125 m run of PD13 (evolving, 2000 yr) are running or queued (2026-12-23).
