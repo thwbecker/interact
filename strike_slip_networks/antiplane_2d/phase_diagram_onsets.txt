@@ -17,4 +17,4 @@ slip    0.02  0.750         none up to 64*         none up to 326          none 
 slip    0.02  0.875          none up to 16         none up to 326          none up to 16       16
 slip    0.01  0.300             181 to 256             118 to 166          85.4 to 120.7      256
 slip    0.01  0.500             128 to 181             163 to 230         118.3 to 167.3      256
-two     0.02  0.500          none up to 45          none up to 57          none up to 42       45
+two     0.02  0.500        none up to 181*         none up to 230         none up to 167      181

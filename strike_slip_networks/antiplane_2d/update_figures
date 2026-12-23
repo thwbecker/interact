@@ -1,0 +1,21 @@
+#!/bin/bash
+#
+# update_figures [progress]: regime diagrams and energy balance from all
+# one-state runs and the two-state runs matched to the slip law
+#
+#   progress   also use unfinished runs that have covered this fraction of
+#              their length (0.3; 1: finished runs only)
+#
+progress=${1-0.3}
+cd "$(dirname "$0")" || exit 1
+one="slip_space slip_conv slip_half slip_conv_h slip_x512"
+two="two_r0.2 two_matched"
+./plot_phase_diagram.py $one --progress $progress --two $two -o phase_diagram > phase_diagram.log 2>&1 &
+p1=$!
+./energy_balance.py --progress $progress $one --two $two > energy_balance.log 2>&1 &
+p2=$!
+rc=0
+wait $p1 || rc=1
+wait $p2 || rc=1
+[ $rc -eq 0 ] || echo "$0: failed, see phase_diagram.log and energy_balance.log"
+exit $rc

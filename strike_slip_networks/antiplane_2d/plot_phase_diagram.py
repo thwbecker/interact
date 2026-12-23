@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 plot_phase_diagram.py [rundir ... | table.txt] [-o phase_diagram]
-[--progress F]: regime
+[--progress F] [--two rundir ...]: regime
 diagrams of the Cattania setup for the aging law, the slip law and two
 state variables (b = 0.02; slip law with b = 0.01 as diamonds), from the
 si_* run directories in rundir (plot_antiplane.stats) or from a table
@@ -10,6 +10,9 @@ CV nlen period). With several run directories the run with the most cells
 per min(L_inf, L_b) is used at each point. --progress F also uses runs that
 are not finished but have covered at least the fraction F of their length;
 they get a red ring, and onsets that depend on them are marked with "*".
+--two takes the runs with two state variables only from the directories that
+follow it (up to the next option), e.g. those matched to the slip law; give
+the other directories first.
 
 Per run:
   open circle       no catalog events
@@ -66,6 +69,19 @@ def read_all(srcs, progress=None):
             if k not in res or s.get("cells", 0) > res[k].get("cells", 0):
                 res[k] = s
     return res
+
+
+def two_dirs(args):
+    """take --two rundir ... out of args; None if not given"""
+    if "--two" not in args:
+        return None
+    i = args.index("--two")
+    j = i + 1
+    while j < len(args) and not args[j].startswith("-"):
+        j += 1
+    dirs = args[i + 1:j]
+    del args[i:j]
+    return dirs
 
 
 def read(src, progress=None):
@@ -241,6 +257,8 @@ def collapse(res, mode, fn):
 
 def main():
     args = [v for v in sys.argv[1:]]
+    if "-h" in args or "--help" in args:
+        sys.exit(__doc__)
     out = "phase_diagram"
     if "-o" in args:
         i = args.index("-o")
@@ -251,7 +269,13 @@ def main():
         i = args.index("--progress")
         progress = float(args[i + 1])
         del args[i:i + 2]
+    two = two_dirs(args)
     res = read_all(args if args else ["."], progress)
+    if two is not None:
+        res = {k: s for k, s in res.items() if k[0] != "two"}
+        res.update({k: s for k, s in read_all(two, progress).items() if k[0] == "two"})
+    if not res:
+        sys.exit("no runs found, no figures written")
     draw(res, "inf", out + ".png")
     draw(res, "b", out + "_Lb.png")
     draw(res, "nuc", out + "_Lnuc.png")
