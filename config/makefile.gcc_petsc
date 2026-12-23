@@ -133,7 +133,8 @@ HACAPK_LIBS = -L./hmat/HACApK/v.1.0.0/C_interface -lhacapk -lgfortran -fopenmp $
 # so this must be passed to its compile rule (see makefile)
 HMMVP_DIR = ./hmat/hmmvp/
 HMMVP_DEFINES = -DUSE_HMMVP -DUSE_HMMVP_MPI
-HMMVP_INC = -I$(HMMVP_DIR) -I$(HMMVP_DIR)/hmmvp/include -I$(HMMVP_DIR)/util/include
+# -isystem: no -Wall warnings from the library's own headers (exception specifications of old C++)
+HMMVP_INC = -isystem $(HMMVP_DIR) -isystem $(HMMVP_DIR)/hmmvp/include -isystem $(HMMVP_DIR)/util/include
 HMMVP_LIBS = -L$(HMMVP_DIR)/lib -lhmmvp_mpi -lstdc++ $(MATHLIBS)
 HMMVP_OBJS = $(ODIR)/hmmvp_c_shim.o
 #

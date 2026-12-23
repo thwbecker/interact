@@ -463,7 +463,7 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
   long hmmvp_nnz = -1;
   int hmm,hmn;
 #ifdef USE_HMMVP_MPI
-  char hmmvp_tmp[STRLEN],hmmvp_fn[STRLEN];
+  char hmmvp_tmp[STRLEN+16],hmmvp_fn[STRLEN];
   PetscMPIInt mrank;
   int cret;
 #endif
@@ -704,7 +704,7 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
        parallel compressor (root concatenates these over MPI but never
        unlinks them); /tmp is typically node-local, so root cannot do it */
     if(mrank > 0){
-      snprintf(hmmvp_tmp,STRLEN,"%s_%d",hmmvp_fn,mrank);
+      snprintf(hmmvp_tmp,sizeof(hmmvp_tmp),"%s_%d",hmmvp_fn,mrank);
       remove(hmmvp_tmp);
     }
     /* the file is fully read into the distributed MpiHmat at load, so

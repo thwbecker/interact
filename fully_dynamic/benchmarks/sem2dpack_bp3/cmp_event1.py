@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""First event of BP3-FD 90 degrees: rsf_solve (series) against sem2dpack (fault output).
+"""First event of BP3-FD (90 degrees, or a dip with mk_bp3_dip_2s.py): rsf_solve (series) against sem2dpack (fault output).
 Slip increments from the record before onset to (a) the end of the dynamic phase and (b) the first
 record with max slip rate below 1e-3 m/s after the onset; profiles against down-dip distance.
 usage: cmp_event1.py rsf_run_dir sem_run_dir out.png
@@ -23,7 +23,7 @@ k_on = k0 + 1
 ph = [float(m.group(1)) for m in (re.search(r"rsf_fd: phase 1: t ([0-9.]+) yr.*over ([0-9.]+) s", l) for l in open(f"{rd}/fd/run.log")) if m]
 # sem2dpack
 hdr = open(f"{sd}/Flt05_sem2d.hdr").read().split("\n"); nx, nd = map(int, hdr[1].split())
-xs = np.loadtxt(f"{sd}/Flt05_sem2d.hdr", skiprows=4)[:, 0]; ws = np.gradient(xs)
+xs = np.loadtxt(f"{sd}/Flt05_sem2d.hdr", skiprows=4); xs = np.hypot(xs[:, 0], xs[:, 1]); ws = np.gradient(xs)*(xs <= 40e3 + 1e-6)   # down dip, frictional part
 raw = np.fromfile(f"{sd}/Flt05_sem2d.dat", dtype=np.float32); rec = nx + 2; nrec = len(raw)//rec
 raw = raw[:nrec*rec].reshape(nrec, rec)[:, 1:nx + 1]; nt = nrec//nd; fs = raw[:nt*nd].reshape(nt, nd, nx)
 tab = [l.split() for l in open(f"{sd}/Flt05_time_sem2d.tab")][:nt]
@@ -38,8 +38,15 @@ ka = int(np.argmin(abs(t - (t_on - (ts[s_on] - ts[s0])/3.15576e7))))
 r_dyn = f[3][k_below] - f[3][ka]
 kd = [i for i in np.where(dyn)[0] if i >= s_on - 1]
 s_dynend = kd[0] if kd else s_on
-while s_dynend + 1 < nt and dyn[s_dynend + 1]:
-    s_dynend += 1                                  # end of the first contiguous dynamic block
+# end of the last dynamic block that starts within an hour of the previous one: sem2dpack can switch to dynamic for
+# 0.1 s, back, and again at once (dipping BP3), so the first block alone may hold no rupture
+while True:
+    while s_dynend + 1 < nt and dyn[s_dynend + 1]:
+        s_dynend += 1
+    nx_dyn = [i for i in np.where(dyn)[0] if i > s_dynend and ts[i] - ts[s_dynend] < 3600.0]
+    if not nx_dyn:
+        break
+    s_dynend = nx_dyn[0]
 s_below = s_on + int(np.argmax(vs[s_on:] < 1e-3))
 mean = lambda d, w: float(np.sum(d*w)/np.sum(w))
 pk = [float(m.group(1)) for m in (re.search(r"rsf_fd: phase 1: .*peak slip rate ([0-9.]+) m/s", l) for l in open(f"{rd}/fd/run.log")) if m]
@@ -54,9 +61,9 @@ for xv in (0, 5e3, 10e3, 12.5e3, 15e3, 17.5e3, 20e3):
           f"{fs[s_below,0,j]-fs[s0,0,j]:.3f} m (until max V < 1e-3)")
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 plt.figure(figsize=(7, 4.5))
-plt.plot(xr/1e3, r_dyn, label="rsf_solve FD, 100 m (until max V < 1e-3 m/s)")
-plt.plot(xs/1e3, fs[s_below, 0] - fs[s0, 0], "--", label="sem2dpack, h0 400 m, ngll 5 (until max V < 1e-3 m/s)")
+plt.plot(xr/1e3, r_dyn, label="rsf_solve FD (until max V < 1e-3 m/s)")
+plt.plot(xs/1e3, fs[s_below, 0] - fs[s0, 0], "--", label="sem2dpack (until max V < 1e-3 m/s)")
 plt.plot(xs/1e3, fs[s_dynend, 0] - fs[s0, 0], ":", label="sem2dpack, end of dynamic phase")
-plt.xlabel("distance down dip [km]"); plt.ylabel("slip in event 1 [m]"); plt.title("BP3-FD 90 degrees, first event")
+plt.xlabel("distance down dip [km]"); plt.ylabel("slip in event 1 [m]"); plt.title("BP3-FD, first event: " + os.path.basename(os.path.normpath(rd))); plt.xlim(0, 40)
 plt.legend(fontsize=7); plt.tight_layout(); plt.savefig(png, dpi=130)
 print("wrote", png)

@@ -29,6 +29,7 @@ struct fd_vars {
   PetscBool debug_reentry;	/* -fd_debug_reentry: check the state handed back to QD */
   PetscReal surf_trim;		/* -fd_surf_trim: experiment, 3-D virtual surface only within this distance of the traces (0: all) */
   PetscBool force_msurf;	/* -fd_force_msurf: several-fault surface path even where not needed */
+  PetscReal tol_dense;		/* window tolerance of non-parallel pairs (curved faults, junctions) in the whole plane, in-plane; -fd_tol if given */
   PetscBool no_poly;		/* -fd_no_poly: no joining of straight runs into polylines (2-D) */
   PetscBool mpi_allrows;	/* -fd_mpi_allrows: every rank builds all table rows (a check of the row split) */
   PetscInt  lmax;		/* cap on the window in fine-grid lags, 0 = prototype bound */

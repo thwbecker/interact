@@ -314,7 +314,8 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -fd_kmax3 <0|1>         3-D: allow steps of several substeps (experimental; default 0)\n");
   fprintf(stderr," history window and 2-D tables\n");
   fprintf(stderr,"  -fd_tol <f>             window tolerance: an entry's window ends where its lag increments stay\n");
-  fprintf(stderr,"                          below f times its static envelope (default 1e-2; in-plane half plane 1e-3)\n");
+  fprintf(stderr,"                          below f times its static envelope (default 1e-2; in-plane half plane 1e-3;\n");
+  fprintf(stderr,"                          in-plane whole plane, pairs not parallel, e.g. curved: 1e-4)\n");
   fprintf(stderr,"  -fd_hp_keep <0|1>       in-plane half plane: keep every lag of the reflected window whatever\n");
   fprintf(stderr,"                          -fd_tol (default 1; 0 cuts them, too much slip on dipping faults)\n");
   fprintf(stderr,"  -fd_tail <0|1>          in-plane dense tables: the increments beyond each window, with the\n");

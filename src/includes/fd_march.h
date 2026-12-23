@@ -34,10 +34,13 @@ struct fd_ops {                 /* operators for one substep multiple k */
      two vectors of N for the permuted products */
   int *pm, *ipm;
   double *wx, *wy;
+  int *j0, *j1;                 /* first and last nonzero column of each row of Ks, Kn, Cs, Cn (op_ranges) */
 };
 
 struct fd_sys {
   int N, nseg, nsrc, M, L, Lbuf, mode, has_normal, nsign;
+  int nthr;                     /* OpenMP threads of the static products and the Toeplitz history (fd_sys_create: all
+                                   allowed ones; rsf_fd.c: 1 if ranks times threads exceed the cores of the node) */
   /* workspace of the coupled friction solves (fd_rsf_solve), kept between steps: the band of
      (3 bw + 1) N doubles is above the malloc threshold, so allocating it per solve cost an mmap
      and its page faults every time */

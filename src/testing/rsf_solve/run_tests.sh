@@ -244,6 +244,7 @@ fi
 if want rsf; then
   echo "== rsf: rsf_solve end to end"
   check "QD/FD sequence against the prototype" "cd $R && $d/e2e/test_fd_sequence.sh"
+  check "2-D curved fault, rate and state (Romanet and Ozawa)" "cd $R && $d/e2e/test_fd_curved.sh"
   check "2-D half plane static gate (Cagniard-de Hoop)" "cd $R && $d/e2e/test_fd_halfplane.sh"
   check "2-D half plane static gate (DWN)" "cd $R && $d/e2e/test_fd_halfplane.sh \"-fd_hp_method dwn\""
   check "3-D static gate" "cd $R && $d/e2e/test_fd3d_gate.sh"

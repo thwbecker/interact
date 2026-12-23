@@ -20,7 +20,8 @@
     -fd_vback <m/s>     return threshold (default 1e-4)
     -fd_vmax_abort <m/s> a 2-D dynamic phase ends the run with an error above this slip rate or at a
                         non-finite one (default 1e3)
-    -fd_tol <f>         window tolerance (default 1e-2; in-plane half plane 1e-3)
+    -fd_tol <f>         window tolerance (default 1e-2; in-plane half plane 1e-3; in-plane whole
+                        plane, pairs that are not parallel, e.g. a curved fault: 1e-4)
     -fd_ctol <f>        compression tolerance of the dense tables of non-parallel pairs,
                         relative to the window envelope (default 1e-5 fd_tol; 0: full windows)
     -fd_et <f>          collocation offset (default 1.0)
@@ -310,6 +311,14 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
      time (fully_dynamic/docs/fd_2d_validation.md, 2026-12-21). Elsewhere 1e-2 stays. */
   if(fd->hpdwn && !tol_set)
     fd->tol = 1e-3;
+  /* whole plane, in-plane, pairs that are not parallel: each element pair has its own window (parallel
+     pairs share the longest one), and at 1e-2 those of near elements end too early: 17 percent too much
+     slip on a curved fault against the space-time solution of Romanet and Ozawa (2021), 2.1 percent at
+     1e-3, 0.8 at 1e-4, 0.3 at 1e-5 (fully_dynamic/docs/fd_2d_validation.md, 2026-12-22). In the half
+     plane -fd_hp_keep keeps those lags. */
+  fd->tol_dense = fd->tol;
+  if((fd->mode2d == FD_MODE_INPLANE) && !fd->hpdwn && !tol_set)
+    fd->tol_dense = 1e-4;
   fd_tables_set_halfplane(fd->hpdwn ? 1 : 0);
   PetscCheck(rsf->state_law == RSF_AGING_LAW,PETSC_COMM_WORLD,PETSC_ERR_SUP,"-fd_mode: aging law only (-state_law 1) in this version");
   fd->mu = shear_modulus_si;
@@ -2994,6 +3003,8 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
   for(k = 0;k < fd->nsrc;k++)			/* source */
     for(l = 0;l < fd->segs->nseg;l++){		/* receiver */
       ptol = fd->tol;
+      if(fd->srcseg[k].pc || fd->segs->seg[l].pc || !fd_segments_parallel(fd->srcseg + k,fd->segs->seg + l))
+        ptol = fd->tol_dense;
       if((fd->mpi_size > 1) && !fd->mpi_allrows)   /* MPI: this rank's receiver rows of segment l (-fd_mpi_allrows: all, for checks) */
         fd_tables_set_rows(fd_seg_off(fd,l),fd->mpi_rank,fd->mpi_size);
       tb0 = MPI_Wtime();
@@ -3038,6 +3049,10 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
     PetscCall(fd_table_hash(fd));
   fd->sys = fd_sys_create(fd->segs,fd->pairs,(int)fd->nsrc,fd->src_of,fd->src_rev,fd->mode2d,fd->dt_min,fd->alpha,fd->beta,fd->rho,+1);
   PetscCheck(fd->sys,PETSC_COMM_WORLD,PETSC_ERR_MEM,"rsf_fd_setup: marcher system allocation failed");
+#ifdef _OPENMP
+  if(fd->mpi_size > 1 && (long)fd->sys->nthr*fd->mpi_size > omp_get_num_procs())   /* MPI without OMP_NUM_THREADS set */
+    fd->sys->nthr = 1;
+#endif
   if(fd->mpi_size > 1){
     fd->sys->gather = fd_gather_rows;
     fd->sys->gather_ctx = (void *)fd;

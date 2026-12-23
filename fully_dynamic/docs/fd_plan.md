@@ -4913,3 +4913,36 @@ estimate of 2026-12-08 that supported them, are superseded.
 
 fd_checks/validation/s15; Courant 0.25 sin(dip) (0.129 at 15 and 0.171 at 20 degrees were unstable), kv 0.2, 200 m. Potency fd/sem at 100 m, defaults:
 20 degrees thrust 1.0105, normal 1.0023; 15 degrees thrust 1.0114, normal 1.0086. Details: fd_2d_validation.md, top.
+
+### Straight faults: threads for the Toeplitz history and the static products, zeros of the step operators skipped (2026-12-22, Claude Code on walter)
+
+Found with the Thomas et al. (2014) case (one straight antiplane fault, 2400 elements of 100 m): its FD phases gained nothing from threads or ranks. Every rank
+did the whole Toeplitz history, a full N x N static product (with the normal-stress matrix, zero in antiplane) and full products with the operators B_k, C_k,
+which are zero outside a narrow band. Now (fd_march.c): the sums over wavenumbers in chunks of 256 on s->nthr threads (order of the sums over the lags kept, so the
+result does not depend on the threads), the static products threaded and without the normal part in antiplane, dense_mult limited to the nonzero columns of
+each row (op_ranges). s->nthr is the OpenMP thread count, or 1 if ranks times threads exceed the cores (MPI started without OMP_NUM_THREADS). First phase at 100 m:
+231 s on 10 ranks before, 55 s on 8 threads, 65 s on 16 (shared machine); at 50 m 1471 s (16 ranks, 2026-12-08) and 344 s (8 threads); same slip and peak rate. Straight
+faults: one rank, 8 threads. Remaining: the band solves of fd_rsf_solve (half of the phase now), half spectra (factor 2 in memory). Tests: 76 passed. bin/rsf_solve
+of 2026-12-22 09:17 (md5 a7096ee5) contains it; Cascadia runs finished before 09:20 used fbad00e3.
+
+### Curved faults in the whole plane: tighter window for pairs that are not parallel; resampling fixed (2026-12-22, night, Claude Code on walter and theo3)
+
+Papers read and archived in fully_dynamic/papers (not under git, README.md there). Test found in them: the seamount of Romanet and Ozawa (2021), a curved in-plane fault with
+rate-and-state friction and normal stress changes, against their space-time solution (benchmarks/run_romanet2021.sh, plot_romanet2021.py; fd_2d_validation.md).
+- rsf_fd.c, fd.h: pairs that are not parallel, in-plane whole plane, use -fd_tol 1e-4 unless it is given (fd->tol_dense). At 1e-2 slip was 17 percent too large, at 80 m elements 81.
+  Straight faults and stepovers do not change, the half plane neither. New test: "2-D curved fault, rate and state" (e2e/test_fd_curved.sh, 11 s), fails with the old binary. Suite before it was added: 76 passed.
+- Half plane at its defaults, the same fault 40 km deep at five dips: 0.22 percent rms.
+- subduction2d/coarsen_2d.py: followed the file order; splays of PD06 and PD07 came out turned by 180 degrees, with the initial shear stress in the wrong sense. Now along the tangents, and it
+  stops on gaps. PD13 bit for bit as before; all earlier resampled PD06 and PD07 runs are void (cascadia_2d_qd_fd.md).
+- Compiler warnings of make really_all: petsc_matrix_operations.c (a buffer 16 characters longer), config/makefile.gcc_petsc (hmmvp headers by -isystem); 49 before, none now.
+- bin/rsf_solve of 2026-12-22 20:44 was linked from older objects and does NOT have the new default (the new test fails with it): make needed. Runs of this night used frozen copies (fd_checks/cascadia/rsf_solve.a7096ee5, fd_checks/romanet2021/rsf_solve.dense).
+
+### FD against sem2dpack: resolved cycles, dipping cycle; Cascadia at 250 m (2026-12-23, night, Claude Code on walter and theo3)
+
+Numbers and reading in fd_2d_validation.md and cascadia_2d_qd_fd.md; settings in fd_2d_best_practices.md.
+- Thomas geometry with a resolved cohesive zone (L 26 mm, 22 cells): the two codes give the same large events for 1000 yr, then the same statistics (333 +- 15 and 347 +- 31 yr, 12.7 +- 0.9 and 13.6 +- 0.8 m).
+- Thomas et al. as published: our FD statistics at 100 and 50 m do not match theirs; 30 m to 2600 yr from two initial states is running (full30.sh, full30_th1.sh), about two days.
+- BP3-FD, 60 degrees, event 1: mean slip and time within 0.6 percent of sem2dpack. sem2dpack needs a delay between normal stress and strength (mk_bp3_dip_2s.py, last argument); without it it loses the event at the free surface.
+  An earlier note put the blow-up down to missing damping and the time step; that was wrong. Event 2 and 30 degrees: no usable reference.
+  Ours at 50 m gives the same second event at 60 degrees (287.28 against 287.39 yr, 1.326 against 1.329 m); at 30 degrees the small second event has 18 percent less slip.
+- Cascadia PD13 at 250 m: FD/QD 1.59 / 1.64 evolving, 1.29 / 1.39 fixed; PD06 and PD07 at 500 m 1.03 to 1.16 / 1.15 to 1.19.

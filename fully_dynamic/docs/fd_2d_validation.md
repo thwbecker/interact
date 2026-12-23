@@ -49,8 +49,7 @@ Cycles, BP3-FD, 100 m (events 1 and 2: slip, time):
 (the 1e-6 runs at 60 degrees were made without -fd_hp_keep, which that tolerance makes irrelevant). 90 degrees, defaults, to 600 yr:
 events at 183.93, 275.80, 406.35, 494.03 yr, slip 1.515, 0.939, 1.795, 0.288 m, now close to the 50 m run (183.92, 275.62, 409.16,
 496.20; 1.517, 0.950, 1.816, 0.299 m), so most of the earlier 100 m / 50 m disagreement at event 3 was the window tolerance.
-Independent references for dipping cycles are missing: sem2dpack's cycle branch blew up at the first event (60 degrees) without
-Kelvin-Voigt rows.
+Independent reference: event 1 at 60 degrees only, see the section of 2026-12-23 below.
 
 Other checks: one planar fault with a 0.001 degree kink against the straight one, BP3 60 degrees: event 1 slip equal to the printed
 digits, onset 0.01 yr earlier. Final state against exact half-plane statics (static_check.py), 10 degrees, 60 s: 0.1 percent.
@@ -67,8 +66,142 @@ Cost, quiet walter, single vertical rupture 15 km / 30 s, defaults: 100 m 177 / 
 slip within 0.01 m and times within 0.003 yr; single rupture, 60 degrees normal: 0.2 percent. PD13 at 250 m: lag data 4.4 GB (3.9 without
 -fd_hp_keep).
 
-Not checked: dips below 10 degrees that reach the surface; non-parallel faults against an independent code (their tables are checked
-statically, and by Cagniard-de Hoop against DWN); faults that join; rate-and-state single ruptures against an independent code.
+Not checked: dips below 10 degrees that reach the surface; non-parallel faults in the half plane against an independent code (their tables are checked
+statically, and by Cagniard-de Hoop against DWN); faults that join. (Curved fault and rate-and-state friction with normal stress changes in the whole plane: next section, 2026-12-22.)
+
+## Curved fault with rate-and-state friction and normal stress changes: Romanet and Ozawa (2021), 2026-12-22
+
+Their seamount (BSSA 112, 78-97, Figures 4 to 6): in-plane, whole plane, y = A exp(-((x - 7 km)/km)^2) on 10.24 km, one rupture from x 2 km; reference fdBIEM (space-time boundary
+elements, 10 m, "exact solution" in their terms; Ozawa's fd2d) and qdBIEM. benchmarks/run_romanet2021.sh, plot_romanet2021.py; slip at 10.1 s traced from the vector graphics
+(romanet2021_ref/). The start (58 MPa + a Gaussian of 15 MPa, psi 0.5) is not in the paper but in the code it names. Runs: fd_checks/romanet2021.
+
+A 300 m (slope to 26 percent), 40 m elements, slip summed over 16 stations / theirs, rms between 0.5 and 9.7 km:
+| | ratio | rms |
+|---|---|---|
+| QD | 1.001 | 0.7 % |
+| FD -fd_tol 1e-2 (default until 2026-12-22) | 1.174 | 20 % |
+| FD 1e-3 / 1e-4 / 1e-5 | 1.021 / 1.008 / 1.003 | 3.0 / 1.0 / 0.4 % |
+| FD 1e-4 without -fd_tail / 1e-2 without it | 0.970 / 0.791 | 3.7 / 23 % |
+(-fd_xi 0.05: no change; first-order steps, -fd_nl 0: 1.004.) At 20 m and 1e-4: A 300 / 100 / 30 m rms 0.8 / 0.9 / 0.9 percent, QD 0.7 / 1.2 / 0.6.
+
+The half plane, with its defaults: the same fault turned by 0, 10, 25, 60 and 205 degrees and put 40 km deep (benchmarks/romanet2021_deep.py). No reflection returns within 10 s, so the
+whole-plane solution must come out: ratio 1.001, rms 0.22 percent, the same slip at every dip. So the tables, windows (-fd_hp_keep) and normal stress coupling of the code used for Cascadia are
+checked on a dipping, curved fault with rate-and-state friction; the reflected waves are not in this test (they are in the sem2dpack ruptures above: planar faults, slip weakening).
+
+- This is the first independent check of a curved fault, and of rate-and-state friction with normal stress changes in a dynamic rupture. The solver is right, the old default was not.
+- Cause: in the dense tables of pairs that are not parallel each element pair has its own window, and at 1e-2 those of near elements end too early; parallel pairs share the longest one. A flat fault
+  and a stepover (two parallel faults 1 km apart) change by 0.1 percent between 1e-2 and 1e-4. Changed: such pairs in the in-plane whole plane now use 1e-4 unless -fd_tol is given (tol_dense, rsf_fd.c).
+- The half plane (Cascadia, BP3) is not affected: -fd_hp_keep keeps the lags there; PD13 event 1 changes by 0.02 percent from 1e-3 to 1e-5. Not checked: curved antiplane faults.
+- The half plane is more accurate at its default (0.22 percent) than the whole plane at 1e-4 (1.0), because it keeps every lag up to the image's S time: the better cure for the whole plane would be the
+  same rule; not done.
+- Earlier in-plane whole-plane FD runs with curved or non-parallel faults at the default have to be redone if they are used.
+
+## Thomas, Lapusta, Noda and Avouac (2014), QD and FD, redone 2026-12-22
+
+One tool: benchmarks/run_thomas2014.sh and plot_thomas2014.py (paper curves traced from their Figures 3a and 4 in thomas2014_ref/; one event finder for
+all, from 100 yr on). Runs: fd_checks/thomas2014/. The tables of 2026-12-08 are superseded.
+
+| | paper QD | QD 30 GPa, 50 m | QD 36 GPa, 100 m | QD 40 GPa, 100 m | paper FD | FD 30 GPa, 50 m | FD 36 GPa, 100 m |
+|---|---|---|---|---|---|---|---|
+| first event, yr / stress before, MPa / drop, MPa | 36.9 / 29.58 / 1.57 | 29.5 / 29.42 / 1.49 | 35.9 / 29.57 / 1.60 | 38.9 / 29.66 / 1.65 | 37.8 / 29.58 / 2.38 | 29.5 / 29.42 / 2.16 | 35.9 / 29.57 / 2.35 |
+| drops of at least 1 MPa: one per, yr (number) | 108 (21) | 156 (16) | 109 (23) | 96 | 122 (20) | 192 (13) | 192 (13) |
+| their mean drop, MPa | 1.66 +- 0.06 | 1.72 +- 0.10 | 1.57 +- 0.09 | 1.73 +- 0.05 | 1.96 +- 0.09 | 2.00 +- 0.13 | 2.46 +- 0.19 |
+| stress before them, MPa | 29.83 | 29.79 | 29.80 | 29.81 | 29.35 | 29.30 | 29.67 +- 0.13 |
+| released by drops of at least 0.4 MPa, kPa/yr | 19.4 | 14.0 | 18.0 | 20.2 | 17.2 | 12.2 | 14.0 |
+| ruptures crossing the patch, percent | about 18 | 34 +- 8 | 33 +- 7 | 44 +- 7 | about 41 | 58 +- 10 | 75 +- 10 |
+| peak slip rate of fast events, m/s | 2.3 | 2.6 | 2.2 | 2.7 | 21.3 | 20.3 | 15.4 |
+
+The 30 GPa runs start from a uniform slip rate, the 36 and 40 GPa runs from a uniform state L/Vpl. All to 2600 yr.
+
+What was checked (QD, mostly 100 m):
+- Resolution: released stress 13.6 kPa/yr at 100 m, 14.0 at 50 m: not the cause.
+- Domain: period 480 km, friction on 240 km, Vpl on the rest (Kaneko et al., 2010, Nat. Geosci. 3, 363-369, supplement S2.1). Confirmed in Figure 2 of Thomas et al.:
+  slip at x = 0 grows by 2.5 m per 50 yr. Neighbours at 480 km change the early mean stress by less than 0.01 MPa: not the cause.
+- Initial state: decides the side of the first event (right, as theirs, for a uniform state of 1 yr or 30 yr) but moves it only between 26 and 31 yr: not the cause alone.
+- Crossing the patch: 0.26 MPa per m of slip for ruptures that cross, 0.33 for those that do not: too small a difference.
+- Static stiffness: with mu/(1 - nu) = 40 GPa (in-plane, nu 0.25) and the state L/Vpl the first event comes at 38.9 yr on the right and the release rate agrees. The
+  in-plane mode of rsf_solve gives the same events (38.88, 39.15, 54.32, 61.44, 116.98 yr).
+
+- In-plane or antiplane: antiplane. Their Figure 2 has a slip line every 2 s: the FD front advances 6.1 to 6.6 km per line, 3.05 to 3.3 km/s, up to cs = 3.3 km/s (the
+  3.56 km/s of the text is not what the figure shows; QD 0.95 to 1.0 km/s, text 0.98). Our antiplane FD: up to 3.21 km/s between stations 30 km apart; in-plane FD: 2.7 km/s and a peak slip
+  rate of 10 m/s in the first event (theirs 27).
+- Stiffness from their figures alone: slip after the first event (Figure 2) against its stress drop (Figure 4), the same estimate applied to our runs at 30, 32.7, 35 and
+  40 GPa: 34 to 35 GPa from QD, 38 from FD (one 30 GPa run as the FD reference), about +-3. The stress before the first event agrees best at 35 GPa.
+
+Reading (2026-12-23):
+- QD: with 36 GPa instead of the stated 30 the paper is matched in the first event, event rate, stress before, drop and released stress; only the
+  patch-crossing percentage is higher (2 standard errors; theirs read off the colours of their Figure 8, about +-5).
+- 36 GPa is what the same group uses in later papers, with the same wave speed: Lambert and Lapusta (2021, JGR 126, e2021JB022193) and Lambert, Lapusta and Faulkner
+  (2021, JGR 126, e2021JB021886), both Table 1: 36 GPa, 3299 m/s. That supports, but does not prove, that Thomas et al. ran 36 and printed 30; the authors would know.
+- FD: the first event is matched at 36 GPa: drop 2.35 (theirs 2.38) MPa, and at their element size also the peak slip rate: 15.7 / 21.0 / 25.8 m/s at 100 / 50 / 30 m (theirs 27.3 at
+  29 m), while its slip changes by 1.5 percent and its time by 0.7 yr. The later statistics are not matched: fewer large events, more of them crossing the patch, less
+  stress released. Not chance: five initial states at 100 m (ens_table.py) give 156 +- 20 yr per large event (theirs 122), drop 2.13 +- 0.18 MPa (1.96), released 14.5 +- 0.5 kPa/yr (17.2),
+  71 +- 4 percent crossing (about 41); +- is the scatter between runs, for the crossing the counting error. QD, four of them: 115 +- 8 yr (108), 1.59 +- 0.05 MPa (1.66), 18.4 +- 0.6 kPa/yr (19.4), 33 +- 3 percent (about 18).
+- Not the history tolerance: -fd_tol 1e-2 (default), 1e-3, 1e-5 give the first two events' slip to 0.2 percent (1.7975 / 1.7983 / 1.8010 m, 2.9621 / 2.9626 / 2.9689 m).
+- Element size, 30 GPa, 100 against 50 m: same statistics (208 / 192 yr, 1.93 / 2.00 MPa, 12.6 / 12.2 kPa/yr, 56 / 58 percent crossing); only the peak slip rate
+  changes (15.6 / 20.3 m/s). That does not mean converged, see the next point.
+- Element size, 36 GPa, 100 against 50 m: 156 +- 20 yr per large event (5 runs) / 172 +- 8 (2 runs), drop 2.13 / 2.26 MPa, released 14.5 / 14.2 kPa/yr, crossing 71 +- 4 / 64 +- 7 percent. Doubling
+  the resolution, 3.4 to 6.8 cells, does not move our FD statistics towards the paper's (122 yr, 1.96 MPa, 17.2 kPa/yr, about 41 percent); its largest slip rate does (31.0 against 29.8 m/s).
+  The difference is systematic and unexplained. The direct comparison, 30 m to 2600 yr (their size 29 m; full30.sh, and full30_th1.sh from a second initial state), was started
+  2026-12-23, about two days. Its first event is that of 50 m, its next large one is not (125.0 yr, 3.13 m, against 178.9 yr, 6.89 m; sem2dpack h 0.25 km 134.7 yr, 4.13 m): the sequence still changes from 50 to 30 m.
+  That is no statement on the statistics: at 50 m from the other initial state the second event comes after 63 yr too.
+- How far such statistics can be expected to agree: Lambert and Lapusta (2021) study FD sequences on two segments with a creeping barrier (a crustal-plane model, other
+  elasticity than here). Sequences and the rate of two-segment ruptures converge only with at least 22 cells in the quasi-static cohesive zone Lambda0; with 4.5 to 9 cells
+  the rate went anywhere from 0.25 to 0.95 (0.48 to 0.54 converged), although single events agreed to 1 percent and the results looked plausible; at a higher
+  instability ratio the rate had not converged even in their finest runs, while stress drops were robust. Here Lambda0 = (9 pi / 32) mu L / (b sigma) = 339 m at 36 GPa: 3.4 cells at 100 m, 6.8 at 50 m,
+  and 11.7 at the 29 m of Thomas et al., all below 22. So neither our FD statistics nor, by this criterion, theirs need be converged, and a mismatch in event rate or patch crossing is not
+  by itself evidence against either code.
+
+The test: the same geometry with a resolved cohesive zone (2026-12-23). L 26 mm instead of 8, 36 GPa, else unchanged: Lambda0 1.1 km, 11 cells at 100 m, 22 at 50 m.
+rsf_solve (l26.sh) against sem2dpack (benchmarks/sem2dpack_bp3/mk_sem_thomas.py, elements 0.5 km, ngll 5), one event definition for both (cmp_sem_thomas.py;
+slip and drop are means over 40 to 200 km, events less than 1 yr apart count as one):
+
+| | rsf_solve 100 m (11 cells) | rsf_solve 50 m (22 cells) | sem2dpack h 0.5 km |
+|---|---|---|---|
+| large, both segments | 171.9 yr, 13.89 m, 3.30 MPa | 171.9 yr, 13.91 m, 3.30 MPa | 170.3 yr, 14.02 m, 3.36 MPa |
+| small, one after the other | 340.6 yr, 2.20 m | 340.3 yr, 2.18 m | 336.0 and 338.4 yr, 1.05 + 1.13 m |
+| large, both segments | 498.6 yr, 12.94 m, 3.05 MPa | 523.2 yr, 14.49 m, 3.33 MPa | 515.0 yr, 14.16 m, 3.32 MPa |
+| small pair | 675.1 and 679.6 yr, 1.37 + 3.98 m | 686.0 and 689.3 yr, 1.03 + 1.15 m | 654.4 and 655.7 yr, 0.69 + 0.67 m |
+| large, both segments | none: 807.5, 809.4, 929.7 yr, 3.1 to 4.0 m | 872.7 yr, 14.04 m, 3.26 MPa | 886.0 yr, 16.36 m, 3.79 MPa |
+| small pair | (sequence differs) | 1043.9 and 1057.3 yr, 1.04 + 4.29 m | 1019.4 and 1025.5 yr, 0.59 + 0.86 m |
+
+- With 22 cells the two codes give the same sequence for 1000 yr: large events within 1.6 percent in time, 0.8, 2.3 and 14 percent in slip; the small pairs
+  between them come within 1 to 5 percent in time, but their slip differs by up to a factor of 5. Then the sequences part. With 11 cells our run is as good for the first
+  two events and leaves the sequence after the third. This is the criterion of Lambert and Lapusta (2021), seen here in one case, not a proof of it.
+- After they part the statistics still agree. Events that break both segments: rsf_solve 50 m 8 in 2600 yr, 333 +- 15 yr apart (standard error), slip 12.7 +- 0.9 m; sem2dpack h 0.5 km
+  7 in 2386 yr, 347 +- 31 yr, 13.6 +- 0.8 m. Of the events that break at least one segment, 8 of 11 and 7 of 8 break both.
+- sem2dpack itself is not converged in the small events: with elements of 0.25 km the first event is the same (170.3 yr, 13.98 m), the next small pair comes at 312.9 and 329.5 yr instead of 336.0 and 338.4, the next large one at 481.9 yr (12.4 m) instead of 515.0.
+- L 8 mm, first event: sem2dpack h 0.25 km 34.1 yr, 7.25 m, 29.55 / 1.94 MPa; rsf_solve 100 m 36.0 yr, 7.24 m, 29.57 / 1.90 MPa, but starting at the other end of the fault (45 against 197 km).
+  With 0.5 km elements sem2dpack is under-resolved there (15.7 yr), as we are at 200 m.
+- Consequence for Thomas et al.: a mismatch of the FD event statistics at 3 to 12 cells does not tell which code is right. What can be compared there is the first event, and that agrees.
+
+## FD cycles on a dipping fault against sem2dpack (2026-12-23)
+
+BP3-FD thrust, sem2dpack's cycle branch, two-sided skewed mesh (mk_bp3_dip_2s.py), Kelvin-Voigt rows 0.2; ours 100 m, defaults, fixed code
+(fd_checks/bp3/bp3_thrust_60_dz100_fixed; the _fix1221 runs predate -fd_hp_keep, do not use them); cmp_event1.py. sem2dpack needs a delay T between normal stress and strength
+(BC_DYNFLT_NOR kind 2), which ours does not have: without it three of four runs at 60 degrees lost the event when it reached the
+surface (nodes oscillate, open, and the friction solver divides by a sigma = 0), and at 30 degrees the nucleation breaks up into node-sized bursts.
+
+60 degrees, event 1 (sem2dpack: slip to the end of its dynamic phase, 23 s after onset; ours until max V < 1e-3 m/s, 1447 s after onset):
+| | rsf_solve 100 m | h0 0.2 km, T 0.02 s | h0 0.2 km, T 0.05 s | h0 0.4 km, T 0.02 / 0.1 s |
+|---|---|---|---|---|
+| onset, yr | 177.14 | 176.12 | 176.40 | 175.44 / 177.10 |
+| mean slip, 0 to 40 km, m | 1.400 | 1.392 | 1.398 | 1.398 / 1.419 |
+| slip at 0 / 5 / 10 km, m | 3.576 / 3.642 / 3.568 | 3.597 / 3.647 / 3.568 | 3.602 / 3.658 / 3.577 | 3.595 / 3.650 / 3.565 (T 0.02) |
+| slip at 12.5 / 15 km, m | 3.024 / 2.221 | 3.041 / 2.216 | 3.078 / 2.225 | 3.104 / 2.223 (T 0.02) |
+| peak slip rate, m/s | 18.3 | 20.1 | 8.1 | 8.8 / 9.0 |
+
+- Event 1 agrees: mean slip to 0.6 and 0.1 percent, slip at 0 to 15 km to 0.6 percent (T 0.02; 1.8 at the hypocentre with T 0.05), time to 0.6 percent. Below 16 km the intervals differ (afterslip).
+  T changes sem2dpack's mean slip by 0.5 percent, about as much as the two codes differ; it sets sem2dpack's peak slip rate, which therefore is not compared.
+- Our own convergence, event 1: 50 m elements give 177.13 yr and 1.402 m at the end of the phase, 100 m 177.14 yr and 1.393 m (0.6 percent; 30 degrees 1.0 percent).
+- Event 2 does not: ours 287.41 yr, 1.33 m (-fd_tol 1e-6); sem2dpack 264.2 yr (0.79 m) with T 0.02 and 252.5 yr (0.17 m) with T 0.05. sem2dpack's depends on T, so it is no reference; ours holds
+  with element size (next line). sem2dpack's later events: 354.8 and 431.3 yr (T 0.02), 375.1 and 450.7 yr (T 0.05). h0 0.1 km is running.
+- Our own convergence, event 2 (100 / 50 m, slip at the end of the phase): 60 degrees 287.39 / 287.28 yr, 1.329 / 1.326 m; 30 degrees, a small event, 255.26 / 254.39 yr, 0.232 / 0.190 m (18 percent less).
+  Converged is not the same as checked: no independent solution for event 2.
+- Our later events, 100 m only: 60 degrees 399.2, 510.1 yr, 1.36, 1.34 m (regular); 30 degrees 365.4, 432.9, 557.3 yr, 2.08, 0.27, 2.10 m (large and small in turn).
+- 30 degrees: no reference. Ours (fixed code): 176.22 yr, 1.312 m, and 1.326 m with 50 m elements (1.0 percent); event 2 above. sem2dpack with T 0.02: 178.7 yr, 1.403 m at h0 0.4 km (one
+  corrupt record at 0.8 yr), 155.5 yr, 1.08 m at h0 0.2 km, and its quasi-static solution diverged afterwards. Its normal stress is rough at the grid scale already in the quasi-static steps before the
+  event (0.1 to 1.6 MPa; 0.002 to 0.06 at 60 degrees). h0 0.1 km is running.
 
 # Older tables
 

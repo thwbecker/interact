@@ -111,7 +111,7 @@ slip).
 A 2-D phase stops the run with an error when a slip rate becomes non-finite or
 exceeds `-fd_vmax_abort` (1e3 m/s), as a guard against numerical instability.
 
-Window. Lags are kept while |W| exceeds `-fd_tol` (1e-2; 1e-3 in the in-plane
+Window. Lags are kept while |W| exceeds `-fd_tol` (1e-2; 1e-4 for non-parallel pairs in the in-plane whole plane; 1e-3 in the in-plane
 half plane) times the static interaction envelope; tightening to 1e-3 changed
 BP1-FD results by less than the printed precision. In the in-plane half plane
 1e-2 leaves single ruptures 1.5 percent too large in potency against sem2dpack
@@ -201,7 +201,7 @@ Time marching:
 
 History window and 2-D tables:
 
-- `-fd_tol <f>` (1e-2; in-plane half plane 1e-3) window tolerance; `-fd_lmax <n>` (0 = natural bound)
+- `-fd_tol <f>` (1e-2; in-plane half plane 1e-3; in-plane whole plane, pairs that are not parallel, e.g. a curved fault, 1e-4) window tolerance; `-fd_lmax <n>` (0 = natural bound)
   cap on the window in fine-grid lags.
 - `-fd_hp_keep <0|1>` (1) in-plane half plane: every lag of the reflected window (1.5 S
   times along the longest image path, `-fd_hpdwn_win`) is kept, whatever `-fd_tol`, which

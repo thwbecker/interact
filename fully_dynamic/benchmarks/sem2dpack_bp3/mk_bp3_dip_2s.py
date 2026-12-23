@@ -20,7 +20,15 @@ dip towards +X, side 1 footwall: thrust is negative slip).
 The BP3 depth dependence is in down-dip distance xd = -Z / sin(dip); DIST_LINEAR (dim=2, along Z;
 its input must be in ascending order, and it extrapolates the end segments, so they are flat).
 Tags: 2 deep end, 3 and 7 the far sides (DIRABS), 4 free surface (no condition), 5 / 6 the fault.
-usage: mk_bp3_dip_2s.py rundir dip_deg h0_km tend_yr eqmax [Lx_km Ly_km g hmax_km]"""
+One row of Kelvin-Voigt elements on each side of the fault (eta = kv dt, dt the Courant step; the cycle branch applies them
+in dynamic phases only) against grid-scale normal-stress noise (sem_fsrup_dip.py).
+Tpc > 0: strength follows the normal stress with a delay of Tpc seconds (Prakash-Clifton, BC_DYNFLT_NOR kind 2) instead of
+at once. Without it the first event at 60 degrees was lost in three of four runs (h0 0.2 km with kv 0, Courant 0.5 and with
+kv 0.2, Courant 0.43; h0 0.4 km with kv 0.2, Courant 0.2): when the rupture reaches the free surface neighbouring nodes
+oscillate, open, and the friction solver divides by a sigma = 0. The fourth (h0 0.4 km, kv 0.2, Courant 0.43) survived with
+a false start and 8 % less slip. With Tpc 0.02 and 0.1 s (h0 0.4 km) the event is clean. Our own runs have no such delay, so
+check that the result does not depend on Tpc.
+usage: mk_bp3_dip_2s.py rundir dip_deg h0_km tend_yr eqmax [Lx_km Ly_km g hmax_km kv Tpc_s]   (400 400 1.15 20 0.2 0)"""
 import os
 import sys
 import numpy as np
@@ -34,6 +42,8 @@ Lx = 1e3*float(sys.argv[6]) if len(sys.argv) > 6 else 400e3
 Ly = 1e3*float(sys.argv[7]) if len(sys.argv) > 7 else 400e3
 g = float(sys.argv[8]) if len(sys.argv) > 8 else 1.15
 hmax = 1e3*float(sys.argv[9]) if len(sys.argv) > 9 else 20e3
+kv = float(sys.argv[10]) if len(sys.argv) > 10 else 0.2
+Tpc = float(sys.argv[11]) if len(sys.argv) > 11 else 0.0
 here = os.path.dirname(os.path.abspath(__file__))
 sd, cd = np.sin(np.radians(dip)), np.cos(np.radians(dip))
 Wf = 40e3
@@ -76,7 +86,8 @@ for j in range(ne):
         side = "hw" if i < i0 else "fw"
         # (i, j) -> (i, j+1) -> (i+1, j+1) -> (i+1, j): counter-clockwise; edges 1 xi_i, 2 eta_{j+1},
         # 3 xi_{i+1}, 4 eta_j
-        elems.append((node(i, j, side), node(i, j + 1, side), node(i + 1, j + 1, side), node(i + 1, j, side)))
+        elems.append((node(i, j, side), node(i, j + 1, side), node(i + 1, j + 1, side), node(i + 1, j, side),
+                      2 if kv > 0.0 and i in (i0 - 1, i0) else 1))
         eidx[(i, j)] = len(elems)
 bnd = {2: [(eidx[(i, ne - 1)], 2) for i in range(nx)],
        3: [(eidx[(nx - 1, j)], 3) for j in range(ne)],
@@ -90,7 +101,7 @@ with open(os.path.join(d, "bp3_dip.mesh2d"), "w") as f:
         f.write("%d %.6f %.6f\n" % (k + 1, x, z))
     f.write("EID NODES TAG\n")
     for k, e in enumerate(elems):
-        f.write("%d %d %d %d %d 1\n" % ((k + 1,) + e))
+        f.write("%d %d %d %d %d %d\n" % ((k + 1,) + e))
     for t in sorted(bnd):
         f.write("BCTAG NBEL\n%d %d\nBID EID EDGE\n" % (t, len(bnd[t])))
         for k, (el, ed) in enumerate(bnd[t]):
@@ -111,6 +122,13 @@ old_a = par[par.index("&DIST_LINEAR n=4, dim=1 /\n  0.0d0     0.010d0"):par.inde
 par = par.replace(old_a, ztable([(0.0, 0.010), (15000.0, 0.010), (18000.0, 0.025), (40000.0, 0.025)]) + "\n")
 par = par.replace("# SEAS BP3-FD, dip 90 degrees, thrust; two-sided model",
                   f"# SEAS BP3-FD, dip {dip:g} degrees, thrust (mk_bp3_dip_2s.py); two-sided model")
+if kv > 0.0:
+    elast = "&MAT_ELASTIC rho=2670.d0, cp=5999.8d0, cs=3464.d0/\n"
+    assert par.count(elast) == 1
+    par = par.replace(elast, elast + f"&MATERIAL tag=2, kind='ELAST','KV' /\n{elast}&MAT_KV eta={kv}d0 /\n")
+if Tpc > 0.0:
+    assert par.count("&TIME") == 1
+    par = par.replace("&TIME", f"&BC_DYNFLT_NOR kind=2, T={Tpc}d0 /\n\n&TIME")
 ttot = f"{tend*3.15576e7:.6e}".replace("e", "d")
 par = par.replace("MESHFILE", "bp3_dip.mesh2d").replace("TTOTAL", ttot).replace("EQMAX", str(eqmax))
 par = par.replace("Courant=0.5d0", f"Courant={min(0.5, 0.5*sd):.3f}d0")   # skewed elements (sem_fsrup_dip.py)

@@ -1,6 +1,6 @@
 # 2-D fully dynamic (FD) runs with rsf_solve: best practices
 
-Started 2026-12-21 from the 2-D validation (fd_2d_validation_plan.md, results in
+Started 2026-12-21 (last change 2026-12-23) from the 2-D validation (fd_2d_validation_plan.md, results in
 fd_2d_validation.md, full record in fd_plan.md). For setting up the Cascadia QD-against-FD runs and
 any other 2-D FD study. Numbers are from walter (AMD EPYC 7532, 64 cores); "verified" means against
 sem2dpack (independent spectral-element code) unless stated.
@@ -10,19 +10,33 @@ sem2dpack (independent spectral-element code) unless stated.
 | setting | recommendation | evidence |
 |---|---|---|
 | `-fd_hp_keep` | keep the default 1 in the half plane | without it -fd_tol 1e-3 gave up to 7 percent too much slip on dipping faults, and a BP3 event 20 yr off at 30 degrees |
-| `-fd_tol` | default (1e-3 in-plane half plane, 1e-2 elsewhere) | with -fd_hp_keep, 1e-2, 1e-3, 1e-4 and 1e-6 give the same first event to 0.2 percent; antiplane converged at 1e-2 |
+| `-fd_tol` | default (1e-3 in-plane half plane; 1e-4 in-plane whole plane for curved faults and pairs that are not parallel, since 2026-12-22; 1e-2 elsewhere). With an older binary give 1e-4 for these | curved fault against Romanet and Ozawa (2021): slip 17 percent too large at 1e-2, 0.8 at 1e-4, 0.3 at 1e-5; with -fd_hp_keep, 1e-2, 1e-3, 1e-4 and 1e-6 give the same first event to 0.2 percent; antiplane converged at 1e-2 |
 | `-fd_hpdwn_win` (reflected window) | default 1.5; 1.0 for cycles where time or memory matters, after one check against 1.5 | BP3 30 and 60 degrees: 15 to 30 percent faster phases, event 1 and 2 slip within 0.01 m, times within 0.003 yr; 0.5 fails (7 percent) |
 | `-fd_tail` | default 1 | without it half-plane events 10 to 20 percent too small |
 | `-fd_ctol` | default 1e-7; give it explicitly if you set -fd_tol (it follows 1e-5 times it) | 1e-7 to 1e-5 same BP3 events |
 | `-calc_sigma_dot 1` | on for dipping faults, in QD and FD alike | BP3 eq. 15 |
 | `-rtol` / `-ts_rk_type` | 1e-6 for BP1 / BP3; Cascadia needs 1e-5 and 3bs, else the QD part aborts | -rtol 1e-8 changes BP3 events 1 and 2 in the 5th digit |
 | `-fd_vsw`, `-fd_vback`, `-vel_event` | 1e-3, 1e-4, 1e-3 m/s (defaults; -vel_event given) | BP3 afterslip agrees with sem2dpack to 1 to 2 percent |
-| parallel layout | MPI ranks with one thread each, from 32 on; OpenMP is as good at 16 | BP3 60 degrees: 16 threads 287 s, 16 ranks 318 s, 32 ranks 185 s |
+| parallel layout, straight fault in a whole space or antiplane | 1 rank, 8 threads (OMP_NUM_THREADS=8); more ranks only repeat the same work | 240 km antiplane fault (Thomas et al., 2014, set-up), first phase at 100 m: 8 threads 55 s, 16 threads 65 s; before the 2026-12-22 speed-up 231 s on 10 ranks. Needs a binary built after that change |
+| parallel layout, dipping or several faults in the half plane | MPI ranks with one thread each, from 32 on; OpenMP is as good at 16 | BP3 60 degrees: 16 threads 287 s, 16 ranks 318 s, 32 ranks 185 s |
 
 ## 2. Geometry and resolution
 
 - 100 m elements give single ruptures (d0 0.4 m, stress drop of order 10 MPa) to 0.5 percent in slip (30 degrees normal: 1.2), and
   the first two BP3 events to about 1 percent; check h*/h (20) and Lambda0/h (3) with subduction2d/check_2d_resolution.py.
+- What must be resolved depends on the question. Lambda0 = (9 pi / 32) mu' L / (b sigma), mu' = mu antiplane, mu / (1 - nu) in-plane:
+  | question | cells in Lambda0 | source |
+  |---|---|---|
+  | slip, stress drop, rupture time of one event | 3 (moving front, median: Day et al., 2005) | theirs; here slip of the first events to 1 to 5 percent at 2.8 to 3.4 cells (Thomas set-up) |
+  | peak slip rate | more than 11 | Thomas set-up, first event: 15.7 / 21.0 / 25.8 m/s at 3.4 / 6.8 / 11.3 cells |
+  | event statistics, share of ruptures crossing a barrier, FD | 22 or more; above an instability ratio (segment / h*) of about 40 perhaps never | Lambert and Lapusta (2021); one case here: with 22 cells rsf_solve and sem2dpack give the same sequence for 1000 yr (large events), with 11 it is left after the third event |
+  | the same, QD | milder, the cohesive zone does not shrink | Lambert and Lapusta (2021) |
+  Too few cells give plausible but artificial variety (extra small events, irregular large ones); so do too long time steps (Lapusta et al., 2000).
+  The statistics agreeing between two element sizes or two initial states is not proof if both are too coarse.
+- QD convergence does not show FD convergence: on the Cascadia sections QD is the same at 500 and 250 m to 0.2 percent, while FD recurrence and slip change by up to 15 percent, and the FD/QD
+  ratios by up to 0.2. Repeat every FD cycle at half the element size, and read nothing into differences smaller than that change.
+- After resampling a section compare it with the original: direction (strike) and sign of the initial shear stress per fault, length, nearly equal elements. Splays turned by
+  180 degrees went unnoticed in PD06 and PD07 (coarsen_2d.py, 2026-12-22) until the size check of the marcher stopped a run; do not work around such checks, find the cause.
 - Faults may dip as little as 10 degrees and reach the surface. Below that only with the top buried by half an element or more;
   5 degrees to the surface runs but is not confirmed and converges slowly.
 - Give a rupture test a firm start (nucleation zone well above strength or longer than critical) where faults interact.
@@ -34,6 +48,24 @@ sem2dpack (independent spectral-element code) unless stated.
   event 2) moves by tens of years with resolution in both codes (rsf_solve 100 / 50 m: 396 / 409 yr;
   sem2dpack h0 0.2 / 0.1 km: 368 / 392 yr). Compare later events statistically (recurrence interval,
   slip per event, their spread) and over several resolutions.
+- Peak slip rate is the quantity most sensitive to the element size; do not compare it between runs of different
+  resolution. Thomas et al. (2014) set-up, FD events 1 / 2: 14.4 / 19.2 m/s at 100 m, 18.2 / 25.5 m/s at 50 m (event 1 in the
+  paper, 29 m: 27.3 m/s), while the slip changes by 1 / 5 percent (1.740 / 3.265 m and 1.753 / 3.427 m).
+- Compare QD and FD, or two codes, with one event finder applied to all curves over long series (20 or more large
+  events), and give the standard error. "Mean stress drop" depends on which events count as large, so state the threshold.
+- Compare QD with QD first. If the QD runs of two codes differ, the set-up differs, and FD against FD says nothing about the
+  FD code until that is found. In order: (1) mean stress against time before the first event (elasticity, loading, friction; not
+  chaotic), (2) time, side and slip of the first event (initial state, nucleation, resolution), (3) loading rate and
+  event statistics over 20 or more large events. Case: Thomas et al. (2014), fd_2d_validation.md.
+- A match in QD does not carry over to FD: with the Thomas et al. (2014) set-up at 36 GPa and 100 m, QD matches the paper in all event statistics but the patch crossing, FD only
+  in the first event. Test FD statistics separately, at a second element size and from a second initial state, before reading anything into them.
+- Leave out the start-up when averaging: on the Cascadia sections FD takes two to four events to settle (first event up to twice as large, then a
+  small one), QD one or two. Average the last events, and check that they are steady.
+- State the initial state variable, not only stress and slip rate. A uniform slip rate turns a higher prestress into a higher
+  state, a stronger fault: it moved the first event to the wrong side of the fault and by up to 5 yr.
+- Repeating the fault every 480 km (240 km of friction, Vpl between, as Kaneko et al., 2010) instead of one fault with
+  back-slip changes the mean stress before the first event by less than 0.01 MPa: one fault is enough. Copies without sections
+  sliding at Vpl between them are wrong: nothing loads the middle one.
 - Use the same definitions on both sides: onset at max slip rate 1e-3 m/s; slip over the same
   interval (a record before onset at the same lead time on both sides); the same depth windows. Know
   each code's output spacing: sem2dpack writes nothing between the end of its dynamic phase and its
@@ -47,8 +79,8 @@ sem2dpack (independent spectral-element code) unless stated.
   0.39 / 2.9 GB; 25 m 22 GB. The half plane costs far more than the whole plane (one thread: about 100 times), and only it is threaded.
 - In cycles the history sums dominate, not the tables: PD13 at 250 m (2026-12-07) 570 s tables, 1032 s per phase, 758 s of it history.
 - Halving the element size costs 7 to 10 times the time and memory.
-- sem2dpack (one core) is not slower at equal accuracy for a single rupture; it has no threads, and its cycle branch no ready
-  set-up for dipping faults.
+- sem2dpack (one core) is not slower at equal accuracy for a single rupture; it has no threads, and its cycle branch
+  is not reliable on dipping faults (section 6).
 
 ## 5. Running checks on a shared machine
 
@@ -61,11 +93,15 @@ sem2dpack (independent spectral-element code) unless stated.
 
 - Vertical faults: one-sided (antisymmetric) and two-sided models agree; dipping faults need the
   two-sided skewed mesh (sem_fsrup_dip.py, mk_bp3_dip_2s.py) with Courant min(0.5, 0.5 sin(dip)).
+- Cycles on dipping faults: sem2dpack's strength follows the normal stress at once, which is unstable at the grid scale on a dipping fault. Kelvin-Voigt rows and a small Courant number
+  do not cure it; a delay (BC_DYNFLT_NOR kind 2, last argument of mk_bp3_dip_2s.py) does for the first event at 60 degrees (later ones depend on the delay; 30 degrees fails). Vary the delay. rsf_solve needs none in these cases.
 - Check sem2dpack's own convergence (two element sizes) before blaming rsf_solve: in BP3 its
   third event moved from 368 to 392 yr between h0 0.2 and 0.1 km (rsf_solve's also moves, section 3).
 
+- Before comparing, check when a run was made against the last change of the code (fd_checks/validation/runs.txt): on 2026-12-23 a run from before a fix was taken as our reference.
+
 ## 7. Open
 
-- Independent check of dipping cycles (sem2dpack cycle branch with Kelvin-Voigt rows, or published BP3-FD results).
+- Independent check of dipping cycles beyond the first event at 60 degrees (which agrees), and at 30 degrees: published BP3-FD results.
 - Non-parallel and joining faults against an independent code; dips below 10 degrees to the surface.
 - The reflected tail beyond its window (normal stress set to its static value there).

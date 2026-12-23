@@ -11,7 +11,8 @@ Wf = float(sys.argv[2]) if len(sys.argv) > 2 else 40e3
 MU = 3.2038e10
 hdr = open(f"{d}/Flt05_sem2d.hdr").read().split("\n")
 nx, nd = map(int, hdr[1].split())
-x = np.loadtxt(f"{d}/Flt05_sem2d.hdr", skiprows=4)[:, 0]
+x = np.loadtxt(f"{d}/Flt05_sem2d.hdr", skiprows=4)
+x = np.hypot(x[:, 0], x[:, 1])                # distance down dip
 raw = np.fromfile(f"{d}/Flt05_sem2d.dat", dtype=np.float32)
 rec = nx + 2
 nrec = len(raw)//rec

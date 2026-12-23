@@ -65,7 +65,7 @@ in-plane results are being redone with the fixed code (section 4).
 |---|---|---|
 | antiplane FD cycles (BP1-FD) | SEAS community (Erickson et al. 2023, BSSA 113, 499-523), sem2dpack | events at 196.37, 302.57 yr (rsf_solve, 50 m) against sem2dpack 195.88, 300.39 yr; QD/FD recurrence 77.7 / 112.6 yr (community about 78 / 120) |
 | antiplane FD first-event slip | sem2dpack (independent spectral-element code) | slip at 0, 5, 10, 12.5, 15 km down dip within 0.4 to 4.5 percent; mean 1.5650 against 1.5656 m |
-| antiplane QD-FD contrast | Thomas et al. (2014, JGR 119, 1986-2004), standard rate and state | FD/QD stress-drop ratio 1.37 (theirs 1.27); peak slip rates 15-26 m/s FD against 2-3 m/s QD (theirs about 25 / 3); FD fewer events, lower prestress, more ruptures through the VS patch, as theirs |
+| straight fault, QD-FD contrast | Thomas et al. (2014, JGR 119, 1986-2004), standard rate and state | QD matches with a stiffness of 36 GPa instead of the stated 30 (large events one per 109 yr, theirs 108; released stress 18.0 kPa/yr, theirs 19.4; at 30 GPa 156 yr and 14.0). FD: first event matches at 36 GPa (drop 2.35 MPa, theirs 2.38); later statistics do not at 100 and 50 m (large events one per 156 and 172 yr, theirs 122; drop 2.13 and 2.26, theirs 1.96); 30 m to 2600 yr under way, two initial states. See fd_2d_validation.md; numbers of 2026-12-08 superseded |
 | in-plane QD with normal-stress coupling (BP3-QD) | SEAS community, HBI station data | 30 thrust 64.65 / 86.53 yr (HBI 64.68 / 86.58); 60 thrust 4-cycle 63.2, 87.1, 90.8, 97.5 (paper about 60, 87, 90, 95); 60 normal 95.03 yr; 90 degrees 89.94 yr |
 | 3-D TPV14 main fault | SCEC | converging with resolution (250 m: 4.94 s and 4.47 m against 4.72 s and 4.69 m); the branch does not (open, section 6) |
 
@@ -115,7 +115,10 @@ treatment) the window tolerance changes BP3's first event by 1e-4 and the second
 | BP3-FD 90 degrees, afterslip (step 6) | sem2dpack | 1 to 2 percent from 36 days to 10 yr at 17.5 to 25 km (cmp_afterslip.py) |
 | BP3-FD 90 degrees to 600 yr (step 6) | sem2dpack h0 0.2 km one- and two-sided, h0 0.1 km | events 1, 2 agree; event 3 is resolution-sensitive in both codes (sem2dpack 368 yr at h0 0.2, 392 yr at h0 0.1; rsf_solve 396 / 409 yr at 100 / 50 m, at -fd_tol 1e-2, before the new default). Neither code is converged there, so this is no verification of event 3 |
 | dipping single faults, 60 and 30 degrees, one and two faults (step 4) | sem2dpack, two-sided skewed mesh, kv 0.2 | defaults, 100 m: 0.2 to 0.5 percent (30 degrees normal 1.2); two faults 0.3 to 1.8 percent (fd_2d_validation.md, top) |
-| dipping BP3 cycles | same code at -fd_tol 1e-6 | event 1 within 0.2 percent, event 2 within 0.01 yr at 30 and 60 degrees; no independent reference (sem2dpack's cycle branch blew up at 60 degrees) |
+| dipping BP3 cycles | same code at -fd_tol 1e-6 | event 1 within 0.2 percent, event 2 within 0.01 yr at 30 and 60 degrees; against sem2dpack (2026-12-23, needs a delay between normal stress and strength): 60 degrees, event 1 within 0.6 percent in mean slip and in time; event 2 not (sem2dpack's depends on the delay); 30 degrees no usable reference; ours at 100 against 50 m: event 1 within 1.0 percent, event 2 within 0.2 percent at 60 degrees, 0.9 yr and 18 percent of a 0.2 m slip at 30 |
+| Thomas et al. (2014) geometry, L 26 mm, 36 GPa, 50 m (22 cells in Lambda0) | sem2dpack cycle branch, 0.5 km elements | same sequence for 1000 yr: large events within 1.6 percent in time, 0.8 / 2.3 / 14 percent in slip; small events differ by up to a factor of 3 in slip (fd_2d_validation.md) |
+| Thomas et al. (2014) as published, L 8 mm, at 36 GPa (they state 30) | their figures | QD statistics agree but the patch crossing; FD first event agrees, later FD statistics do not at 100 and 50 m (3 to 7 cells); 30 m to 2600 yr running |
+| Romanet and Ozawa (2021), curved in-plane fault, whole plane | their Figure data | FD slip within 0.8 percent at -fd_tol 1e-4 (new default there), 17 percent too large at 1e-2; QD 0.7 percent |
 
 Changed defaults: `-fd_tol` is 1e-3 in the in-plane half plane since 2026-12-21 (1e-2 elsewhere;
 `-fd_ctol` stays 1e-7). sem2dpack on skewed meshes needs Courant min(0.5, 0.5 sin(dip)) (30 degrees
@@ -130,8 +133,8 @@ cycles from before that date have to be redone if they are used. Runs: fd_checks
 
 1. (done) sem2dpack at 20 and 15 degrees, single ruptures, thrust and normal (fd_checks/validation/s15): potency within 0.2 to 1.2 percent.
    sem2dpack itself still changes by 1.3 percent from 400 to 200 m (15 degrees, 2.4 km nucleation zone).
-2. An independent dipping cycle: Kelvin-Voigt rows in mk_bp3_dip_2s.py (the cycle branch has to support them in its quasi-static
-   steps; not checked), or published BP3-FD results.
+2. An independent dipping cycle: done for event 1 at 60 degrees (fd_2d_validation.md, 2026-12-23). Open: event 2 (ours is the same at 100 and 50 m; h0 0.1 km of sem2dpack running), 30 degrees
+   (sem2dpack's quasi-static steps are rough in the normal stress there; published BP3-FD results would be better).
 3. Close the gap between the validation and Cascadia. Done: planar faults down to 15 degrees and two parallel faults against sem2dpack, a very
    small kink against the straight fault. The Cascadia megathrust dips 3 to 25 degrees (median 9 in PD06 and PD07, 25 in PD13), is
    curved, and interacts with splays: dips below 15 degrees, real curvature and non-parallel splays are not checked independently.
@@ -144,9 +147,9 @@ cycles from before that date have to be redone if they are used. Runs: fd_checks
       in fsrup.
    c. Curved fault: one planar fault cut into two segments with a very small kink must reproduce the
       unbroken one (as done in 3-D).
-4. Cascadia: PD13 done (cascadia_2d_qd_fd.md, 2026-12-22): with inertia 57 percent longer recurrence and 72 percent more slip per event with
-   evolving normal stress, 24 and 31 percent with fixed normal stress. Next, after discussion with Thor: PD06 and PD07 at 250 m; the
-   dependence on b - a and sigma. run_cascadia_cycles.sh writes to the repository root; use run_2d_cascadia.sh with an output directory.
+4. Cascadia (cascadia_2d_qd_fd.md, section 5): PD13 at 250 m, evolving normal stress, 59 percent longer recurrence and 64 percent more slip per event with inertia (fixed 29 and 39); PD06 and PD07 at 500 m
+   3 to 16 and 15 to 19 percent. No trend with b - a or sigma. Next: PD07 and PD06 fixed at 250 m (running or queued), why PD13 differs from PD06 and PD07. run_cascadia_cycles.sh writes to the
+   repository root; use run_2d_cascadia.sh with an output directory.
 5. The orientation study (run_orient2d.sh) with the fixed code.
 6. Tail treatment for the Toeplitz builder (fd_pair_build: parallel straight pairs, whole plane and
    stepovers); reflected tail beyond -fd_hpdwn_win 1.5. Small in BP3, not quantified for stepovers.

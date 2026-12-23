@@ -1062,6 +1062,7 @@ $(ODIR)/ex_dense_v2.o:	ex_dense_v2.c $(GEN_P_INC)
 # evaluated, with OpenMP threads; rsf_fd.o reports the thread count
 $(ODIR)/fd_tables.o: CFLAGS += $(OPENMP_FLAGS)
 $(ODIR)/rsf_fd.o: CFLAGS += $(OPENMP_FLAGS)
+$(ODIR)/fd_march.o: CFLAGS += $(OPENMP_FLAGS)
 $(ODIR)/fd_hpdwn.o: CFLAGS += $(OPENMP_FLAGS)
 $(ODIR)/fd_hpcdh.o: CFLAGS += $(OPENMP_FLAGS)
 # complex products without C99 Annex G's inf/nan recovery in the fully dynamic code: the

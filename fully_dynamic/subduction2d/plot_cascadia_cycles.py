@@ -29,15 +29,10 @@ def read_series(fn):
         magic, ncell, nfield = struct.unpack("3i", f.read(12))
         if magic != 0x52534631:
             raise ValueError(fn + ": not an rsf_solve series file")
-        rec = 8 + 4*nfield*ncell
-        data = f.read()
-    nrec = len(data)//rec
-    t = np.empty(nrec)
-    fld = np.empty((nfield, nrec, ncell), dtype=np.float32)
-    for k in range(nrec):
-        o = k*rec
-        t[k] = struct.unpack_from("d", data, o)[0]
-        fld[:, k, :] = np.frombuffer(data, dtype=np.float32, count=nfield*ncell, offset=o + 8).reshape(nfield, ncell)
+    r = np.memmap(fn, dtype=[("t", "<f8"), ("f", "<f4", (nfield, ncell))], mode="r", offset=12,
+                  shape=((os.path.getsize(fn) - 12)//(8 + 4*nfield*ncell),))
+    t = np.array(r["t"])
+    fld = np.array(r["f"]).transpose(1, 0, 2)
     return t/3.15576e7, fld
 
 

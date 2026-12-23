@@ -6,6 +6,9 @@
 #include "fd_march.h"
 #include "fd_opts.h"
 #include <time.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 double fd_prof[8];   /* history, static, solve, push, history gather (MPI), other, prefix moments, dense products: seconds (-fd_profile) */
 static double fd_now(void)
 {
@@ -15,13 +18,17 @@ static double fd_now(void)
 }
 
 
-/* in-place radix-2 FFT along the first index of a [F][M] array (rows of M
+/* columns (wavenumbers) per chunk of the threaded loops over the Toeplitz history: a chunk stays in the first-level cache */
+#define FD_MCHUNK 256
+
+/* columns m0 .. m1-1 (at most FD_MCHUNK) of an in-place radix-2 FFT along the first index of a [F][M] array (rows of M
    complex values), batched over the M columns so that every butterfly is a
    contiguous, vectorisable loop; sign -1 forward, +1 backward (unnormalised) */
-static void fft_rows(double _Complex *a, int F, int M, int sign)
+static void fft_rows_part(double _Complex *a, int F, int M, int m0, int m1, int sign)
 {
   int i, j, bit, len, half, h, m;
-  double _Complex *tmp = (double _Complex *)malloc(sizeof(double _Complex) * (size_t)M), w, wl;
+  double _Complex tmp[FD_MCHUNK], w, wl;
+  size_t nb = sizeof(double _Complex) * (size_t)(m1 - m0);
   _Complex double *u;
   _Complex double *v;
   _Complex double t;
@@ -30,9 +37,9 @@ static void fft_rows(double _Complex *a, int F, int M, int sign)
       j ^= bit;
     j ^= bit;
     if(i < j){
-      memcpy(tmp, a + (size_t)i * M, sizeof(double _Complex) * M);
-      memcpy(a + (size_t)i * M, a + (size_t)j * M, sizeof(double _Complex) * M);
-      memcpy(a + (size_t)j * M, tmp, sizeof(double _Complex) * M);
+      memcpy(tmp, a + (size_t)i * M + m0, nb);
+      memcpy(a + (size_t)i * M + m0, a + (size_t)j * M + m0, nb);
+      memcpy(a + (size_t)j * M + m0, tmp, nb);
     }
   }
   for(len = 2; len <= F; len <<= 1){
@@ -43,7 +50,7 @@ static void fft_rows(double _Complex *a, int F, int M, int sign)
       for(h = 0; h < half; h++){
         u = a + (size_t)(i + h) * M;
         v = a + (size_t)(i + h + half) * M;
-        for(m = 0; m < M; m++){
+        for(m = m0; m < m1; m++){
           t = w * v[m];
           v[m] = u[m] - t;
           u[m] = u[m] + t;
@@ -52,7 +59,15 @@ static void fft_rows(double _Complex *a, int F, int M, int sign)
       }
     }
   }
-  free(tmp);
+}
+
+/* the same for all M columns, in chunks of columns shared by nthr threads (the result does not depend on nthr) */
+static void fft_rows(double _Complex *a, int F, int M, int sign, int nthr)
+{
+  int c, nc = (M + FD_MCHUNK - 1) / FD_MCHUNK;
+#pragma omp parallel for schedule(static) num_threads(nthr) if(nthr > 1)
+  for(c = 0; c < nc; c++)
+    fft_rows_part(a, F, M, c * FD_MCHUNK, (c + 1) * FD_MCHUNK < M ? (c + 1) * FD_MCHUNK : M, sign);
 }
 
 
@@ -69,7 +84,7 @@ static void form_window(struct fd_sys *s, int k, long j)
     else
       memset(Xs + (size_t)rr * s->M, 0, sizeof(double _Complex) * s->M);
   }
-  fft_rows(Xs, s->F, s->M, -1);
+  fft_rows(Xs, s->F, s->M, -1, s->nthr);
   s->Xj[k][sl] = j;
 }
 
@@ -87,6 +102,11 @@ struct fd_sys *fd_sys_create(struct fd_seglist *segs, struct fd_pair **pairs, in
   s->segs = segs;
   s->pairs = pairs;
   s->nseg = segs->nseg;
+#ifdef _OPENMP
+  s->nthr = omp_get_max_threads();
+#else
+  s->nthr = 1;
+#endif
   s->mode = mode;
   s->dt = dt;
   s->nsrc = nsrc > 0 ? nsrc : segs->nseg;
@@ -249,6 +269,8 @@ void fd_sys_free(struct fd_sys *s)
     free(s->ops[k].ipm);
     free(s->ops[k].wx);
     free(s->ops[k].wy);
+    free(s->ops[k].j0);
+    free(s->ops[k].j1);
     free(s->ops[k].Cs);
     free(s->ops[k].Cn);
   }
@@ -535,7 +557,7 @@ int fd_sys_set_conv(struct fd_sys *s, int B, int kmax)
             else
               memset(H + (size_t)q * s->M, 0, sizeof(double _Complex) * s->M);
           }
-          fft_rows(H, s->F, s->M, -1);
+          fft_rows(H, s->F, s->M, -1, s->nthr);
         }
       }
     }
@@ -578,10 +600,11 @@ static void far_block(struct fd_sys *s, int k, int a, long c)
       if(s->Xj[a][j % s->nslot[a]] != j)
         form_window(s, a, j);   /* lazy (hybrid mode) */
       Xw = s->X[a] + (size_t)(j % s->nslot[a]) * s->M * s->F;
+#pragma omp parallel for schedule(static) num_threads(s->nthr) if(s->nthr > 1)
       for(m = 0; m < s->M * s->F; m++)
         Z[m] += H[m] * Xw[m];
     }
-    fft_rows(Z, s->F, s->M, +1);
+    fft_rows(Z, s->F, s->M, +1, s->nthr);
     {
       Y = comp ? s->Yn[k] : s->Ys[k];                    /* [i][m] */
       for(f = 0; f < s->B * s->M; f++)
@@ -589,6 +612,32 @@ static void far_block(struct fd_sys *s, int k, int a, long c)
     }
   }
   s->cblk[k] = c;
+}
+
+/* the direct part of a Toeplitz pair's history, added to s->w1 (shear) and s->w2 (normal): sum over the lags l = lag0 .. lmax of
+   the table's spectrum times the slice next - l of the ring; wavenumbers in chunks shared by s->nthr threads, the sum over
+   the lags in the same order for any number of threads */
+static void toeplitz_lags(struct fd_sys *s, const struct fd_pair *p, const double _Complex *hist, long next, int lag0, int lmax)
+{
+  int c, l, m, m0, m1, nc = (s->M + FD_MCHUNK - 1) / FD_MCHUNK;
+  const _Complex double *Vh;
+  const _Complex double *W;
+#pragma omp parallel for schedule(static) private(l, m, m0, m1, Vh, W) num_threads(s->nthr) if(s->nthr > 1)
+  for(c = 0; c < nc; c++){
+    m0 = c * FD_MCHUNK;
+    m1 = m0 + FD_MCHUNK < s->M ? m0 + FD_MCHUNK : s->M;
+    for(l = lag0; l <= lmax; l++){
+      Vh = hist + (size_t)((next - l) % s->Lbuf) * s->M;
+      W = p->Ws_hat + (size_t)(l - 1) * s->M;
+      for(m = m0; m < m1; m++)
+        s->w1[m] += W[m] * Vh[m];
+      if(p->has_normal){
+        W = p->Wn_hat + (size_t)(l - 1) * s->M;
+        for(m = m0; m < m1; m++)
+          s->w2[m] += W[m] * Vh[m];
+      }
+    }
+  }
 }
 
 /* history term at the end of a step of k = lag0 - 1 fine substeps that
@@ -601,7 +650,7 @@ static void far_block(struct fd_sys *s, int k, int a, long c)
 void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
 {
   double tg;
-  int a, b, l, lmax, pos, nseg, q, i, m, hk, sh = lag0 - 1, use_far;
+  int a, b, l, lmax, q, i, m, hk, sh = lag0 - 1, use_far;
   struct fd_pair *p;
   int nr;
   int nsr;
@@ -624,9 +673,6 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
   double fac;
   const _Complex double *An_2;
   const _Complex double *Bn;
-  const _Complex double *Vh_2;
-  const _Complex double *Ws_2;
-  const _Complex double *Wn_2;
   long T;
   long cb;
   int kk_2;
@@ -754,23 +800,7 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
       memset(s->w1, 0, sizeof(double _Complex) * s->M);
       if(p->has_normal)
         memset(s->w2, 0, sizeof(double _Complex) * s->M);
-      l = lag0;
-      while(l <= lmax){
-        pos = (hk + sh - l) % s->Lbuf;
-        nseg = lmax - l + 1 < pos + 1 ? lmax - l + 1 : pos + 1;
-        for(q = 0; q < nseg; q++){
-          Vh_2 = s->hist[a] + (size_t)(pos - q) * s->M;
-          Ws_2 = p->Ws_hat + (size_t)(l - 1 + q) * s->M;
-          for(m = 0; m < s->M; m++)
-            s->w1[m] += Ws_2[m] * Vh_2[m];
-          if(p->has_normal){
-            Wn_2 = p->Wn_hat + (size_t)(l - 1 + q) * s->M;
-            for(m = 0; m < s->M; m++)
-              s->w2[m] += Wn_2[m] * Vh_2[m];
-          }
-        }
-        l += nseg;
-      }
+      toeplitz_lags(s, p, s->hist[a], (long)hk + sh, lag0, lmax);
       if(use_far){
         T = (long)hk + sh;
         cb = T / s->B;
@@ -827,15 +857,20 @@ void fd_sys_static(struct fd_sys *s, const double *delta, double *ts, double *tn
   double b;
   const double *rs;
   const double *rn;
+#pragma omp parallel for schedule(static) private(j, a, b, rs, rn) num_threads(s->nthr) if(s->nthr > 1)
   for(i = 0; i < s->N; i++){
     a = 0.0;
     b = 0.0;
     rs = s->Ks + (size_t)i * s->N;
-    rn = s->Kn + (size_t)i * s->N;
-    for(j = 0; j < s->N; j++){
-      a += rs[j] * delta[j];
-      b += rn[j] * delta[j];
-    }
+    if(s->has_normal){
+      rn = s->Kn + (size_t)i * s->N;
+      for(j = 0; j < s->N; j++){
+        a += rs[j] * delta[j];
+        b += rn[j] * delta[j];
+      }
+    }else                                          /* antiplane: no normal stress */
+      for(j = 0; j < s->N; j++)
+        a += rs[j] * delta[j];
     ts[i] = a;
     if(tn)
       tn[i] = b;
@@ -992,6 +1027,36 @@ static int op_band_solve(struct fd_ops *op, int N, double *ab, const double *rhs
   return info;
 }
 
+/* the first and last nonzero column of each row over the operators of op (waves reach only the neighbourhood within a step);
+   dense_mult skips the zeros outside */
+static void op_ranges(struct fd_ops *op, int N)
+{
+  int i, j, a, b, c;
+  const double *A[4];
+  A[0] = op->Ks;
+  A[1] = op->Kn;
+  A[2] = op->Cs;
+  A[3] = op->Cn;
+  op->j0 = (int *)malloc(sizeof(int)*N);
+  op->j1 = (int *)malloc(sizeof(int)*N);
+  for(i = 0; i < N; i++){
+    a = N;
+    b = -1;
+    for(c = 0; c < 4; c++){
+      if(!A[c])
+        continue;
+      for(j = 0; j < a; j++)
+        if(A[c][(size_t)i*N + j] != 0.0)
+          a = j;
+      for(j = N - 1; j > b; j--)
+        if(A[c][(size_t)i*N + j] != 0.0)
+          b = j;
+    }
+    op->j0[i] = a;
+    op->j1[i] = b;
+  }
+}
+
 /* K_k = sum_{l<=k} W[l] + k Ks dt, dense in segment order, plus its band */
 struct fd_ops *fd_sys_ops(struct fd_sys *s, int k)
 {
@@ -1057,6 +1122,7 @@ struct fd_ops *fd_sys_ops(struct fd_sys *s, int k)
       op->Kn[i] = 0.0;
   }
   op_band(s, op);
+  op_ranges(op, s->N);
   s->nops++;
   return op;
 }
@@ -1145,12 +1211,14 @@ struct fd_ops *fd_sys_ops_nl(struct fd_sys *s, int k)
       op->Cn[ii] = 0.0;
   }
   op_band(s, op);
+  op_ranges(op, s->N);
   s->nops++;
   return op;
 }
 
 /* ---------------- slip weakening ---------------- */
-static void dense_mult(int N, const double *A, const double *x, double *y)
+/* y = A x, A one of the operators of op */
+static void dense_mult(const struct fd_ops *op, int N, const double *A, const double *x, double *y)
 {
   int i, j;
   double a;
@@ -1158,7 +1226,7 @@ static void dense_mult(int N, const double *A, const double *x, double *y)
   for(i = 0; i < N; i++){
     a = 0.0;
     r = A + (size_t)i * N;
-    for(j = 0; j < N; j++)
+    for(j = op->j0[i]; j <= op->j1[i]; j++)
       a += r[j] * x[j];
     y[i] = a;
   }
@@ -1184,7 +1252,7 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
   int ib;
   /* normal stress with the guessed slip rate */
   if(normal_coupling){
-    dense_mult(N, op->Kn, Vguess, tmp);
+    dense_mult(op, N, op->Kn, Vguess, tmp);
     for(i = 0; i < N; i++)
       sig[i] = sigma0[i] + s->nsign * (Hn[i] + tmp[i]);
   }else
@@ -1274,7 +1342,7 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
     if(V[i] < 0.0)
       V[i] = 0.0;
   if(normal_coupling){
-    dense_mult(N, op->Kn, V, tmp);
+    dense_mult(op, N, op->Kn, V, tmp);
     for(i = 0; i < N; i++)
       sigma[i] = sigma0[i] + s->nsign * (Hn[i] + tmp[i]);
   }else
@@ -1373,14 +1441,14 @@ static int fd_step_slipweak_nl(struct fd_sys *s, struct fd_state *st, struct fd_
   memcpy(Vold, st->V, sizeof(double) * N);
   fd_sys_static(s, st->delta, st->H, st->Hn);
   fd_sys_history(s, k + 1, st->hs, st->hn);
-  dense_mult(N, op->Cs, Vold, st->work);
+  dense_mult(op, N, op->Cs, Vold, st->work);
   for(i = 0; i < N; i++){
     st->H[i] += st->tau0[i] + st->taudot[i] * t1 + st->hs[i] + st->work[i];
     st->Hn[i] += st->Hn_dot[i] * t1 + st->hn[i];
     d1[i] = st->delta[i] + 0.5 * dt * Vold[i];     /* slip at t1 = d1 + (dt/2) V */
   }
   if(st->normal_coupling){                         /* normal stress: Hn + Cn V_old + Bn V */
-    dense_mult(N, op->Cn, Vold, st->work);
+    dense_mult(op, N, op->Cn, Vold, st->work);
     for(i = 0; i < N; i++)
       st->Hn[i] += st->work[i];
   }
@@ -1692,16 +1760,16 @@ static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd
   tp1 = fd_now();
   fd_prof[0] += tp1 - tp0;
   tp0 = tp1;
-  dense_mult(N, op->Cs, Vold, Vs);
+  dense_mult(op, N, op->Cs, Vold, Vs);
   for(i = 0; i < N; i++){
     st->H[i] += st->tau0[i] + st->taudot[i] * t1 + st->hs[i] + Vs[i];
     st->Hn[i] += st->Hn_dot[i] * t1 + st->hn[i];
   }
   if(st->normal_coupling){                         /* normal stress: Hn + Cn V_old + Bn V */
-    dense_mult(N, op->Cn, Vold, Vs);
+    dense_mult(op, N, op->Cn, Vold, Vs);
     for(i = 0; i < N; i++)
       st->Hn[i] += Vs[i];
-    dense_mult(N, op->Kn, Vold, sig);
+    dense_mult(op, N, op->Kn, Vold, sig);
     for(i = 0; i < N; i++)
       sig[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
   }
@@ -1710,7 +1778,7 @@ static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd
     psi_s[i] = fd_rsf_psi_advance(f, i, st->psi[i], Vold[i], Vold[i], dt);
   fd_rsf_solve(f, s, op, st->H, sig, psi_s, Vold, Vs);
   if(st->normal_coupling){
-    dense_mult(N, op->Kn, Vs, sig);
+    dense_mult(op, N, op->Kn, Vs, sig);
     for(i = 0; i < N; i++)
       sig[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
   }
@@ -1725,7 +1793,7 @@ static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd
   for(i = 0; i < N; i++)
     st->tau[i] = st->H[i] + Vs[i];
   if(st->normal_coupling){
-    dense_mult(N, op->Kn, st->V, sig);
+    dense_mult(op, N, op->Kn, st->V, sig);
     for(i = 0; i < N; i++)
       st->sigma[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
   } else
@@ -1780,7 +1848,7 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
   }
   /* predictor */
   if(st->normal_coupling){
-    dense_mult(N, op->Kn, st->V, sig);
+    dense_mult(op, N, op->Kn, st->V, sig);
     for(i = 0; i < N; i++)
       sig[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
   } else
@@ -1791,7 +1859,7 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
   fd_rsf_solve(f, s, op, st->H, sig, psi_s, st->V, Vs);
   /* corrector */
   if(st->normal_coupling){
-    dense_mult(N, op->Kn, Vs, sig);
+    dense_mult(op, N, op->Kn, Vs, sig);
     for(i = 0; i < N; i++)
       sig[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
   }
@@ -1806,7 +1874,7 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
   for(i = 0; i < N; i++)
     st->tau[i] = st->H[i] + Vs[i];
   if(st->normal_coupling){
-    dense_mult(N, op->Kn, st->V, sig);
+    dense_mult(op, N, op->Kn, st->V, sig);
     for(i = 0; i < N; i++)
       st->sigma[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
   } else

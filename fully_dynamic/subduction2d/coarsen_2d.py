@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Resample a 2-D interact geometry with its rate-and-state input files to coarser, nearly equal
 elements (for fully dynamic tests at a coarser element size, fd_plan.md M7). Each group is taken
-as a polyline through its elements in file order; its arc length S is cut into nb = round(S/h)
+as a polyline through its elements, along their tangents (strike), whatever their order in the file, so that the new elements
+keep the direction of the old ones and with it the signs of shear stress and slip; its arc length S is cut into nb = round(S/h)
 equal pieces, h the target element length; a new element is the chord between the ends of a
 piece. Per-element inputs (rsf_ab.in, rsf_dc.in, rsf_sigma.in, rsf_vpl.in, rsf_ic.in) are
 averaged over the old elements, weighted by their overlap with the piece along the arc.
@@ -31,8 +32,13 @@ rows = []
 out = {fn: [] for fn in files}
 for k in np.unique(grp):
     idx = np.where(grp == k)[0]
+    if len(idx) > 1 and np.sum((g[idx[-1], :2] - g[idx[0], :2])*t[idx].mean(axis=0)) < 0.0:
+        idx = idx[::-1]                                      # listed against the tangent (splays of PD06, PD07)
     p0 = g[idx, :2] - hl[idx, None]*t[idx]
     p1 = g[idx, :2] + hl[idx, None]*t[idx]
+    gap = np.hypot(*(p0[1:] - p1[:-1]).T).max() if len(idx) > 1 else 0.0
+    if gap > 0.1*hl[idx].min():
+        sys.exit(f"coarsen_2d: group {k}: elements are not end to end along their tangents (gap {gap:.3g} m)")
     vert = np.vstack([p0[:1], p1])                           # polyline through the element ends
     seg = 2.0*hl[idx]
     s = np.concatenate([[0.0], np.cumsum(seg)])
