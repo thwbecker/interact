@@ -12,9 +12,10 @@ slip    0.02  0.200         none up to 362         none up to 180         none u
 slip    0.02  0.300            256 to 362*             166 to 235         120.7 to 170.7      362
 slip    0.02  0.400             181 to 256             160 to 226         116.2 to 164.3      256
 slip    0.02  0.500            181 to 256*             230 to 326         167.3 to 236.6      256
-slip    0.02  0.625        none up to 128*         none up to 290         none up to 128      128
-slip    0.02  0.750         none up to 64*         none up to 326          none up to 64       64
-slip    0.02  0.875          none up to 16         none up to 326          none up to 16       16
-slip    0.01  0.300             181 to 256             118 to 166          85.4 to 120.7      256
+slip    0.02  0.625            128 to 181*             290 to 410         128.0 to 181.0      181
+slip    0.02  0.750              64 to 90*             326 to 458           64.0 to 90.0       90
+slip    0.02  0.875         none up to 23*         none up to 469          none up to 23       23
+slip    0.01  0.300             181 to 256             118 to 166          85.4 to 120.7      362
 slip    0.01  0.500             128 to 181             163 to 230         118.3 to 167.3      256
+two     0.02  0.300        none up to 256*         none up to 166         none up to 121      256
 two     0.02  0.500        none up to 181*         none up to 230         none up to 167      181

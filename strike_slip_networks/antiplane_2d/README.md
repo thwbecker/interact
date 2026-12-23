@@ -960,111 +960,121 @@ onsets. The slip-law limit follows from the resolution test: 7.7 cells
 give a wrong onset at a/b 0.5 and 0.625. The slip-law runs with 7.7 cells
 in slip_space are kept until the runs in slip_half replace them.
 
-## Why the slip law has so few partial ruptures (`energy_balance.py`, 2026-12-22, interim)
+## What controls the onset of partial ruptures (`energy_balance.py`, `tip_budget.py`, 2026-12-22, interim)
 
-Builds on Cattania's (2019, eq. 3) slip needed for a full rupture. A strip locked to depth W and loaded by slip S below it has
-K = mu S/(pi W)^(1/2) at its edge, so a rupture of fracture energy Gc can
-cross it if
-
-    S/dc > C (W/L_b)^(1/2),  C = c (2 pi g)^(1/2),  g = Gc/(b sigma dc)
-
-with c = 1: her eq. 3 with the factor 0.71 for the free surface, S = 0.71
-(2 pi W)^(1/2) Kc/mu, and Kc^2 = 2 mu Gc (mode III) give c = 0.71 2^(1/2) =
-1.00. S here is the slip deficit
-between full ruptures. As long as the slip deficit needed to nucleate an
-event exceeds C (W/L_b)^(1/2), each event breaks the whole fault; it grows
-more slowly than W^(1/2), so that partial ruptures begin at some W.
+This replaces an earlier version that compared the slip deficit of runs with
+full ruptures only with S = C (W/L_b)^(1/2), found C of 48 (aging law) and 21
+(slip law), and concluded that the slip law meets twice the resistance of its
+fracture energy, possibly from a uniform stress. That was wrong: the stress
+intensity was that of another geometry, and beyond the onset the first event
+comes at a different slip deficit than in runs with full ruptures only.
 
     ./update_figures            # phase_diagram* and energy_balance.*, runs at least 30 percent complete
     ./update_figures 1          # finished runs only
+    ./tip_budget.py rundir      # needs a run with an all-cell series
 
-- **One constant per law.** The onset lies at C of about 48 for the aging law
-  (eight a/b from 0.1 to 0.875; the onset intervals of a/b 0.1 and 0.4 miss
-  each other by 3 percent) and about 21 for the slip law (six cases with a/b
-  0.3 to 0.625 and b 0.01 and 0.02). Five of the six onset intervals of the
-  slip law share 20.5 to 20.7; the sixth (a/b 0.625) has its run with partial
-  ruptures only 26 percent complete and is not in the table yet. Of the five,
-  those at a/b 0.3 and 0.5 (b 0.02) rest on runs with partial ruptures that
-  are 34 to 39 percent complete. The finished run at a/b 0.1, W/L_inf 362 has
-  only full ruptures at 20.2 and so misses the common range by 1 to 2
-  percent. W/L_inf, W/L_b or W/L_nuc alone do not give a common onset for the
-  slip law.
-- **Fracture energy measured in the runs** (breakdown energy at the surface
-  cell): aging law g 390 to 411 for a/b 0.1 to 0.875 (W/L_b > 10), 0.93 to
-  0.99 of ln(r)^2/2; slip law g 9 to 26, 0.97 to 1.15 of ln(r), r = v
-  theta_i/dc. These are the forms of Ampuero & Rubin (2008; their eq. 45 for
-  the slip law, the integral of their eq. 6 for the aging law). The slip-law
-  value is small at small a/b because a locked fault hardly heals.
-- **Aging law:** (2 pi g)^(1/2) is 48 to 50 with g measured just below the
-  onset, against about 48: her eq. 3 with the measured fracture energy gives
-  the onset without a fitted constant.
-- **Slip law:** (2 pi g)^(1/2) is 8 to 13, about half of the observed 21. The
-  low fracture energy explains the direction and part of the shift, but a
-  slip-law rupture meets about twice the resistance (in K) that its fracture
-  energy implies.
-- **Possible reason (hypothesis): a uniform resisting stress.** Eq. 3 assumes
-  that the stress intensity from uniform stress changes vanishes over a
-  cycle. If a small resisting stress k (b - a) sigma is kept, S/dc = (2 pi g
-  W/L_b)^(1/2) + k (1 - a/b) pi W/L_b. The second term grows faster with W and
-  matters most where the fracture energy is small. With the measured g, k of
-  0.36 to 0.39 satisfies all slip-law runs, including a/b 0.1 and 0.2 without
-  partial ruptures, which one C does not quite do. This is a one-parameter
-  fit, the stress was not measured, and the same k would raise the aging-law
-  threshold by up to about 10 percent, more than the onset intervals allow at
-  some a/b. A test: at a/b 0.75, W/L_inf 90 this k gives full ruptures only,
-  one C of 21 gives partial ruptures. That run (27 percent complete) so far
-  has one rupture of 0.71 W in about every five events, which speaks against
-  the stress term with one k; its margin is about 10 percent in S.
-- **Radiation damping is not the main reason** (slip_damp10v: cs 346.4 m/s,
-  ten times the damping, a/b 0.5, events above 0.01 m/s because slip rates
-  are about ten times lower; otherwise unchanged). The onset stays at W/L_inf
-  11 to 16 with the aging law; with the slip law there are only full ruptures
-  up to 90 (C below 24.4, all finished), where a resistance
-  growing with the damping would have moved the onset to smaller W. With the
-  0.1 m/s threshold (slip_damp10) the aging-law ruptures look shorter than W
-  only because of the threshold.
-- **Two state variables, matched to the slip law** (a/b 0.5, b2/b1 1, dc1/dc2
-  0.2, so that critical stiffness and fracture energy equal those of the slip
-  law; two_r0.2): full ruptures only at W/L_inf 128 and 181, and ruptures of
-  0.6 W alternating with full ones at 256. That is the onset interval of the
-  slip law. Preliminary: 128 is finished, 181 and 256 are 30 and 14 percent
-  complete, the latter still within the part that is normally discarded, but
-  regular from the start. With
-  dc1/dc2 0.048 (two_r0.048) there are full ruptures only up to 90 so far.
-  Measured at the surface cell, g is 14 against 17 to 18 for the slip law at
-  the same W, although the parameters are matched for the fracture energy of
-  a velocity jump; the slip deficit is within 7 percent (W/L_inf 128, 181).
-- b2/b1 1 is a match only at a/b 0.5. For dc1/dc2 0.2 it is 4 at a/b 0.3,
-  13/7 at 0.4, 5/11 at 0.625 and 1/7 at 0.75, from equal critical stiffness
-  (formula in gen_antiplane.py) and b1 dc1 + b2 dc2 = b dc. Runs with these
-  values on both sides of the slip-law onset at a/b 0.3 (W/L_inf 256, 362)
-  and 0.75 (64, 90) are in progress, and at 0.625 (128, 181) waiting for
-  cores (two_matched, hmmvp). The right panel of
-  the regime diagrams shows only matched runs (two_r0.2, two_matched).
-- Expected from C = 21, in progress: partial ruptures at W/L_inf 512 for a/b
-  0.1 and 0.2 (slip_x512, hmmvp; at 362 these have full ruptures only, at C
-  20.2 and 21.1, both finished), and an onset near 90 at a/b 0.75. So far, the
-  run at a/b 0.2 has ruptures of 0.70 to 0.74 W alternating with full ones
-  after about eight full ruptures (6 percent complete), the one at a/b 0.1
-  full ruptures only (11 percent). At a/b 0.75 the run at 90 has some ruptures
-  of 0.71 W (27 percent), those at 45 and 64 full ruptures only (finished and
-  76 percent).
-- Next to the onset the slip-law sequences are regular: ruptures of 0.55 to
-  0.85 W alternate with full ones.
+**Slip needed for a full rupture.** For a stress-free crack from depth W up
+to depth h below a free surface, with slip S imposed at and below W, the
+stress intensity at the upper tip is (exact; checked with a dislocation
+calculation to 1.5 percent)
 
-Yun & Fialko (2025, doi 10.1029/2025JB031270) find fewer partial ruptures
-with the slip law in one pair of heterogeneous models and give the slower
-growth of its fracture energy as the likely reason; they do not give an onset
-for the slip law.
+    K = mu S/(pi W)^(1/2) pi/(2 F(k) (E k^2)^(1/2)),  E = h/W, k^2 = 1 - E^2
 
-Cattania (2019) expects for the slip law that shorter nucleation lengths
-favour partial and the smaller fracture energy full ruptures (her section 5);
-here the second effect wins up to the onsets above. She also finds that the
-stress left by earlier partial ruptures can stop a rupture although S exceeds
-the slip of eq. 3; this can add partial ruptures above an onset but not
-explain full ruptures only.
+This is eq. 12 of Cattania's (2019) Supporting Information. It is smallest at h =
+0.34 W, so that a rupture can reach the surface if S exceeds
 
-Not checked: fracture energy at depth; the uniform stress term.
+    S_c/dc = 0.876 (2 pi g W/L_b)^(1/2),  g = Gc/(b sigma dc)
+
+i.e. her eq. 3 with a free-surface factor phi = 0.62. She gives 0.71 (minimum of
+1.4 instead of 1.61 times the value without free surface). The likely reason,
+not confirmed, is that the elliptic integral was evaluated with k in place of k^2:
+this gives 1.43 at a crack length of 0.645 W (she states 1.4 at 0.65 W) and
+2.12 at 0.2 W, where her Fig. S3 shows about 2.15 and the exact value is
+2.36. With 0.62, her estimate for the events per cycle becomes about 0.39
+(W/L_inf)^(1/2) instead of 0.45.
+
+**Aging law: the energy balance sets the onset, without a fitted constant.**
+The first event after a full rupture stops if its slip deficit S is below S_c
+and breaks the whole fault otherwise (g measured in each run, W > 9 L_b): this
+holds for 47 of 48 runs with first events that stop and for 22 of 25 with
+first events that do not; the four exceptions are off by at most 11 percent.
+Later events are not used, as they start from the stress left by a partial
+rupture.
+
+**Slip law: the timing of nucleation sets the onset.** S_c is about 5 times
+smaller than for the aging law at the same W/L_b (g mostly 9 to 26 instead of 360 to
+430). In runs with full ruptures only (W > 9 L_b), S is at least 2.1 times S_c
+and mostly below 6 times, so that these faults could break
+completely much earlier, but no event nucleates. Hawthorne &
+Rubin (2013) and Cattania (2019) take nucleation to be frequent or to need a
+fixed slip; this does not hold here. Beyond the onset the first event comes
+much earlier: at a/b 0.5 at S/dc 115 for W/L_inf 256 instead of 327 at 181.
+In 4 of 9 runs all first events that stop have S below S_c, as
+for the aging law. In the other five some stop with S up to 1.4 S_c (a/b 0.4: 2.0
+S_c); these are 0.78 to 0.86 W long, where K for uniform slip grows with
+crack length and no rupture should stop. This is not explained.
+A longer slip deficit before a full rupture is followed by an earlier next event
+(e.g. a/b 0.4, W/L_inf 256: 215 after 555, 85 after 930), which suggests that
+the regular sequence of full ruptures becomes unstable; this is a hypothesis.
+
+The slip-law onset does not depend on the two initial states tried with
+half-size cells (a/b 0.625, W/L_inf 128: full ruptures only in both, unfinished). The
+partial ruptures there with 7.7 cells are a resolution effect.
+
+**Stress intensity from its parts** (tip_budget.py; runs near the onset
+repeated or continued with an all-cell series, slip_profiles). K from plate
+loading, stress change of the creeping and the velocity-weakening part, and
+radiation damping, against g^(1/2) measured at the same depth, h/W 0.6 to 0.1:
+
+| law | a/b | W/L_inf | S/dc | load | slide | damping | sum | g^(1/2) | K for uniform S |
+|---|---|---|---|---|---|---|---|---|---|
+| aging | 0.5 | 11 | 167 | 10 to 13 | 11 to 16 | -3 to -8 | 18.1 to 19.7 | 17.7 to 18.8 | 20 to 24 |
+| slip | 0.4 | 181 | 299 | 6 to 9 | 8 to 16 | -11 to -16 | 4.9 to 5.3 | 3.7 to 4.0 | 11 to 13 |
+| slip | 0.5 | 128 | 321 | 6 to 9 | 10 to 15 | -12 to -15 | 5.5 to 6.1 | 3.9 to 4.3 | 12 to 14 |
+
+- The budget closes to about 7 percent for the aging law. For the slip law the sum is
+  20 to 50 percent above g^(1/2), i.e. there is some resistance in addition to the breakdown
+  energy (possibly damping within the breakdown zone; not checked).
+- The slip below W is far from uniform: just below W it is a third (aging law) to a fifth (slip law) of S
+  when an event starts. The smaller load is made up for by sliding at
+  a stress below that after the previous rupture. For the aging law near
+  the onset the two nearly cancel, and K for uniform S is a good approximation.
+- Ruptures with S well above S_c spend the excess on radiation damping. In the slip-law runs
+  damping takes up most of the driving term although ten times the damping
+  does not move the onset (slip_damp10v), as expected if
+  the onset is set by nucleation.
+
+**Fracture energy** measured at the surface cell: aging law g 390 to 411 for a/b 0.1
+to 0.875 just below the onset, 0.93 to 0.99 of ln(r)^2/2; slip law 9 to 26, 0.97 to
+1.15 of ln(r), r = v theta_i/dc, the forms of Ampuero & Rubin (2008). In the runs with an all-cell series g varies little
+with depth above 0.6 W.
+
+**Two state variables, matched to the slip law** (a/b 0.5, b2/b1 1, dc1/dc2
+0.2, same critical stiffness and fracture energy; two_r0.2): full ruptures only at
+W/L_inf 128 (finished) and 181 (37 percent complete), and ruptures of 0.6 W
+alternating with full ones at 256 (about 15 percent), the onset interval of the slip
+law; preliminary. g is 14 against 17 to 18, S within 7 percent. For other
+a/b, dc1/dc2 0.2 needs b2/b1 4 at a/b 0.3, 13/7 at 0.4, 5/11 at 0.625
+and 1/7 at 0.75 (formula in gen_antiplane.py and b1 dc1 + b2 dc2 = b dc); runs
+at 0.3 and 0.75 are in progress, at 0.625 waiting (two_matched). The right panel of the
+regime diagrams shows only matched runs.
+
+**In progress:** slip law at W/L_inf 512 for a/b 0.1 and 0.2 (slip_x512),
+90 at a/b 0.75. At a/b 0.2 ruptures of 0.70 to 0.74 W alternate with full ones after
+about eight full ruptures (6 percent complete), at a/b 0.1 there are full ruptures
+only (11 percent), at a/b 0.75 a rupture of 0.7 W in about every
+five events (27 percent). The earlier predictions for these runs came from C = 21
+and do not follow from the energy balance.
+
+**Other work.** Hawthorne & Rubin (2013) use the same kind of budget
+for slow slip events and find smaller stress drops for the slip law. Ampuero & Rubin (2008) find smaller nucleation
+zones and nucleation as an accelerating pulse for the slip law. Yun & Fialko (2025, doi
+10.1029/2025JB031270) find fewer partial ruptures with the slip law in one pair of
+heterogeneous models and give the slower growth of its fracture energy as the likely
+reason. Here it makes full ruptures easy, but does not set the onset.
+
+**Open:** why events nucleate so late with the slip law below the onset, and
+why some stop at 0.8 W with S above S_c.
 
 plot_phase_diagram.py now accepts several run directories (finest cells win)
 and, with --progress F, runs that have covered the fraction F of their length;

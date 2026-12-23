@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""
+tip_budget.py rundir ... : stress intensity at the tip of ruptures from its
+parts, for runs of the Cattania setup with an all-cell series (series.bin).
+
+Changes are relative to the end of the previous full rupture. At the time the
+rupture passes the depth h, the fault from h to 2 W (end of the creeping
+part) is a crack below a free surface with slip vpl dt imposed below 2 W, so
+that K at its tip follows from elasticity as the sum of
+  load   plate loading below 2 W and the stress change of the creeping part
+  slide  stress change (friction) of the velocity-weakening part behind the tip
+  damp   radiation damping, - mu/(2 cs) v there
+Within the breakdown zone (the first 3 L_b) the stress minimum behind the
+tip is used, so the sum should be (g)^(1/2) in units of (2 mu b sigma dc)^(1/2),
+g the breakdown energy measured at h (stress above its first minimum,
+integrated over slip) over b sigma dc. No parameter is fitted. The last
+column is K for uniform slip S = vpl dt at and below W (energy_balance.py).
+
+Events: slip rate above 0.1 m/s, those within an hour merged; the first full
+rupture only serves as the reference. The last 6 events are listed. K is
+computed with 900 cells, about 1.5 percent accurate.
+"""
+import os
+import sys
+
+import numpy as np
+from scipy.special import ellipk
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_runs as cr             # noqa: E402
+import plot_antiplane as pa         # noqa: E402
+
+NCELL = 900
+JC = 25                             # cell from which K is taken
+DEPTHS = (0.75, 0.6, 0.5, 0.42, 0.34, 0.27, 0.2, 0.15, 0.1)
+
+
+def tip_functional(h, L):
+    """cell centers c, weights w with K/mu = - w.t for tractions t/mu to be
+    cancelled on the crack h < z < L, and traction/mu of unit slip below L"""
+    th = np.linspace(0, np.pi, NCELL + 1)
+    e = h + (L - h) * (1 - np.cos(th)) / 2
+    c = 0.5 * (e[1:] + e[:-1])
+
+    def s(z, a):
+        return -(1 / (z - a) - 1 / (z + a)) / (2 * np.pi)
+    m = s(c[:, None], e[None, :-1]) - s(c[:, None], e[None, 1:])
+    ej = np.zeros(NCELL)
+    ej[JC] = np.sqrt(2 * np.pi / (c[JC] - h)) / 4
+    return c, np.linalg.solve(m.T, ej), s(c, L)
+
+
+def budget(d):
+    p = pa.params(d)
+    sigma, mu, cs = cr.option(d, "-sigma_init"), cr.option(d, "-shear_modulus"), cr.option(d, "-s_wave_speed")
+    n, nv, ds, W = int(p["nvw"] + p["nvs"]), int(p["nvw"]), p["ds"], p["W"]
+    z = (np.arange(n) + 0.5) * ds
+    e0 = p["b"] * sigma * p["dc"]
+    r = np.sqrt(W) * mu / np.sqrt(2 * mu * e0)
+    fn = os.path.join(d, "series.bin")
+    h3 = np.fromfile(fn, "<i4", 3)
+    rec = np.dtype([("t", "<f8"), ("f", "<f4", (h3[2], h3[1]))])
+    nr = (os.path.getsize(fn) - 12) // rec.itemsize
+    s = np.memmap(fn, dtype=rec, mode="r", offset=12, shape=(nr,))
+    t = np.array(s["t"])
+    vm = np.array([s["f"][i, 0].max() for i in range(nr)])
+    ev = []
+    for i in range(1, nr):
+        if vm[i] <= -1:
+            continue
+        if ev and t[i] - t[ev[-1][1]] < 3600.0:
+            ev[-1][1] = i
+        else:
+            ev.append([i, i])
+    print("%s a/b %.3f W/L_b %.1f, K in (2 mu b sigma dc)^(1/2)" % (d, p["a"] / p["b"], W / p["Lb"]))
+    print("  %5s %6s %6s %6s %6s %7s %8s" % ("h/W", "load", "slide", "damp", "sum", "g^(1/2)", "K(S)"))
+    ref = None
+    for k, (i, j) in enumerate(ev):
+        a = i
+        while a > 0 and vm[a] > -6:
+            a -= 1
+        b = j
+        while b < nr - 1 and vm[b] > -4:
+            b += 1
+        if vm[b] > -4:              # series ends within the event
+            break
+        f = np.array(s["f"][a:b + 1])
+        v, tau, sl = f[:, 0], f[:, 1] * 1e6, f[:, 3]
+        rl = (v.max(0) > -1).sum() * ds / W
+        if ref is not None and k >= len(ev) - 6:
+            tr, t0 = ref
+            S = (t[i] - t0) * p["vpl"]
+            print(" event at %.4f yr, rupture length %.2f W, S/dc %.0f" % (t[i] / pa.YR, rl, S / p["dc"]))
+            for hh in DEPTHS:
+                m = int(hh * nv)
+                if v[:, m].max() < -1:
+                    continue
+                kk = np.argmax(v[:, m] > -1)
+                i0 = max(0, kk - 60)
+                ip = i0 + np.argmax(tau[i0:kk + 20, m])
+                im = ip + np.argmin(tau[ip:ip + 4000, m])
+                y = tau[ip:im + 1, m]
+                g = np.sum((0.5 * (y[1:] + y[:-1]) - y[-1]) * np.diff(sl[ip:im + 1, m])) / e0
+                tt, vv = tau[ip].copy(), 10.0 ** v[ip]
+                m0 = m + np.argmin(tt[m:m + max(4, int(3 * p["Lb"] / ds))])
+                tt[m:m0], vv[m:m0] = tt[m0], vv[m0]
+                E = m * ds / W
+                c, w, ld = tip_functional(E, 2.0)
+                dt = np.interp(c, z / W, tt - tr) / mu
+                dd = np.interp(c, z / W, vv) / (2 * cs)
+                load = (-w @ ld * S / W + w @ np.where(c > 1, dt, 0)) * r
+                slide, damp = w @ np.where(c <= 1, dt, 0) * r, w @ dd * r
+                ks = S / W * np.sqrt(np.pi) / (2 * ellipk(1 - E * E) * np.sqrt(E * (1 - E * E))) * r
+                print("  %5.2f %6.1f %6.1f %6.1f %6.1f %7.1f %8.1f" % (E, load, slide, damp, load + slide + damp, g ** 0.5, ks))
+        if rl >= 0.9:
+            ref = tau[-1].copy(), t[b]
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        sys.exit(__doc__)
+    for q in sys.argv[1:]:
+        budget(q)

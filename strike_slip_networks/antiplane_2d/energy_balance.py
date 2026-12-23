@@ -1,41 +1,40 @@
 #!/usr/bin/env python3
 """
 energy_balance.py [--progress F] [-o name] rundir ... [--two rundir ...]: slip deficit
-accumulated between full ruptures against fault width, and breakdown
-energy of the full ruptures, for the aging and the slip law (Cattania
-setup, si_* runs; the finest cells win at each point, under-resolved runs
-are left out, --progress as in plot_phase_diagram.py). --two adds runs with
-two state variables from the directories that follow it, with dc and b those
-of the one-state law they are matched to; they are listed in <name>.txt
-and drawn as squares in the slip-law panel. ln(r) is for the first state
-variable there and not comparable.
+at the first event after each full rupture against the slip deficit needed
+for a full rupture, for the aging and the slip law (Cattania setup, si_*
+runs; the finest cells win at each point, under-resolved runs are left out,
+--progress as in plot_phase_diagram.py). --two adds runs with two state
+variables from the directories that follow it, with dc and b those of the
+one-state law they are matched to; they are drawn as squares in the
+slip-law panel. ln(r) is for the first state variable there and not
+comparable.
 
-A strip locked to width W and loaded by slip S below it has at its lower
-edge a stress intensity K = mu S/(pi W)^(1/2) (antiplane, free surface, S
-uniform below W), so a rupture with fracture energy Gc crosses it if
+A stress-free crack from the depth W up to the depth h, below a free
+surface, with slip S imposed at and below W has at its upper tip (antiplane,
+exact, E = h/W, F the complete elliptic integral of the first kind)
 
-    S/dc > C (W/L_b)^(1/2),   C = c (2 pi g)^(1/2),   g = Gc/(b sigma dc)
+    K = mu S/(pi W)^(1/2) f(E),  f = pi/(2 F((1-E^2)^(1/2)) (E (1-E^2))^(1/2))
 
-with L_b = mu dc/(b sigma). This is Cattania's (2019) eq. 3 with her factor
-0.71 for the free surface and Kc^2 = 2 mu Gc: S = 0.71 (2 pi W)^(1/2) Kc/mu
-gives c = 0.71 2^(1/2) = 1.00. She sets the stress intensity from a uniform
-stress change to zero there. With a resisting stress dtau = k (b - a) sigma
-kept instead (K = dtau (pi W)^(1/2), crack from a free surface) it is
+f has its minimum 1.141 at h = 0.34 W. A rupture with fracture energy Gc =
+K^2/(2 mu) can thus reach the surface if S exceeds
 
-    S/dc = (2 pi g W/L_b)^(1/2) + k (1 - a/b) pi W/L_b
+    S_c/dc = 0.876 (2 pi g W/L_b)^(1/2),  g = Gc/(b sigma dc), L_b = mu dc/(b sigma)
 
-and <name>.txt lists the k that each onset interval allows, with the g of
-the largest W below the onset. k is a fit, dtau is not measured. For a jump from steady state, g is about ln(r)^2/2
-for the aging law and ln(r) for the slip law, r = v theta_i/dc.
+This is Cattania's (2019) eq. 3 with a free-surface factor of 0.62 instead of
+her 0.71. There is no fitted constant. The slip below W is not uniform in the runs and
+the stress on the fault is not that after the previous rupture, see
+tip_budget.py for the stress intensity with all terms.
 
-S = vpl times the mean interval between full ruptures. In runs with full
-ruptures only, S is what the nucleation at the lower edge needs; partial
-ruptures are expected where this is less than C (W/L_b)^(1/2).
+S = vpl times the time since the full rupture. Only first events are used,
+as later ones start from the stress left by a partial rupture.
 
 g is measured at the surface cell (station top) in full ruptures: the
 integral of (tau - tau_min) over slip from the stress peak to the stress
 minimum tau_min of the event, i.e. the breakdown energy, median over up to
-NEV events; kept in breakdown.npz in the directories of finished runs.
+NEV events; kept in breakdown.npz in the directories of finished runs. For a
+jump from steady state, g is about ln(r)^2/2 for the aging law and ln(r) for
+the slip law, r = v theta_i/dc.
 
 Writes <name>.txt and <name>.png (default energy_balance).
 """
@@ -46,6 +45,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy.special import ellipk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_runs as cr             # noqa: E402
@@ -53,6 +53,8 @@ import plot_antiplane as pa         # noqa: E402
 import plot_phase_diagram as pd     # noqa: E402
 
 YR = 365.25 * 86400
+E0 = np.linspace(0.01, 0.99, 9801)
+CF = 1.0 / (np.pi / (2 * ellipk(1 - E0 ** 2) * (E0 * (1 - E0 ** 2)) ** 0.5)).min()    # 0.876
 NEV = 6
 NTAIL = 20000000                    # bytes read from the end of a station file
 
@@ -142,42 +144,36 @@ def collect(dirs, progress, laws=("aging", "slip")):
             on = r["on"][ln >= 0.9]
             if len(on) < 3:
                 continue
+            i = np.flatnonzero(ln[:-1] >= 0.9)
+            s1 = (r["on"][i + 1] - r["on"][i]) * YR * p["vpl"] / p["dc"]
+            stop = ln[i + 1] < 0.9
             p["sigma"] = cr.option(d, "-sigma_init")
             res[k] = dict(d=d, p=p, cells=c, done=done, x=p["W"] / p["Lb"], alpha=len(ln) / len(on),
-                          S=np.diff(on).mean() * YR * p["vpl"] / p["dc"])
+                          S=np.diff(on).mean() * YR * p["vpl"] / p["dc"],
+                          s1=s1, stop=stop, l1=ln[i + 1])
     return res
 
 
-def constant(res, law):
-    """range of C from the runs with full ruptures only (largest W of each
-    a/b that has partial ruptures at a larger W) and from the next W, with
-    the slip deficit of the former"""
-    lo, hi = {}, {}
-    for b, ab in sorted(set(k[1:3] for k in res if k[0] == law)):
-        ks = sorted(k for k in res if k[:3] == (law, b, ab))
-        first = next((i for i, k in enumerate(ks) if res[k]["alpha"] > 1.05), None)
-        if first:
-            s = res[ks[first - 1]]
-            hi[(b, ab)] = s["S"] / s["x"] ** 0.5
-            lo[(b, ab)] = s["S"] / res[ks[first]]["x"] ** 0.5
-    return lo, hi
-
-
-def stress_term(res, law):
-    """for each a/b the range of k (see above) from the largest W with full
-    ruptures only (upper bound) and the next W, with S and g of the former
-    (lower bound, None without partial ruptures)"""
-    out = {}
-    for b, ab in sorted(set(k[1:3] for k in res if k[0] == law)):
-        ks = sorted(k for k in res if k[:3] == (law, b, ab))
-        first = next((i for i, k in enumerate(ks) if res[k]["alpha"] > 1.05), None)
-        if first == 0:
+def score(res, law):
+    """runs in which the first events that stop (largest S) and those that
+    break the whole fault (smallest S) lie on the expected side of S_c;
+    without runs whose W is below 9 L_b, where nucleation fills the fault"""
+    n, out = [0, 0, 0, 0], []
+    for k in sorted(res):
+        s = res[k]
+        if k[0] != law or s["x"] < 9 or not np.isfinite(s["sc"]):
             continue
-        s = res[ks[first - 1 if first else -1]]
-        x = [s["x"], res[ks[first]]["x"] if first else None]
-        q = [None if v is None else (s["S"] - (2 * np.pi * s["g"] * v) ** 0.5) / (np.pi * v * (1 - ab)) for v in x]
-        out[(b, ab)] = (q[1], q[0], (2 * np.pi * s["g"]) ** 0.5)
-    return out
+        q = s["s1"] / s["sc"]
+        for j, sel, m in ((0, s["stop"], np.argmax), (2, ~s["stop"], np.argmin)):
+            if sel.any():
+                i = np.flatnonzero(sel)[m(q[sel])]
+                ok = q[i] < 1 if j == 0 else q[i] > 1
+                n[j] += ok
+                n[j + 1] += 1
+                if not ok:
+                    out.append("#   b %.2f a/b %.3f W/Linf %g: S/S_c %.2f, rupture length %.2f W" % (k[1:] + (q[i], s["l1"][i])))
+    return ["# %s law: S below S_c for %i of %i runs with first events that stop, above for %i of %i with first events that do not; exceptions:" %
+            ((law,) + tuple(n))] + out
 
 
 def main():
@@ -201,49 +197,42 @@ def main():
         res.update(collect(two, progress, ("two",)))
     if not res:
         sys.exit("no runs found, nothing written")
-    lines = ["# %-5s %5s %6s %6s %7s %8s %6s %9s %6s %6s %6s %3s %5s" %
-             ("law", "b", "a/b", "W/Linf", "W/Lb", "S/dc", "alpha", "S/dc/sqrt", "g", "ln(r)", "lgvmax", "nev", "done")]
+    lines = ["# S1: slip deficit at the first event after a full rupture [dc], largest that stops and smallest that breaks the whole fault"]
+    lines.append("# %-5s %5s %6s %6s %7s %8s %6s %8s %8s %8s %6s %6s %6s %3s %5s" %
+                 ("law", "b", "a/b", "W/Linf", "W/Lb", "S/dc", "alpha", "S1 stop", "S1 full", "S_c", "g", "ln(r)", "lgvmax", "nev", "done"))
     for k in sorted(res):
         s = res[k]
         s["g"], s["lnr"], s["vm"], s["ne"] = breakdown_cached(s["d"], s["p"], s["done"])
-        lines.append("  %-5s %5.2f %6.3f %6g %7.1f %8.1f %6.2f %9.1f %6.1f %6.1f %6.2f %3i %5.2f" %
-                     (k + (s["x"], s["S"], s["alpha"], s["S"] / s["x"] ** 0.5, s["g"], s["lnr"], s["vm"], s["ne"], s["done"])))
+        s["sc"] = CF * (2 * np.pi * s["g"] * s["x"]) ** 0.5
+        a, b = s["s1"][s["stop"]], s["s1"][~s["stop"]]
+        lines.append("  %-5s %5.2f %6.3f %6g %7.1f %8.1f %6.2f %8.1f %8.1f %8.1f %6.1f %6.1f %6.2f %3i %5.2f" %
+                     (k + (s["x"], s["S"], s["alpha"], a.max() if len(a) else np.nan, b.min() if len(b) else np.nan, s["sc"],
+                           s["g"], s["lnr"], s["vm"], s["ne"], s["done"])))
     for law in ("aging", "slip", "two"):
-        for (b, ab), (k1, k2, cg) in stress_term(res, law).items():
-            lines.append("# %-5s b %.2f a/b %.3f: C from g %5.1f, k %s%.2f" %
-                         (law, b, ab, cg, "below " if k1 is None else "%.2f to " % k1, k2))
+        if any(k[0] == law for k in res):
+            lines += score(res, law)
     fig, ax = plt.subplots(1, 3, figsize=(16, 5))
     abs_all = sorted(set(k[2] for k in res))
     norm = matplotlib.colors.Normalize(min(abs_all), max(abs_all))
-    lo, hi = constant(res, "two")
-    if lo:
-        lines.append("# two state variables: C between %s (onset intervals)" % " ".join("%.1f-%.1f" % (lo[q], hi[q]) for q in lo))
     for j, law in enumerate(("aging", "slip")):
-        lo, hi = constant(res, law)
         a = ax[j]
-        if lo:
-            c1, c2 = max(lo.values()), min(hi.values())
-            lines.append("# %s law: C between %s (onset intervals), all contain %.1f to %.1f%s" %
-                         (law, " ".join("%.1f-%.1f" % (lo[q], hi[q]) for q in lo), c1, c2, "" if c1 <= c2 else " (no overlap)"))
-            c0 = 0.5 * (c1 + c2)
-            xx = np.array([1.0, 1000.0])
-            a.plot(xx, c0 * xx ** 0.5, "k-", lw=1.2, label="%.0f (W/L_b)$^{1/2}$" % c0)
+        a.axhline(1.0, color="k", lw=1.2)
         for k in sorted(res):
             if k[0] != law and not (law == "slip" and k[0] == "two"):
                 continue
             s = res[k]
             col = plt.cm.plasma(norm(k[2]))
-            part = s["alpha"] > 1.05
-            a.plot(s["x"], s["S"], "s" if k[0] == "two" else "o" if k[1] == 0.02 else "D", ms=6, mfc=col if part else "none", mec=col, mew=1.4,
-                   alpha=1.0 if s["done"] == 1.0 else 0.55)
+            for sel, fc in ((~s["stop"], "none"), (s["stop"], col)):
+                q = np.unique(np.round(s["s1"][sel] / s["sc"], 2))
+                a.plot(np.full(len(q), s["x"]), q, "s" if k[0] == "two" else "o" if k[1] == 0.02 else "D", ms=6, mfc=fc, mec=col,
+                       mew=1.4, alpha=1.0 if s["done"] == 1.0 else 0.55)
         a.set_xscale("log")
         a.set_yscale("log")
         a.set_xlim(0.7, 800)
-        a.set_ylim(25, 2500)
-        a.set_xlabel("W/L_b")
-        a.set_ylabel("slip deficit between full ruptures, S/d_c")
-        a.set_title("%s law (open: full ruptures only, filled: with partial)" % law, fontsize=10)
-        a.legend(loc="upper left", fontsize=9)
+        a.set_ylim(0.015, 12)
+        a.set_xlabel("W/L$_b$")
+        a.set_ylabel("slip deficit at first event after a full rupture / S$_c$")
+        a.set_title("%s law (open: breaks the whole fault, filled: stops)" % law, fontsize=10)
         g = [(s["lnr"], s["g"], k[2]) for k, s in res.items() if k[0] == law and np.isfinite(s["g"])]
         if g:
             g = np.array(g)
