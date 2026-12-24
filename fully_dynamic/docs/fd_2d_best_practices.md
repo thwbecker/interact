@@ -60,8 +60,11 @@ sem2dpack (independent spectral-element code) unless stated.
 - Test FD statistics separately from QD, at a second element size and from a second initial state, before reading anything into them.
 - Check the reference data like a run: curves traced from a figure can hold pieces twice (Thomas et al., Figure 4: 2 of 20 large FD events, which made a systematic difference out of scatter). A stress history
   cannot jump back to its value before the event. Count events in both data sets by the same rule: joining ruptures within a day raised our share of patch crossings from 53 to 71 percent.
+- Figures of one paper can come from different runs and codes. Identify each run by its first events (side, slip profile, loading curve; not chaotic) before comparing statistics with it.
 - Spectral codes: ask for the length of the wave history. Windows of one period per mode (Lapusta et al., 2000) halve the peak slip rate of fast antiplane ruptures here (9.8 against 15.3 m/s) and change the
   sequence; windows of rc >= 100 (Lapusta and Liu, 2009) do not. The periodic copies count too: 480 km period, 160 km rupture: 2.3 percent more slip.
+- A dynamic phase that does not end: put stations on the shallowest splay elements and compare the slip rate with the growth of slip, and the signs of stress and slip rate. If the rate flips from step to step and the stress is opposite
+  to it, the friction solve sees a tensile normal stress (cascadia_2d_qd_fd.md, section 6: -sigma_floor was not applied there; fix under test). Until the fix is in, treat FD phases with the warning "normal stress at the floor" as provisional.
 - Leave out the start-up when averaging: on the Cascadia sections FD takes two to four events to settle (first event up to twice as large, then a
   small one), QD one or two. Average the last events, and check that they are steady.
 - State the initial state variable, not only stress and slip rate. A uniform slip rate turns a higher prestress into a higher

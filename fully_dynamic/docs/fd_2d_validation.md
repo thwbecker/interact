@@ -139,6 +139,28 @@ What can differ between Thomas et al. and us, and what each is worth:
 | rupture speed 3.56 km/s stated, above cs 3.3 | figure gives 3.05 to 3.3 | misprint or other cs, open |
 Statistics with their method at their element size, 2600 yr: running (sbi/rc100_16k, rc100_8k, qd16k).
 
+### Patch crossing: explained, 2026-12-23 18:00
+
+The 41 percent we compared with belongs to another run than Figures 2 to 4. Figure 9, F2, shows the slip of every event of that run (Kaneko et al., 2010) as vector curves (thomas2014_ref/fig9_f2.txt), so both sides go
+through the same count (crossing_thomas2014.py); ruptures that break a segment, and reach beyond the patch by at least:
+| | ruptures | 0 km | 20 km | half a segment | both segments |
+|---|---|---|---|---|---|
+| F2 of the paper, FD | 55 | 40 % | 35 % | 24 % | 13 % |
+| rsf_solve FD 30 GPa, 100 m | 33 | 39 % | 30 % | 24 % | 12 % |
+| rsf_solve FD 30 GPa, 50 m | 29 | 45 % | 28 % | 28 % | 24 % |
+| rsf_solve FD 36 GPa, 100 m, 5 runs | 148 | 53 % | 48 % | 41 % | 30 % |
+| rsf_solve FD 36 GPa, 30 m, 2 runs, to 1385 and 1182 yr | 27 | 56 % | 41 % | 37 % | 26 % |
+| spectral FD 36 GPa, 58.6 m, long / short history, 2600 / 4000 yr | 39 / 60 | 49 / 52 % | 46 / 45 % | 41 / 43 % | 18 / 12 % |
+| spectral FD 30 GPa, long / short history, 4000 yr | 53 / 55 | 42 / 47 % | 30 / 33 % | 26 / 29 % | 19 / 13 % |
+- F2 was run with the stated 30 GPa, by its first two ruptures (left segment first; not chaotic): slip profile against F2, one x scale fitted, rms 0.25 to 0.37 m at 30 GPa with slip of the second 2 to 7 percent high; 0.46 to
+  0.55 m at 36 GPa with the second 7 to 13 percent low. Best: 30 GPa with the short history windows of Lapusta et al. (2000). Likely, not proven. Figures 2 to 4 are 36 GPa (stress curve).
+- At 36 GPa two codes without common parts give the same share, 53 and 50 percent. The run to compare with is Figure 2a, 4 of 13 by eye: our eight FD runs give 4, 5, 6, 6, 6, 7, 7, 7 in their first 13, so 4 is low but occurs.
+- QD: Figure 8a gives 20 percent at a - b 0.004 with a counting error of 5 to 6, its neighbours 40 (0.003) and 21 (0.005); between those one expects about 30. Ours 29 +- 3 (59 of 203), spectral 22 of 75 (29 percent). No discrepancy left.
+- Event rate (drops of at least 1 MPa, from 100 yr on), final for the finished runs: spectral FD 36 GPa one per 125 yr (20 events, 1.85 +- 0.08 MPa, long history) and 130 yr (30, 1.81 +- 0.06, short), 29.3 m so far 155 (8); paper 136 (18, 1.95).
+  QD spectral 126 yr (31, 1.67 +- 0.05), paper 114 (20, 1.67). rsf_solve FD, nine runs: 160 yr (124 events; 139 to 192 per run). So the longer FD interval of rsf_solve is not chance: the spectral code with the same friction gives the paper's.
+  First suspect: the periodic copies at 480 km, which rsf_solve does not have (they add 2.3 percent slip to the second rupture). Test running: spectral, period 960 km, 2600 yr (sbi/per960_full). Until then open.
+- For the authors: 36 or 30 GPa in which figure, and the history windows.
+
 ### As of 2026-12-22 and the morning of 2026-12-23
 
 One tool: benchmarks/run_thomas2014.sh and plot_thomas2014.py (paper curves traced from their Figures 3a and 4 in thomas2014_ref/; one event finder for

@@ -88,7 +88,7 @@ event up to twice as large, then a small one). ba, sg: factor on b - a, on sigma
 | PD07 (corrected) | evolving | 535 / 12.8 | 561 +- 8 / 14.8 +- 0.3 | 1.05 / 1.16 | 12.8 |
 | | fixed | 616 / 14.9 | 712 +- 28 / 17.6 +- 0.6 | 1.15 / 1.18 | 4.9 |
 
-PD06 and PD07: redone at 500 m, PD06 also at 250 m, PD07 at 250 m running. Every resampled run before 2026-12-22 20:00 had their splays turned by 180 degrees: coarsen_2d.py followed the file order, and their elements are
+PD06 and PD07: redone at 500 m, PD06 also at 250 m, PD07 at 250 m stuck in event 1 (section 6). Every resampled run before 2026-12-22 20:00 had their splays turned by 180 degrees: coarsen_2d.py followed the file order, and their elements are
 listed against their own direction, so the initial shear stress on the splays had the wrong sign and the first element of each was 50 m short. QD and FD alike. Fixed (the tool now
 follows the tangents and stops on gaps); PD13 is listed the other way and comes out bit for bit as before. The faulty runs are fd_checks/cascadia/flipped_splays_*; do not use them.
 
@@ -97,7 +97,7 @@ Reading so far:
   (b - a) sigma alone. On PD06 and PD07 by 15 to 19 percent.
 - PD06 and PD07, both with splays and dips of median 9 degrees, give nearly the same ratios (1.03 / 1.15 and 1.05 / 1.16 evolving, 1.16 / 1.19 and 1.15 / 1.18 fixed), much
   smaller than PD13 (median 25 degrees; 1.57 / 1.68 evolving): the section matters more than b - a or sigma. With normal stress evolving the difference in slip (0.5) is well above
-  the 0.2 of the element size; with it fixed (0.1) it is not. PD13 holds at 250 m; PD06 at 250 m see below, PD07 at 250 m is running.
+  the 0.2 of the element size; with it fixed (0.1) it is not. PD13 holds at 250 m; PD06 at 250 m see below, PD07 at 250 m: section 6.
 - Element size: QD is the same at 500 and 250 m to 0.2 percent, FD is not: from 500 to 250 m the ratios change by 0.02 / 0.04 (as given, evolving), 0.01 / 0.06 (ba 2, evolving), 0.06 / 0.08 (as given, fixed), 0.12 / 0.12 (ba 2, fixed), 0.05 / 0.04 (sg 2, fixed) and
   0.17 / 0.22 (sg 2, evolving). So a ratio at 500 m is good to about 0.2, and differences between the rows smaller than that mean nothing; QD convergence says nothing about FD convergence.
 - Evolving normal stress raises the ratio on PD13 as given, at both element sizes (250 m: 1.59 / 1.64 against 1.29 / 1.39 fixed). It is not a rule: with ba 2 at 250 m it is the other way
@@ -111,3 +111,16 @@ Reading so far:
   418 of 5000 yr in FD, one of them 228 yr in QD). None with fixed normal stress.
 - Resolution (check_2d_resolution.py; wanted h*/h 20, Lambda0/h 3): at 500 m only ba 0.5 and sg 0.5 pass; PD06, PD07 and PD13 have h*/h 14.6, ba 2 7.3, sg 2 7.3 and
   Lambda0/h 2.4. At 250 m ba 2 and sg 2 still miss h* (14.5). 250 m runs of PD07 and a 125 m run of PD13 (evolving, 2000 yr) are running or queued (2026-12-23).
+
+## 6. Normal-stress floor missing in the FD friction solve (found on PD07 at 250 m, 2026-12-23 evening)
+
+PD07, 250 m, normal stress evolving: event 1 did not end. The top element of splay 3 (0-based 1279) flips the sign of its slip rate from step to step (+-0.138 m/s) from 427 s on, while its slip grows by 3e-5 m/s; max V never falls
+below -fd_vback.
+Cause: a bug in fd_march.c. fd_step_rsf and fd_step_rsf_nl apply -sigma_floor (1 MPa) only to the stored normal stress after the step, not to the normal stress in the friction solve. Where that is tensile the strength has the wrong sign and
+pushes with the slip. Evidence: stress and slip rate have opposite signs in 3316 of the 4978 slipping steps of this element, in none of the other 15 stations. (The first explanation, averaging of the second-order step, was wrong:
+with -fd_nl 0 the element flips as well.)
+- Fix: floor on the normal stress before each friction solve, in both steps. Not yet in src (the slip law is being added there): private copy fd_checks/build_floor, patch floorfix.patch there, binary rsf_solve.floorfix.
+- Test running: PD07 250 m event 1 (2d_PD07_sigma_250m_floorfix_e1) and PD07 500 m, 5000 yr (2d_PD07_sigma_500m_floorfix_5000yr), run_floorfix.sh. Until they are done the fix is untested.
+- Possibly affected: every FD phase with the warning "normal stress at the floor". PD06 500 m 8 of 10 phases, 250 m 3 of 5; PD07 500 m 8 of 10; PD13 500 m 5 of 6, 250 m 3 of 6; the b - a and sigma variants of PD13 except ba0.5;
+  BP3 30 degrees 50 m phase 1 (one element), 100 m phases 3 and 5. By how much is untested. So the FD numbers with evolving normal stress in this file are provisional; those with fixed normal stress are not touched.
+- Not explained by this: event 1 of PD06 with evolving normal stress lasts 7418 s (500 m) and 10008 s (250 m) against 2028 s fixed, but that phase never reaches the floor. Open.
