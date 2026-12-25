@@ -8,8 +8,10 @@ one hour of the end of the previous one are merged (this absorbs the
 slip-rate bursts at the fault ends after large slip-law events and the
 brief threshold crossings about a minute before some events); the first quarter of each
 run is discarded. Rupture length = number of cells above the threshold
-times the cell size; full rupture: at least 0.9 W (or 0.9 times the
-longest event if none reaches W, e.g. at a 0.1 m/s threshold). The nucleation point
+times the cell size; full rupture: slips the surface cell by more than
+SURF_DC dc (runs of the Cattania setup with a surface station), otherwise
+at least 0.9 W (or 0.9 times the longest event if none reaches W, e.g. at
+a 0.1 m/s threshold). The nucleation point
 of an event is the cell of maximum slip rate in the first series record
 after onset with max |v| above 1e-3 m/s, given as position along the
 velocity-weakening part (0 = top or one end, 1 = bottom or other end).
@@ -40,6 +42,9 @@ YR = 365.25 * 86400.0
 SETS = (("wuchen", "aging", "Wu & Chen model A, aging"), ("wuchen", "slip", "Wu & Chen model A, slip law"),
         ("cattania", "aging", "Cattania (2019), aging"), ("cattania", "slip", "Cattania (2019), slip law"))
 COL = {"aging": "C0", "slip": "C3"}
+# surface slip [dc] above which a rupture has reached the surface; of 27941
+# events 5350 slip the surface by up to 1 dc, none by 1 to 10 dc
+SURF_DC = 5.0
 
 
 def params(d):
@@ -99,10 +104,50 @@ def analyze(d):
                  if os.path.exists(os.path.join(d, f)))
     if os.path.exists(cache) and os.path.getmtime(cache) >= newest:
         z = np.load(cache)
-        return params(d), dict(on=z["on"], ln=z["ln"], nuc=z["nuc"])
-    p, r = _analyze(d)
-    np.savez(cache, on=r["on"], ln=r["ln"], nuc=r["nuc"])
+        p, r = params(d), dict(on=z["on"], ln=z["ln"], nuc=z["nuc"])
+        if "us" in z:
+            r["us"] = z["us"]
+            return p, r
+        r["us"] = surface_slip(d, p, r["on"])   # cache of an older version
+    else:
+        p, r = _analyze(d)
+    # written under another name first: several scripts may read the cache
+    tmp = "%s.%i.tmp.npz" % (cache[:-4], os.getpid())
+    np.savez(tmp, on=r["on"], ln=r["ln"], nuc=r["nuc"], us=r["us"])
+    os.replace(tmp, cache)
     return p, r
+
+
+def surface_slip(d, p, on):
+    """slip [dc] of the surface cell in each of the merged events starting at
+    on, from one hour before onset to one hour after the last arrest; nan
+    without a surface station or if the setup has no free surface"""
+    us = np.full(len(on), np.nan)
+    fn = os.path.join(d, "fltst_top.dat")
+    if len(on) == 0 or p["model"] != "cattania" or not os.path.exists(fn):
+        return us
+    c = np.loadtxt(os.path.join(d, "rsf_catalog.dat"), ndmin=2)
+    t, u = np.loadtxt(fn, usecols=(0, 1), unpack=True, ndmin=2)
+    nxt = np.append(on[1:], np.inf)
+    for i in range(len(on)):
+        end = c[(c[:, 1] >= on[i]) & (c[:, 1] < nxt[i]), 2].max()
+        us[i] = np.interp(end * YR + 3600.0, t, u) - np.interp(on[i] * YR - 3600.0, t, u)
+    return us / p["dc"]
+
+
+def full_ruptures(p, r):
+    """True for each event that breaks the whole fault: it slips the surface
+    cell by more than SURF_DC; where that is not known, its length is at
+    least 0.9 W, or 0.9 times the longest event if no event reaches W (at a
+    high catalog threshold such as 0.1 m/s the length above the threshold can
+    be shorter than the slipping region)"""
+    ln = r["ln"]
+    us = r.get("us")
+    if len(ln) == 0:
+        return np.zeros(0, bool)
+    if us is not None and np.all(np.isfinite(us)):
+        return us > SURF_DC
+    return ln >= 0.9 * min(p["W"], ln.max())
 
 
 def _analyze(d):
@@ -120,7 +165,7 @@ def _analyze(d):
     if tmax is None:
         tmax = t[-1]
     if c.size == 0:
-        return p, dict(on=np.zeros(0), ln=np.zeros(0), nuc=np.zeros(0))
+        return p, dict(on=np.zeros(0), ln=np.zeros(0), nuc=np.zeros(0), us=np.zeros(0))
     on, ar, nc = c[:, 1], c[:, 2], c[:, 4]
     mon, mln, last = [], [], -1e30
     for i in range(len(on)):
@@ -134,16 +179,17 @@ def _analyze(d):
     mon, mln = np.array(mon), np.array(mln)
     keep = mon >= 0.25 * t[-1]
     mon, mln = mon[keep], mln[keep]
+    us = surface_slip(d, p, mon)
     nvw = int(p["nvw"])
     nuc = []
     if lv is None:
-        return p, dict(on=mon, ln=mln, nuc=np.full(len(mon), np.nan))
+        return p, dict(on=mon, ln=mln, nuc=np.full(len(mon), np.nan), us=us)
     for t0 in mon:
         i = np.searchsorted(t, t0 - 1e-12)
         while i < len(t) and np.max(lv[i]) < -3:
             i += 1
         nuc.append((np.argmax(lv[i][:nvw]) + 0.5) / nvw if i < len(t) else np.nan)
-    return p, dict(on=mon, ln=mln, nuc=np.array(nuc), t=t, lv=lv)
+    return p, dict(on=mon, ln=mln, nuc=np.array(nuc), us=us, t=t, lv=lv)
 
 
 def n_lengths(ln, scale, gap=0.05):
@@ -174,11 +220,7 @@ def repeat_period(on, ln, scale, tol=0.01, pmax=16):
 
 def stats(p, r):
     on, ln = r["on"], r["ln"]
-    # full rupture: at least 0.9 W, or 0.9 times the longest event if no
-    # event reaches W (at a high catalog threshold such as 0.1 m/s the
-    # length above the threshold can be shorter than the slipping region)
-    lfull = 0.9 * min(p["W"], ln.max()) if len(ln) else 0.9 * p["W"]
-    full = ln >= lfull
+    full = full_ruptures(p, r)
     s = dict(n=len(on), nfull=int(full.sum()), alpha=np.nan, cv=np.nan, cvfull=np.nan,
              ffull=full.mean() if len(on) else np.nan,
              fcenter=np.mean(np.abs(r["nuc"] - 0.5) < 0.25) if len(on) else np.nan)

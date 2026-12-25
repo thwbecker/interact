@@ -1,0 +1,4 @@
+# points where the kind of sequence depends on the starting state (same cells per min(L_inf, L_b) or finer), for
+# plot_phase_diagram.py --states; runs in slip_profiles/cells and slip_conv_h, slip_fine_h
+# law    b    a/b  W/Linf  what
+slip  0.02  0.625     128  full only from the standard starts (15.4, 30.8 cells); alternating partial and full from an alternating state (15.4: 32 events; 30.8, 61.6)

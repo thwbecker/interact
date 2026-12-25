@@ -166,8 +166,11 @@ b/a, i.e. it does not follow a constant W/h* as their boundary does
 tested: the catalog counts all events above 1 mm/s while their
 classification may consider only larger ones, the buried half space
 standing in for their whole space, and the run length (30 recurrence
-estimates); cell size is unlikely, since the b/a 2 scan at their
-resolution (hc/10) gave the same.
+estimates). Cell size is not the reason in the range tested: at b/a 2 and
+W/hc 31.5, 42 and 63, partial ruptures occur with cells of hc/10, hc/20 and
+hc/50 alike (the sequence at W/hc 31.5 with hc/20 is less regular than with
+the other two). Wu & Chen report hc/50 to be needed at W/hc about 50 and
+hc/100 at about 100; hc/100 was not run here.
 
 With the slip law, events become seismic at a smaller W/h* (b/a 2:
 events at W/h* 1, where the aging law has slow events, consistent with
@@ -961,7 +964,7 @@ onsets. The slip-law limit follows from the resolution test: 7.7 cells
 give a wrong onset at a/b 0.5 and 0.625. The slip-law runs with 7.7 cells
 in slip_space are kept until the runs in slip_half replace them.
 
-## What controls the onset of partial ruptures (`energy_balance.py`, `tip_budget.py`, 2026-12-22, interim)
+## What controls the onset of partial ruptures (`energy_balance.py`, `tip_budget.py`, 2026-12-25)
 
 This replaces an earlier version that compared the slip deficit of runs with
 full ruptures only with S = C (W/L_b)^(1/2), found C of 48 (aging law) and 21
@@ -994,54 +997,76 @@ this gives 1.43 at a crack length of 0.645 W (she states 1.4 at 0.65 W) and
 2.36. With 0.62, her estimate for the events per cycle becomes about 0.39
 (W/L_inf)^(1/2) instead of 0.45.
 
-**Aging law: the energy balance sets the onset, without a fitted constant.**
-The first event after a full rupture stops if its slip deficit S is below S_c
-and breaks the whole fault otherwise (g measured in each run, W > 9 L_b): this
-holds for 47 of 48 runs with first events that stop and for 22 of 25 with
-first events that do not; the four exceptions are off by at most 11 percent.
-Later events are not used, as they start from the stress left by a partial
-rupture.
+**Plate motion since the last full rupture against S_c** (`load_slip.py`, medians per run of events
+that follow a full rupture, separately for those that break the fault and those that stop). Full ruptures are those that slip the surface by
+more than 5 dc.
 
-**Slip law: S has to exceed S_c by a factor of 2 to 3 (measured, not derived).** S_c is
-about 5 times smaller than for the aging law at the same W/L_b (g mostly 9 to 26
-instead of 360 to 430). In sequences of full ruptures S grows slowly with size and S/S_c
-decreases. In the largest run with full ruptures only of each series S/S_c is 2.2 to 3.4;
-the value extrapolated to the next size, where there are partial ruptures, is 1.9 to 2.5.
-No single value separates the two in all series.
-A test shows that the full rupture itself fails there (`slip_profiles/cells`): runs at
+| law | threshold of vpl t/S_c | correct, b 0.02 (fitted) | correct, not used in the fit |
+|---|---|---|---|
+| aging | 0.97 | 167 of 174 | 227 of 233, creeping zone with a - b 0.0015 (stop: 10 of 16) and 0.015 (stop: 53 of 53) |
+| slip | 1.45 to 1.61 | 130 of 130 (8 that stop) | 1.45: 20 of 20 for b 0.01 (stop: 5 of 5); 11 of 14, creeping zone changed (stop: 3 of 3 for 0.015, 0 of 3 for 0.0015) |
+| two-state | 1.89 | 95 of 95 (5 that stop) | none |
+
+Most events break the whole fault, so the ruptures that stop are the real test. They are predicted for a - b of 0.005 and 0.015 but
+not reliably for 0.0015, where some ruptures stop at up to 1.18 S_c (aging) and 1.85 S_c (slip): the threshold is not general.
+
+For the aging law the threshold is that of the energy balance, S_c, without a fitted constant. For the
+slip law S_c is about 5 times smaller at the same W/L_b (g mostly 9 to 26 instead of 360 to 430), but has to be exceeded by a
+factor of 1.5 to 2. The slip at the top of the creeping zone, afterslip included, is a worse measure: its
+threshold changes with the friction of the creeping zone (aging law 0.24, 0.40 to 0.51, 0.75 S_c for a - b 0.0015, 0.005, 0.015).
+
+A test shows that the full rupture itself fails beyond the onset (`slip_profiles/cells`): slip-law runs at
 W/L_inf 256 started from the state of a smaller fault with regular full
 ruptures (a/b 0.5 from 128, a/b 0.4 from 181; the state is shifted with the
 depth W). The first rupture stops at 0.69 W with S = 2.2 S_c at a/b 0.5, and at 0.96 W
-with a mean slip of 86 dc at a/b 0.4, and partial ruptures follow; at a/b 0.4 with the same cycle as in the
-original run. An earlier version named the timing of nucleation as the
-cause; that is not needed.
+with a mean slip of 86 dc at a/b 0.4, and partial ruptures follow.
 
-**Stress intensity from its parts** (tip_budget.py; runs near the onset
-repeated or continued with an all-cell series, slip_profiles). K from plate
-loading, stress change of the creeping and the velocity-weakening part, and
-radiation damping, all relative to the end of the last full rupture, against
-(g + gd)^(1/2), the work of friction and of damping within 3 L_b behind the tip, h/W 0.6 to 0.2:
+**Stress intensity from its parts** (`ktip.py`, `tip_budget.py`; 55 runs near the onsets
+repeated or continued with an all-cell series). K from plate
+loading and the creeping part ("load"), from the stress change of the velocity-weakening part behind the tip, and from
+radiation damping there, relative to the end of seismic slip (1e-2 m/s) of the last full rupture, against the need
+(g + gd)^(1/2), the work of friction and of damping within 3 L_b behind the tip. Median and, in brackets,
+quartiles over the runs, h/W 0.2 to 0.5, full ruptures:
 
-| law | a/b | W/L_inf | S/dc | load | slide | damping | sum | (g + gd)^(1/2) | g^(1/2) | K for uniform S |
-|---|---|---|---|---|---|---|---|---|---|---|
-| slip, passes | 0.4 | 181 | 299 | 6 to 7 | 8 to 15 | -9 to -14 | 6.8 to 7.3 | 6.6 to 7.1 | 3.7 to 4.0 | 11 to 12 |
-| slip, passes | 0.5 | 128 | 321 | 6 to 7 | 10 to 14 | -10 to -12 | 7.3 to 7.9 | 7.4 to 7.7 | 4.2 to 4.3 | 12 to 13 |
-| slip, stops at 0.85 W | 0.4 | 256 | 264 | 5 to 6 | 12 to -2 | -9 to 0 | 6.9 to 3.3 | 6.6 to 3.7 | 3.9 to 3.4 | 8 to 9 |
+| law | runs | load/need | (stress change + damping)/need |
+|---|---|---|---|
+| aging | 20 | 1.03 (0.97 to 1.08) | 0.02 (-0.03 to 0.08) |
+| slip | 14 | 1.65 (1.56 to 1.81) | -0.60 (-0.83 to -0.52) |
+| two-state | 4 | 1.62 (1.58 to 1.68) | -0.56 (-0.63 to -0.53) |
 
-- The budget closes to about 3 to 5 percent for the slip law near the onset, and to 10 percent in most other cases,
-  without a fitted parameter. (The 20 to 50 percent reported before for the slip
-  law came from different zones on the two sides.)
-- Within the breakdown zone the work of radiation damping is two to four times that of
-  friction for the slip law (friction 7 to 23, damping 36 to 80 b sigma dc) and a small part for the aging law.
-  Whether the onset of the slip law is the same with full elastodynamics is not known.
-- The rupture that stops does so because the slide term vanishes and
-  becomes negative: the stress behind the tip rises again. On large faults slip-law ruptures turn into
-  pulses (Ampuero & Rubin 2008): 13 to 18 percent of the ruptured part
-  still slides faster than (b-a) sigma 2 cs/mu when the tip is at 0.2 W for W/L_b of 160, a few
-  percent at 226, 64 to 80 percent for the aging law at 20.
-- The slip below W is far from uniform: just below W it is a third (aging law) to a fifth (slip law) of S
-  when an event starts. For the aging law near the onset the smaller load and the sliding at a
-  stress below that after the previous rupture nearly cancel, and K for uniform S is a good approximation.
+- Aging law: the stress behind the tip does not change over a cycle in its effect on K, as Cattania (2019) assumes, and
+  loading alone has to supply the need.
+- Slip law and two-state law: the drag of radiation damping behind the tip is not made up for by the drop in friction, and
+  the load has to be about 1.6 times the need. The drag is measured, not predicted. The need itself is mostly work of
+  damping (friction alone: 2.5 to 4.8, need 3 to 9). Whether the onset is the same with full elastodynamics is not known.
+- With K from the measured slip of the creeping zone and no stress change behind the tip, K >= 0.87 g^(1/2) (aging, 33 of 36), 2.06 (slip, 22 of 22, 8
+  that stop, no margin) separate full ruptures from those that stop; for the two-state law any value between 1.87 and 2.54.
+  One of the three two-state runs that stop (a/b 0.75, W/L_inf 90) does not stop with cells half as large.
+- An earlier version took the reference some 3.7 days later, after most of the afterslip, and found that stress change and load
+  share the need for the aging law; the split between the two depends on this choice, their sum does not.
+- On large faults slip-law ruptures turn into pulses (Ampuero & Rubin 2008).
+
+**Friction of the creeping zone** (`creep_test.sh`, `creep_test.py`; a/b, b, L_inf and Gc unchanged): onset in W/L_inf
+
+| law | a/b | a - b 0.0015 | 0.005 | 0.015 |
+|---|---|---|---|---|
+| aging | 0.1 | above 54 | 32 to 38 | 19 to 23 |
+| aging | 0.2 | above 54 | 27 to 32 | 16 to 19 |
+| aging | 0.3 | 45 to 54 | 19 to 23 | 16 to 19 |
+| aging | 0.4 | 45 to 54 | 13.5 to 16 | 13.5 to 16 |
+| aging | 0.5 | 32 to 38 | 11 to 13.5 | 13.5 to 16 |
+| aging | 0.625 | 27 to 32 | 8 to 9.5 | 11 to 13.5 |
+| aging | 0.75 | 19 to 23 | 5.7 to 6.7 | 16 to 19 |
+| aging | 0.875 | 11 to 13.5 | 8 to 9.5 | 11 to 13.5 |
+| slip | 0.5 | 128 to 152 | 181 to 215 | 128 to 152 |
+
+With 30.8 cells the slip-law runs at W/L_inf 152 (a - b 0.0015 and 0.015) and 215 (0.005; first half of the run) have partial ruptures
+as well. For 0.015 the order changes, from one to two full ruptures per partial one.
+
+The onset is therefore not a property of the evolution law and a/b alone. For the
+aging law it is lowest at 0.005 for a/b of 0.5 and more, for the slip law at a/b 0.5 it is highest there; neither is explained. The
+difference between the laws depends on the creeping zone as well: at a/b 0.5 the slip-law onset is at 3 to 5, 13 to 20 and 8 to 11
+times the W/L_inf of the aging law for a - b 0.0015, 0.005 and 0.015.
 
 **Stress after full ruptures.** For W large compared with L_b the fault is left near
 tau* = min over v of (tau_ss(v) + mu v/(2 cs)), reached at v* = (b-a) sigma 2 cs/mu: within 0.1 to 0.2 (b-a)

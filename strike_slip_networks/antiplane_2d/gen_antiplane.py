@@ -64,6 +64,8 @@ p.add_argument("--cmin", type=float, default=0.0,
                     "for two state variables the cell size is also limited to L_inf/cmin")
 p.add_argument("--b", type=float, default=0.0,
                help="cattania: b of the velocity-weakening part (default 0.02; she also used 0.01)")
+p.add_argument("--vs_ab", type=float, default=0.005,
+               help="cattania: a - b of the creeping region (default 0.005, her value)")
 p.add_argument("--vs_W", type=float, default=1.0, help="cattania: creeping-region extent / W")
 p.add_argument("--depth_W", type=float, default=50.0, help="wuchen: burial depth of the fault top / W")
 p.add_argument("--seed", type=int, default=1, help="random seed of the initial velocity perturbation")
@@ -90,7 +92,7 @@ if a.model == "wuchen":
 else:
     bv, dc = (a.b if a.b > 0 else 0.02), 1e-4
     av = (a.a_over_b if a.a_over_b > 0 else 0.75) * bv
-    avs = bv + 0.005
+    avs = bv + a.vs_ab
     vpl = v0 = 1e-9
     linf = bv * G * dc / (math.pi * (bv - av) ** 2 * sig)
     W = a.X * linf
@@ -170,5 +172,7 @@ with open(os.path.join(a.out, "params.txt"), "w") as f:
     f.write("model %s law %s X %g W %.6e ds %.6e nvw %i nvs %i Lb %.6e lscale %.6e a %g b %g dc %g "
             "vpl %.6e t_est_yr %.6e seed %i ic_amp %g\n" % (a.model, a.law, a.X, W, ds, nvw, nvs, Lb, lscale, av, bv,
                                                           dc, vpl, t_est, a.seed, a.ic_amp))
+    if a.model == "cattania" and a.vs_ab != 0.005:
+        f.write("vs_ab %g\n" % a.vs_ab)
 print("%s %s X %g: W %.1f m, %i VW + %i VS cells of %.3f m (L_b/%.1f), recurrence estimate %.3g yr"
       % (a.model, a.law, a.X, W, nvw, nvs, ds, Lb / ds, t_est))

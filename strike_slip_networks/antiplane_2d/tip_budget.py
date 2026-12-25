@@ -37,6 +37,7 @@ import check_runs as cr             # noqa: E402
 import plot_antiplane as pa         # noqa: E402
 
 NCELL = 900
+REF = -2.0                          # end of a rupture, log10 of max slip rate (the series is dense above 1e-3 m/s)
 CUT = 3.0                           # length of the breakdown zone [L_b]
 JC = 25                             # cell from which K is taken
 DEPTHS = (0.75, 0.6, 0.5, 0.42, 0.34, 0.27, 0.2, 0.15, 0.1)
@@ -88,9 +89,9 @@ def budget(d):
         while a > 0 and vm[a] > -6:
             a -= 1
         b = j
-        while b < nr - 1 and vm[b] > -4:
+        while b < nr - 1 and vm[b] > REF:
             b += 1
-        if vm[b] > -4:              # series ends within the event
+        if vm[b] > REF:              # series ends within the event
             break
         f = np.array(s["f"][a:b + 1])
         v, tau, sl = f[:, 0], f[:, 1] * 1e6, f[:, 3]

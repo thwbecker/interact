@@ -77,13 +77,16 @@ def in_progress(d, fmin):
     stop = log_value(d, "stop ")
     if stop is None:
         return None
-    done = pa.read_monitor(d, (2,))[-1, 0] / stop
+    m = pa.read_monitor(d, (2,))
+    if len(m) == 0:                 # just started
+        return None
+    done = m[-1, 0] / stop
     if done < fmin:
         return None
     p, r = pa._analyze(d)
     k = r["on"] >= 0.25 * stop
     k[-1:] = False
-    return p, {q: r[q][k] for q in ("on", "ln", "nuc")}, done
+    return p, {q: r[q][k] for q in ("on", "ln", "nuc", "us")}, done
 
 
 def load(d, progress=None):

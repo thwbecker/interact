@@ -1,0 +1,41 @@
+law vs_ab a/b | largest full-only, smallest partial W/Linf | S/Sc, Sload/Sc there | exponent of S, Sload with W (full-only, W/L_inf>=5.6) n
+aging 0.0015 0.100 |  54.0  None | full S 259 Sl 43: 1.26 0.21  first partial - | 0.34 -0.04 n 14 max X 54.0
+aging 0.0050 0.100 |  32.0  38.0 | full S 169 Sl 54: 1.12 0.36  first partial S 148 Sl 46: 0.86 0.27 | 0.31 0.06 n 11 max X 54.0
+aging 0.0150 0.100 |  19.0  23.0 | full S 124 Sl 68: 1.07 0.58  first partial S 80 Sl 65: 0.62 0.51 | 0.26 0.11 n 8 max X 54.0
+aging 0.0015 0.200 |  54.0  None | full S 296 Sl 51: 1.28 0.22  first partial - | 0.40 0.03 n 14 max X 54.0
+aging 0.0050 0.200 |  27.0  32.0 | full S 179 Sl 61: 1.14 0.39  first partial S 170 Sl 57: 0.98 0.33 | 0.26 0.02 n 10 max X 54.0
+aging 0.0150 0.200 |  16.0  19.0 | full S 131 Sl 79: 1.09 0.66  first partial S 73 Sl 71: 0.56 0.54 | 0.24 0.12 n 7 max X 54.0
+aging 0.0015 0.300 |  45.0  54.0 | full S 341 Sl 63: 1.42 0.26  first partial S 317 Sl 56: 1.20 0.21 | 0.40 0.04 n 13 max X 54.0
+aging 0.0050 0.300 |  19.0  23.0 | full S 182 Sl 69: 1.22 0.46  first partial S 177 Sl 66: 1.08 0.40 | 0.31 0.03 n 8 max X 54.0
+aging 0.0150 0.300 |  16.0  19.0 | full S 149 Sl 91: 1.09 0.67  first partial S 72 Sl 85: 0.48 0.57 | 0.28 0.12 n 7 max X 54.0
+aging 0.0015 0.400 |  45.0  54.0 | full S 367 Sl 72: 1.31 0.26  first partial S 422 Sl 78: 1.38 0.25 | 0.34 0.01 n 13 max X 54.0
+aging 0.0050 0.400 |  13.5  16.0 | full S 178 Sl 76: 1.22 0.52  first partial S 178 Sl 75: 1.10 0.46 | 0.27 -0.01 n 6 max X 54.0
+aging 0.0150 0.400 |  13.5  16.0 | full S 149 Sl 103: 1.02 0.71  first partial S 89 Sl 102: 0.55 0.63 | 0.15 0.08 n 6 max X 54.0
+aging 0.0015 0.500 |  32.0  38.0 | full S 388 Sl 88: 1.37 0.31  first partial S 406 Sl 81: 1.32 0.26 | 0.39 0.06 n 11 max X 54.0
+aging 0.0050 0.500 |  11.0  13.5 | full S 168 Sl 82: 1.07 0.52  first partial S 186 Sl 85: 1.07 0.49 | 0.20 -0.01 n 5 max X 54.0
+aging 0.0150 0.500 |  13.5  16.0 | full S 195 Sl 133: 1.12 0.76  first partial S 117 Sl 137: 0.60 0.70 | 0.18 0.11 n 6 max X 54.0
+aging 0.0015 0.625 |  27.0  32.0 | full S 409 Sl 109: 1.19 0.32  first partial S 381 Sl 94: 1.01 0.25 | 0.28 0.01 n 10 max X 54.0
+aging 0.0050 0.625 |   8.0   9.5 | full S 208 Sl 113: 1.16 0.63  first partial S 171 Sl 102: 0.86 0.51 | nan nan n 3 max X 54.0
+aging 0.0150 0.625 |  11.0  13.5 | full S 260 Sl 194: 1.21 0.90  first partial S 160 Sl 186: 0.67 0.77 | 0.50 0.41 n 5 max X 54.0
+aging 0.0015 0.750 |  19.0  23.0 | full S 528 Sl 182: 1.22 0.42  first partial S 425 Sl 144: 0.89 0.30 | 0.45 0.20 n 8 max X 54.0
+aging 0.0050 0.750 |   5.7   6.7 | full S 275 Sl 179: 1.21 0.79  first partial S 347 Sl 219: 1.39 0.88 | nan nan n 1 max X 54.0
+aging 0.0150 0.750 |  16.0  19.0 | full S 400 Sl 319: 1.01 0.80  first partial S 255 Sl 371: 0.59 0.85 | 0.31 0.25 n 7 max X 54.0
+aging 0.0015 0.875 |  11.0  13.5 | full S 853 Sl 428: 1.29 0.65  first partial S 600 Sl 334: 0.81 0.45 | 0.29 0.11 n 5 max X 13.5
+aging 0.0050 0.875 |   8.0   9.5 | full S 695 Sl 527: 1.26 0.95  first partial S 440 Sl 465: 0.72 0.76 | nan nan n 3 max X 13.5
+aging 0.0150 0.875 |  11.0  13.5 | full S 680 Sl 609: 1.03 0.92  first partial S 438 Sl 696: 0.59 0.94 | 0.22 0.19 n 5 max X 13.5
+slip  0.0015 0.500 | 128.0 152.0 | full S 304 Sl 43: 2.57 0.36  first partial S 228 Sl 44: 1.77 0.34 | nan nan n 3 max X 256.0
+slip  0.0050 0.500 |  None 215.0 | full -  first partial S 131 Sl 120: 0.83 0.76 | nan nan n 0 max X 215.0
+slip  0.0150 0.500 | 128.0 152.0 | full S 264 Sl 163: 2.23 1.38  first partial S 179 Sl 186: 1.39 1.45 | nan nan n 3 max X 256.0
+thresholds over all first events after a full rupture, medians per run and class
+aging 0.0015 vpl t/Sc best threshold 1.12-1.12 correct 119/121; old threshold 0.97 correct 115 smallest full 1.12 largest stop 1.18
+aging 0.0015 Sload/Sc best threshold 0.24-0.24 correct 111/121; old threshold 0.51 correct 65 smallest full 0.21 largest stop 0.45
+aging 0.005 vpl t/Sc best threshold 0.98-1.07 correct 118/124; old threshold 0.97 correct 117 smallest full 0.87 largest stop 1.06
+aging 0.005 Sload/Sc best threshold 0.40-0.50 correct 102/124; old threshold 0.51 correct 101 smallest full 0.33 largest stop 0.76
+aging 0.015 vpl t/Sc best threshold 1.01-1.01 correct 112/112; old threshold 0.97 correct 112 smallest full 1.01 largest stop 0.67
+aging 0.015 Sload/Sc best threshold 0.75-0.75 correct 100/112; old threshold 0.51 correct 80 smallest full 0.58 largest stop 0.94
+slip 0.0015 vpl t/Sc best threshold 1.70-1.93 correct 6/8; old threshold 1.45 correct 5 smallest full 1.70 largest stop 1.85
+slip 0.0015 Sload/Sc best threshold 0.32-0.34 correct 7/8; old threshold 0.77 correct 3 smallest full 0.32 largest stop 0.34
+slip 0.005 vpl t/Sc one class only 1
+slip 0.005 Sload/Sc one class only 1
+slip 0.015 vpl t/Sc best threshold 2.23-2.23 correct 6/6; old threshold 1.45 correct 6 smallest full 2.23 largest stop 1.39
+slip 0.015 Sload/Sc best threshold 1.38-1.61 correct 5/6; old threshold 0.77 correct 3 smallest full 1.38 largest stop 1.45

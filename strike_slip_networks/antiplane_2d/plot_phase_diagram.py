@@ -3,36 +3,35 @@
 plot_phase_diagram.py [rundir ... | table.txt] [-o phase_diagram]
 [--progress F] [--two rundir ...]: regime
 diagrams of the Cattania setup for the aging law, the slip law and two
-state variables (b = 0.02; slip law with b = 0.01 as diamonds), from the
+state variables (b = 0.02), from the
 si_* run directories in rundir (plot_antiplane.stats) or from a table
 written by plot_slip_space.py (columns law b a/b W/Linf events full alpha
-CV nlen period). With several run directories the run with the most cells
-per min(L_inf, L_b) is used at each point. --progress F also uses runs that
+CV nlen period). With several run directories the finished run with the most
+cells per min(L_inf, L_b) is used at each point. --progress F also uses runs that
 are not finished but have covered at least the fraction F of their length;
-they get a red ring, and onsets that depend on them are marked with "*".
+they get an orange ring, and onsets that depend on them are marked with "*".
 --two takes the runs with two state variables only from the directories that
 follow it (up to the next option), e.g. those matched to the slip law; give
 the other directories first.
 
-Per run:
-  open circle       no catalog events
-  small grey dot    periodic full ruptures (period 1)
-  grey triangle     full ruptures only, longer period or none (period
-                    shown next to it, 0: no repetition within 16 events)
-  coloured circle   partial ruptures, colour = events per full-rupture
-                    cycle; thick black edge if the sequence does not
-                    repeat (period 0)
-  open square       events, but none reaches 0.9 W: neither full nor
-                    partial ruptures of W are established
-  light grey cross  under-resolved (check_runs.py: fewer than 5.9 cells per
-                    min(L_inf, L_b), or with two state variables fewer than
-                    3 per L_b1); not used for the onsets and the collapse
-                    figures
-The last two need the run directories; a table has no such information.
-Lines: the onset of partial ruptures per law (geometric mean of the
-largest W/L_inf without and the smallest with partial ruptures at each
-a/b), lines of constant W/L_b (L_b = G dc/(b sigma), L_inf/L_b =
-1/(pi (1 - a/b)^2)), and Cattania's onset W/L_inf = 5 +- 2 (grey band).
+--fd table adds the fully dynamic aging-law runs (fd_check/fd_table.py),
+--states file lists points where the sequence depends on the starting state.
+
+<o>.png: one panel per law and one for the fully dynamic runs, b = 0.02, same
+axes, symbols and event rule (events above 0.1 m/s, first quarter of each run
+left out) in all panels. A full rupture slips the surface; for the fully
+dynamic runs it is at least 0.9 W long:
+  open circle       no events
+  grey dot          full ruptures only, equal intervals (period 1)
+  grey triangle     full ruptures only, unequal intervals
+  blue circle       partial and full ruptures, colour = events per full rupture
+  half-filled       full ruptures only or partial ones, depending on the start
+  open square       events, but no full rupture
+  orange ring       run not finished (--progress)
+  shaded            between the largest size without and the smallest with
+                    partial ruptures at each a/b; arrow: none up to that size
+Under-resolved runs (check_runs.py) are left out. <o>_compare.png shows the
+onset intervals of all laws, also for b = 0.01, against W/L_inf and W/L_b.
 
 Writes <o>.png (W/L_inf axis), <o>_Lb.png (W/L_b axis) and <o>_Lnuc.png
 (W/L_nuc, L_nuc = max(L_inf, 1.3774 L_b), the two nucleation half-lengths
@@ -51,6 +50,7 @@ import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 import numpy as np
 
 LAWS = (("aging", "aging law"), ("slip", "slip law"), ("two", "two state variables (slip law)"))
@@ -62,11 +62,11 @@ def ratio(ab):
 
 
 def read_all(srcs, progress=None):
-    """runs of several directories; finer cells replace coarser ones"""
+    """runs of several directories; finished runs replace unfinished ones, then finer cells coarser ones"""
     res = {}
     for src in srcs:
         for k, s in read(src, progress).items():
-            if k not in res or s.get("cells", 0) > res[k].get("cells", 0):
+            if k not in res or (not unfinished(s), s.get("cells", 0)) > (not unfinished(res[k]), res[k].get("cells", 0)):
                 res[k] = s
     return res
 
@@ -156,64 +156,176 @@ def xfac(ab, mode):
     return 1.0
 
 
-def draw(res, mode, fn):
-    xlb = mode != "inf"
-    fig, ax = plt.subplots(1, 3, figsize=(17, 5.2), sharey=True)
-    norm = matplotlib.colors.Normalize(1, 4)
-    cmap = plt.cm.viridis_r
-    xmin, xmax = (0.7, 700) if not xlb else (0.3, 2000)
-    for j, (law, title) in enumerate(LAWS):
-        a = ax[j]
-        abs_line = np.linspace(0.05, 0.92, 100)
-        if not xlb:
-            a.axvspan(3, 7, color="0.92", zorder=0)
-            for c, ls in ((10, ":"), (30, "--"), (100, ":"), (300, "--")):
-                a.plot(c / ratio(abs_line), abs_line, ls, color="0.6", lw=0.8, zorder=1)
-                a.text(c / ratio(0.2), 0.2, "W/L_b=%g" % c, fontsize=6.5, color="0.4", ha="center", va="center",
-                       rotation=75, clip_on=True, zorder=2, bbox=dict(fc="w", ec="none", pad=0.5))
-        for b, mk, off in ((0.02, "o", 0.0), (0.01, "D", 0.03)):
-            ks = [k for k in res if k[0] == law and k[1] == b]
-            for k in ks:
-                s = res[k]
-                x = k[3] * xfac(k[2], mode)
-                y = k[2] + off
-                if unfinished(s):
-                    a.scatter(x, y, marker="o", s=130, facecolor="none", edgecolor="C3", lw=0.8, zorder=5)
-                if coarse(s):
-                    a.scatter(x, y, marker="x", s=14, color="0.75", lw=0.8, zorder=2)
-                elif s["n"] == 0:
-                    a.scatter(x, y, marker=mk, s=40, facecolor="w", edgecolor="k", lw=0.8, zorder=3)
-                elif short(s):
-                    a.scatter(x, y, marker="s", s=32, facecolor="w", edgecolor="0.3", lw=0.9, zorder=3)
-                elif partial(s):
-                    a.scatter(x, y, marker=mk, s=70, c=[s["alpha"]], cmap=cmap, norm=norm,
-                              edgecolor="k", lw=2.0 if s["period"] == 0 else 0.6, zorder=4)
-                elif s["period"] == 1:
-                    a.scatter(x, y, marker="." if b == 0.02 else "d", s=40, color="0.5", zorder=3)
-                else:
-                    a.scatter(x, y, marker="^", s=45, color="0.55", edgecolor="k", lw=0.4, zorder=3)
-                    a.text(x * (1.08 if b == 0.02 else 0.92), y + (0.014 if b == 0.02 else 0.02), "%i" % s["period"],
-                           fontsize=5.5, color="0.3", ha="left" if b == 0.02 else "right", zorder=5)
-            on = onsets(res, law, b)
-            pts = [(ab, math.sqrt(v[0] * v[1])) for ab, v in on.items() if v[0] and v[1]]
-            if len(pts) > 1 and b == 0.02:
-                yy = [q[0] for q in pts]
-                xx = [q[1] * xfac(q[0], mode) for q in pts]
-                a.plot(xx, yy, "-", color="C3", lw=1.5, zorder=2, label="onset of partial ruptures")
-        a.set_xscale("log")
-        a.set_xlim(xmin, xmax)
-        a.set_ylim(0.03, 0.93)
-        a.set_xlabel({"inf": "W/L_inf", "b": "W/L_b", "nuc": "W/L_nuc (Rubin & Ampuero 2005)"}[mode])
-        a.set_title(title, fontsize=11)
-    ax[0].set_ylabel("a/b")
-    sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
-    fig.colorbar(sm, ax=ax, fraction=0.02, label="events per full-rupture cycle (partial ruptures)")
-    fig.text(0.01, -0.04, "open: no events; grey dot: periodic full ruptures; triangle: full ruptures with longer "
-             "period (number; 0 = none); coloured: partial ruptures (thick edge: no repetition); diamonds: b 0.01; "
-             "square: no event reaches 0.9 W; cross: under-resolved; red ring: run not finished; "
-             "red: onset of partial ruptures" + ("" if xlb else "; dashed/dotted: constant W/L_b; grey band: "
-                                                  "Cattania's onset W/L_inf 5 +- 2"), fontsize=7, color="0.35")
-    fig.savefig(fn, dpi=150, bbox_inches="tight")
+FULL, INK, SOFT, BAND = "#9a9a98", "#0b0b0b", "#5c5b57", "#fbd9c4"
+BLUES = ("#84b9f3", "#519ced", "#2370cd", "#1757ac", "#0e3d7e")        # one hue, light to dark
+XLAB = {"inf": "W/L$_{inf}$", "b": "W/L$_b$", "nuc": "W/L$_{nuc}$"}
+XLIM = {"inf": (0.8, 1000), "b": (0.6, 1500), "nuc": (0.25, 700)}
+
+
+def style(a, mode):
+    a.set_xscale("log")
+    a.set_xlim(*XLIM[mode])
+    a.set_ylim(0.04, 0.94)
+    a.set_yticks([0.1, 0.2, 0.3, 0.4, 0.5, 0.625, 0.75, 0.875])
+    a.set_yticklabels(["0.1", "0.2", "0.3", "0.4", "0.5", "0.625", "0.75", "0.875"])
+    a.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: "%g" % v))
+    a.grid(color="#e7e7e7", lw=0.6)
+    a.set_axisbelow(True)
+    a.tick_params(colors=SOFT, labelsize=8.5)
+    for q in ("top", "right"):
+        a.spines[q].set_visible(False)
+    for q in ("left", "bottom"):
+        a.spines[q].set_color("#c2c2c2")
+
+
+def draw_onset(a, res, law, mode):
+    """shaded: between the largest size without and the smallest with partial
+    ruptures; arrow: no partial ruptures up to the largest size"""
+    on = onsets(res, law, 0.02)
+    v = [(ab, q[0] * xfac(ab, mode), q[1] * xfac(ab, mode)) for ab, q in on.items() if q[0] and q[1]]
+    if len(v) > 1:
+        y = [q[0] for q in v]
+        a.fill_betweenx(y, [q[1] for q in v], [q[2] for q in v], color=BAND, lw=0, zorder=1)
+    for ab, q in on.items():
+        if q[1] is None and q[2] >= 16:
+            x = q[2] * xfac(ab, mode)
+            a.annotate("", (min(x * 1.75, XLIM[mode][1]), ab), (x * 1.12, ab), zorder=5, annotation_clip=False,
+                       arrowprops=dict(arrowstyle="->", color="#c4521a", lw=1.2))
+
+
+def draw(res, fd, both, mode, fn):
+    """the three laws, quasi-dynamic, and the aging law fully dynamic: same
+    axes, symbols and event rule in all panels (b 0.02)"""
+    fig, ax = plt.subplots(2, 2, figsize=(11.5, 8.2), sharex=True, sharey=True)
+    fig.subplots_adjust(left=0.07, right=0.985, top=0.93, bottom=0.17, wspace=0.05, hspace=0.14)
+    norm = matplotlib.colors.Normalize(1, 3, clip=True)
+    cmap = matplotlib.colors.LinearSegmentedColormap.from_list("ev", BLUES)
+    pan = [(ax.flat[j], res, law, "%s   %s, quasi-dynamic" % ("abc"[j], t)) for j, (law, t) in enumerate(LAWS)]
+    pan.append((ax.flat[3], fd, "aging", "d   aging law, fully dynamic"))
+    for a, rs, law, title in pan:
+        style(a, mode)
+        a.set_title(title, fontsize=10.5, loc="left", color=INK)
+        draw_onset(a, rs, law, mode)
+        if mode == "inf":
+            yy = np.linspace(0.05, 0.93, 100)
+            for c in (10, 100, 1000):
+                a.plot(c / ratio(yy), yy, ls=(0, (1, 2.5)), color="#8a8a86", lw=0.8, zorder=1.5)
+                y = 0.055
+                if c / ratio(y) < XLIM[mode][1]:
+                    a.text(c / ratio(y) * 1.04, y, "W/L$_b$ %g" % c, fontsize=7, color=SOFT, va="center")
+        for k in rs:
+            s = rs[k]
+            if k[0] != law or k[1] != 0.02 or coarse(s):
+                continue
+            x, y = k[3] * xfac(k[2], mode), k[2]
+            if k in both:
+                a.plot(x, y, "o", ms=8.5, fillstyle="left", mfc=cmap(norm(2.0)), mfcalt="w", mec=INK, mew=0.7, zorder=4)
+            elif s["n"] == 0:
+                a.plot(x, y, "o", ms=4.5, mfc="w", mec=FULL, mew=0.9, zorder=3)
+            elif short(s):
+                a.plot(x, y, "s", ms=4.5, mfc="w", mec=FULL, mew=0.9, zorder=3)
+            elif partial(s):
+                a.plot(x, y, "o", ms=8.5, mfc=cmap(norm(s["alpha"])), mec=INK, mew=0.5, zorder=4)
+            elif s["period"] == 1:
+                a.plot(x, y, "o", ms=4.5, mfc=FULL, mec="none", zorder=3)
+            else:
+                a.plot(x, y, "^", ms=5.5, mfc=FULL, mec="none", zorder=3)
+            if unfinished(s):
+                a.plot(x, y, "o", ms=12.5, mfc="none", mec="#c4521a", mew=0.9, zorder=5)
+        if law == "two":
+            a.axhspan(0.04, 1.0 / 6.0, color="#f3f3f1", zorder=0.5)
+            a.axhspan(5.0 / 6.0, 0.94, color="#f3f3f1", zorder=0.5)
+            for y in (0.13, 0.875):
+                a.text(XLIM[mode][0] * 1.15, y, "no match to the slip law possible", fontsize=7.5, color=SOFT, va="center",
+                       bbox=dict(fc="#f3f3f1", ec="none", pad=1), zorder=2)
+    for a in ax[1]:
+        a.set_xlabel(XLAB[mode], color=INK)
+    for a in ax[:, 0]:
+        a.set_ylabel("a/b", color=INK)
+    L = matplotlib.lines.Line2D
+    h = [L([], [], ls="", marker="o", ms=4.5, mfc="w", mec=FULL, label="no events"),
+         L([], [], ls="", marker="o", ms=4.5, mfc=FULL, mec="none", label="full ruptures, equal intervals"),
+         L([], [], ls="", marker="^", ms=5.5, mfc=FULL, mec="none", label="full ruptures, unequal intervals"),
+         L([], [], ls="", marker="o", ms=8.5, mfc=cmap(norm(2.0)), mec=INK, mew=0.5, label="partial and full ruptures"),
+         matplotlib.patches.Patch(fc=BAND, ec="none", label="onset of partial ruptures lies here"),
+         L([], [], ls="-", marker=">", ms=4, color="#c4521a", label="no partial ruptures up to this size")]
+    if both:
+        h.insert(4, L([], [], ls="", marker="o", ms=8.5, fillstyle="left", mfc=cmap(norm(2.0)), mfcalt="w", mec=INK, mew=0.7,
+                      label="either, depends on the starting state"))
+    if any(short(s) for s in res.values()):
+        h.append(L([], [], ls="", marker="s", ms=4.5, mfc="w", mec=FULL, label="events, none a full rupture"))
+    if any(unfinished(s) for r in (res, fd) for k, s in r.items() if k[1] == 0.02):
+        h.append(L([], [], ls="", marker="o", ms=11, mfc="none", mec="#c4521a", label="run not finished"))
+    fig.legend(handles=h, loc="lower left", bbox_to_anchor=(0.06, 0.005), ncol=3, frameon=False, fontsize=8.5,
+               labelcolor=INK, columnspacing=1.6, handletextpad=0.6)
+    ca = fig.add_axes([0.76, 0.06, 0.19, 0.016])
+    cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=ca, orientation="horizontal", ticks=(1, 2, 3))
+    cb.ax.set_xticklabels(["1", "2", "3 or more"], fontsize=8)
+    cb.outline.set_visible(False)
+    ca.set_title("events per full rupture", fontsize=8.5, color=INK, loc="left")
+    fig.savefig(fn, dpi=170)
+    plt.close(fig)
+
+
+def compare(res, fd, both, fn):
+    """onset intervals of all laws in one figure, in W/L_inf and W/L_b"""
+    ser = [("aging law, quasi-dynamic", res, "aging", 0.02, "#257de0", {}),
+           ("aging law, fully dynamic", fd, "aging", 0.02, "#f47230", {}),
+           ("slip law, quasi-dynamic", res, "slip", 0.02, "#00b894", {}),
+           ("slip law, quasi-dynamic, b 0.01", res, "slip", 0.01, "#00b894", dict(fc="w")),
+           ("two state variables, quasi-dynamic", res, "two", 0.02, "#6a4ce2", {})]
+    fig, ax = plt.subplots(1, 2, figsize=(11.5, 5.4), sharey=True)
+    fig.subplots_adjust(left=0.06, right=0.985, top=0.93, bottom=0.21, wspace=0.05)
+    dy = 0.0125
+    for a, mode in zip(ax, ("inf", "b")):
+        style(a, mode)
+        a.set_xlim((3, 1000) if mode == "inf" else (7, 1500))
+        a.set_xlabel(XLAB[mode], color=INK)
+        for m, (lab, rs, law, b, c, kw) in enumerate(ser):
+            for ab, (lo, hi, xm) in onsets(rs, law, b).items():
+                y = ab + (2 - m) * dy * 1.25
+                f = xfac(ab, mode)
+                if lo and hi:
+                    a.add_patch(matplotlib.patches.Rectangle((lo * f, y - dy / 2), (hi - lo) * f, dy, fc=kw.get("fc", c), ec=c, lw=1.1, zorder=3))
+                    for k in both:
+                        if k[:3] == (law, b, ab) and k[3] <= lo:     # the range in which both kinds of sequence exist
+                            g = [q[3] for q in rs if q[:3] == k[:3] and q[3] < k[3]]
+                            a.plot([max(g) * f, lo * f], [y, y], ls=(0, (2, 1)), color=c, lw=1.8, zorder=3)
+                elif hi is None and xm >= 16:
+                    a.annotate("", (xm * f * 1.45, y), (xm * f, y), arrowprops=dict(arrowstyle="->", color=c, lw=1.6), zorder=3)
+    ax[0].set_ylabel("a/b", color=INK)
+    h = [matplotlib.patches.Patch(fc=kw.get("fc", c), ec=c, label=lab) for lab, _, _, _, c, kw in ser]
+    h.append(matplotlib.lines.Line2D([], [], color=SOFT, ls="-", marker=">", ms=4, label="no partial ruptures up to this size"))
+    if both:
+        h.append(matplotlib.lines.Line2D([], [], color="#00b894", ls=(0, (2, 1)), lw=1.8, label="onset lower from an alternating start"))
+    fig.legend(handles=h, loc="lower left", bbox_to_anchor=(0.05, 0.0), ncol=4, frameon=False, fontsize=8.5, labelcolor=INK)
+    ax[0].set_title("a   onset of partial ruptures, W/L$_{inf}$", fontsize=10.5, loc="left", color=INK)
+    ax[1].set_title("b   the same, W/L$_b$", fontsize=10.5, loc="left", color=INK)
+    fig.savefig(fn, dpi=170)
+    plt.close(fig)
+
+
+def read_fd(fn):
+    """table written by fd_check/fd_table.py"""
+    r = {}
+    for line in open(fn):
+        w = line.split()
+        if line.startswith("#") or len(w) < 9:
+            continue
+        n, full = int(w[4]), int(w[5])
+        r[("aging", 0.02, float(w[0]), float(w[1]))] = dict(n=n, nfull=full, alpha=float(w[6]), period=1, cv=float("nan"),
+                                                            cells=float(w[2]), done=float(w[8]))
+    return r
+
+
+def take(args, key):
+    """value of option key, removed from args; None if absent"""
+    if key not in args:
+        return None
+    i = args.index(key)
+    v = args[i + 1]
+    del args[i:i + 2]
+    return v
 
 
 def collapse(res, mode, fn):
@@ -269,6 +381,15 @@ def main():
         i = args.index("--progress")
         progress = float(args[i + 1])
         del args[i:i + 2]
+    fdt = take(args, "--fd")
+    fd = read_fd(fdt) if fdt else {}
+    stf = take(args, "--states")
+    both = set()
+    if stf:
+        for line in open(stf):
+            w = line.split()
+            if len(w) > 3 and not line.startswith("#"):
+                both.add((w[0], float(w[1]), float(w[2]), float(w[3])))
     two = two_dirs(args)
     res = read_all(args if args else ["."], progress)
     if two is not None:
@@ -276,9 +397,10 @@ def main():
         res.update({k: s for k, s in read_all(two, progress).items() if k[0] == "two"})
     if not res:
         sys.exit("no runs found, no figures written")
-    draw(res, "inf", out + ".png")
-    draw(res, "b", out + "_Lb.png")
-    draw(res, "nuc", out + "_Lnuc.png")
+    draw(res, fd, both, "inf", out + ".png")
+    draw(res, fd, both, "b", out + "_Lb.png")
+    draw(res, fd, both, "nuc", out + "_Lnuc.png")
+    compare(res, fd, both, out + "_compare.png")
     collapse(res, "nuc", out + "_collapse_Lnuc.png")
     collapse(res, "b", out + "_collapse_Lb.png")
     lines = ["%-6s %5s %6s %22s %22s %22s %8s" % ("law", "b", "a/b", "onset W/L_inf", "onset W/L_b", "onset W/L_nuc",

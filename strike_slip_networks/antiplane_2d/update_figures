@@ -8,9 +8,9 @@
 #
 progress=${1-0.3}
 cd "$(dirname "$0")" || exit 1
-one="slip_space slip_conv slip_half slip_conv_h slip_x512"
-two="two_r0.2 two_matched"
-./plot_phase_diagram.py $one --progress $progress --two $two -o phase_diagram > phase_diagram.log 2>&1 &
+one="slip_space aging_half creep_aging_0.005 slip_conv slip_half slip_conv_h slip_x512 slip_fine_h slip_fine_k creep_slip_0.005 slip_fine_i slip_fine_j"
+two="two_r0.2 two_matched two_grid two_fine_h two_fine_i two_fine_j two_fine_l"
+./plot_phase_diagram.py $one --progress $progress --fd fd_runs.txt --states other_starts.txt --two $two -o phase_diagram > phase_diagram.log 2>&1 &
 p1=$!
 ./energy_balance.py --progress $progress $one --two $two > energy_balance.log 2>&1 &
 p2=$!

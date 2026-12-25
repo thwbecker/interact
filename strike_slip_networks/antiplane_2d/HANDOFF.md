@@ -238,3 +238,145 @@ interpreting complexity.
 
 run_slip_space.py, run_slip_final and run_cattania_*.py are earlier
 drivers, not needed for these steps.
+
+## Loading slip at nucleation, and predictions made before the runs finished (2026-12-24 15:30)
+
+From the full texts of Cattania (2019), Wu & Chen (2014), Barbot (2019) and Sun & Becker (2026).
+
+S = vpl t leaves out afterslip. S_load is the slip of the first creeping cell between a full rupture and
+the next event (`load_slip.py`). At the slip-law onsets S_load is nearly the same on both sides (a/b 0.5:
+111 and 119 dc; 0.625: 150 and 160 dc), while S_c grows as W^1/2. This is Cattania's argument: the slip
+needed to nucleate does not depend on W, the slip needed to break the fault does. Threshold S_load/S_c, with
+each a/b predicted from the others, distinct events: slip 0.81 (626 of 657 right, stopping 28 of 30), two-state
+0.84 (332 of 373; 7 of 9), aging 0.51 (176 of 190; 59 of 64). For aging, vpl t / S_c = 0.99 does as well (132
+of 140). Found after the fact, few independent stopping cases, and the threshold is fitted. S_load is a
+local measure: the creep farther down is larger, so the threshold is not a stress intensity.
+The partial ruptures at slip a/b 0.75, W/L_inf 90 (15.4 cells) are included although 30.8 cells do not give them.
+
+Predictions (S_load at the largest size with full ruptures only, held constant; S_c as W^1/2):
+
+| law | a/b | partial ruptures from W/L_inf | run that tests it |
+|---|---|---|---|
+| slip | 0.75 | about 130 to 155: 128 full or marginal | slip_fine_k X128, running |
+| slip | 0.1 | about 380 to 655 (full at 512) | none |
+| slip | 0.875 | about 110 | none |
+| two | 0.4 | about 170: 256 partial | two_grid X181, X256, running |
+| two | 0.2 | about 240 to 390: 512 partial | two_grid X362, X512, running |
+
+Published aging-law onsets on one scale (faults loaded from both ends: half width/L_inf = W/2L_inf):
+
+- Barbot, 2-D, half width/L_inf = pi Ru Rb/2: a/b 0.714 full at 4.3, sporadic partial at 7.5; 0.7 partial at
+  10.5; 0.5 full at 10.5; 0.4 partial at 12.6. Here (0.75: 5.7 to 8, 0.625: 8 to 11, 0.5 and 0.4: 11 to 16): consistent.
+- Wu & Chen, W/h*: about 33. No velocity-strengthening region; adding one gave partial ruptures at W/hc 42
+  where the uniform fault had none. Our runs of their setup have partial ruptures at W/hc 31.5 and 42
+  without it, with cells of hc/10 and hc/20: difference not explained. They needed hc/50 at W/hc 50 (test running).
+
+## Full ruptures are now those that slip the surface (2026-12-24 15:35)
+
+The length rule (at least 0.9 W) counted the two-state run a/b 0.4, W/L_inf 256 as full ruptures only, although
+every second rupture stops at 0.92 W and leaves the surface cell unmoved. plot_antiplane.full_ruptures now asks for
+more than 5 dc of slip at the surface cell. Of 27941 events in 631 runs, 5350 slip the surface by up to 1 dc, none by
+1 to 10 dc, the rest by more, so the limit is not critical. No other sequence changes between full only and partial;
+the onset table is unchanged. The old rule still applies where there is no surface station and to the fully dynamic
+runs (fd_table.py). There the two rules differ for one event in each of 7 of the 72 runs read; see below. check_runs.py, energy_balance.py, load_slip.py and
+plot_phase_diagram.py use the shared rule; the older scripts slip_budget.py, tip_budget.py and cattania_checks.py
+still use 0.9 W.
+
+State of the predictions at 15:30, all runs unfinished: two-state 0.2 at 512 partial (0.73 W), as predicted;
+two-state 0.4 at 256 partial (0.92 W), as predicted; two-state 0.4 at 181 and 0.2 at 362 full so far.
+
+Fully dynamic runs: the 7 differing events are 6 ruptures of 0.55 to 0.77 W that reach the bottom and are
+accompanied by 20 to 95 dc of surface slip within two hours (slow slip or a separate rupture, not looked at), and one
+of 0.90 W without surface slip. Events per full rupture change by up to 0.2 in 5 runs, but all 7 runs have partial
+ruptures under both rules, so no fully dynamic onset depends on the rule. fd_table.py keeps the length rule.
+
+load_slip.py with the new rule (medians per run, thresholds fitted to the same runs): slip law 0.77 S_c (126 of
+129), two-state 0.84 (87 of 88), aging 0.51 (97 of 109; vpl t / S_c 0.97: 106 of 109). The slip-law and two-state
+sets still contain a/b 0.75, W/L_inf 90 at 15.4 cells; for the slip law its partial ruptures did not recur with
+30.8 cells so far. The held-out scores above were not repeated with the new rule.
+
+## Test of the loading: friction of the creeping zone changed (predictions written 2026-12-24 18:16, before the runs)
+
+Two measures of the loading separate the sequences at a - b = 0.005 below W: vpl t since the last full rupture, and
+S_load, the slip at the top of the creeping zone, afterslip included. They cannot be told apart by runs with
+one creeping-zone friction. `creep_test.sh` repeats the onset with a - b = 0.0015 and 0.015 there
+(gen_antiplane.py --vs_ab), all else equal; Gc and L_inf, hence S_c and W/L_inf, are the same.
+
+- If S_load is what counts (Cattania 2019, eqs. 2 and 3), S_load at nucleation after a full rupture and the
+  threshold S_load/S_c (slip 0.8, aging 0.5) stay the same, while vpl t at nucleation and at the onset changes.
+- If vpl t is what counts, the threshold vpl t/S_c (aging 1.0) stays the same and S_load/S_c changes.
+- If neither stays the same, K depends on the distribution of slip in the creeping zone and both are proxies.
+
+Also: control runs of the aging law with 0.005 at steps of 2^(1/4) in W/L_inf (tighter onsets), and slip law a/b 0.1 at
+W/L_inf 724, where the threshold predicts partial ruptures (onset 380 to 655).
+
+## Results of the night 24 to 25 December (in progress)
+
+- Wu & Chen setup, b/a 2: partial ruptures at W/hc 31.5, 42 and 63 with cells of hc/10, hc/20 and hc/50 (63 with hc/50: 90
+  events so far). The mismatch with their onset is not a matter of cell size down to hc/50; its reason is open.
+- Slip law a/b 0.1, W/L_inf 724 (finished, 255 events): full ruptures only, S_load/S_c 0.57, vpl t/S_c 2.5. The prediction
+  of partial ruptures there from S_load/S_c = 0.77 fails; vpl t/S_c = 1.45 is consistent with it. Only the standard start was run.
+- Error in ktip.py found: the reference (max slip rate below 1e-4 m/s) was the first record after the gap in the dense
+  recording, about 3.7 days after the rupture, so that the afterslip of these days was left out of D(z). All values from it
+  before 2026-12-25 00:10 are void. The same reference in tip_budget.py shifts K between load and slide, not their sum.
+- ktip.py and tip_budget.py now take the state at the end of seismic slip (1e-2 m/s) as the reference (1e-1.5 and 1e-2.5 give
+  the same conclusions). First events after a full rupture, 49 series, medians, K in (2 mu b sigma dc)^(1/2):
+  - aging: load/need 1.03 (quartiles 0.97 to 1.08), slide + damping 0.02 of the need. No net stress change behind the tip
+    (Cattania 2019) holds near the onset. K(D(z)) >= 0.87 g^(1/2) separates 33 of 36 run classes, S/S_c >= 0.98 also 33 of 36.
+    The exceptions are runs in which partial and full ruptures alternate at about the same K.
+  - slip: load/need 1.59 (1.56 to 1.81), two-state 1.65: slide + damping takes away 0.4 to 0.8 of the need. The factor of about 2
+    in S/S_c is this drag plus the work of damping at the tip. K(D(z)) >= 2.06 g^(1/2) and S/S_c >= 2.17: 18 of 18, thresholds
+    fitted, 5 runs that stop.
+  - open: slide + damping is measured here, not predicted.
+- Thresholds fitted at b 0.02, applied to slip-law runs at b 0.01 (not used in the fit): vpl t/S_c >= 1.45 correct in
+  20 of 20, S_load/S_c >= 0.77 in 15 of 20.
+- README section on the stress intensity (table load/slide, "slide term vanishes", "nearly cancel", slip below W as a
+  fraction of S) uses the old reference and has to be redone. Not done yet.
+- Slip law a/b 0.1, W/L_inf 724, tip condition: K(D(z)) 6.4 = 2.6 g^(1/2), need only 3.1; full ruptures as the threshold
+  2.06 g^(1/2) says (run not used in the fit).
+- Creeping zone, aging law, a - b 0.0015 against 0.005 (`creep_test.py`; 0.015 and the slip law still to come):
+
+  | a/b | onset W/L_inf, 0.005 | onset, 0.0015 |
+  |---|---|---|
+  | 0.1 | 32 to 38 | above 54 |
+  | 0.2 | 27 to 32 | above 54 |
+  | 0.3 | 19 to 23 | 45 to 54 |
+  | 0.4 | 13.5 to 16 | 45 to 54 |
+  | 0.5 | 11 to 13.5 | 32 to 38 |
+  | 0.625 | 8 to 9.5 | 27 to 32 |
+  | 0.75 | 5.7 to 6.7 | 19 to 23 |
+  | 0.875 | 8 to 9.5 | 11 to 13.5 |
+
+  Best threshold vpl t/S_c 0.98 (0.005; 114 of 120) and 1.12 (0.0015; 119 of 121); S_load/S_c 0.40 (100 of 120) and 0.24
+  (111 of 121). So vpl t/S_c nearly carries over, S_load/S_c does not. S_load at nucleation hardly depends on W
+  (exponent -0.04 to 0.06 for a/b up to 0.625 where there are enough runs), vpl t grows as W^0.2 to W^0.4.
+- Last five series and the 724 run added (55 series, slip_profiles/ktip_table.txt): the slip-law thresholds fitted before (K(D(z)) 2.06 g^(1/2),
+  S/S_c 2.17) are right for the four runs added as well, 22 of 22, 8 that stop; the margin is nil (largest stop 2.05, smallest full
+  2.06, both near the onset). Two-state 7 of 7 (stop up to 1.87, full from 2.54). tip_budget.py failed for two-state 0.75 at 90 (time limit).
+- Creeping zone, aging law, a - b 0.015 (105 of 112 runs, a/b 0.625 to 0.875 at large W still running): onsets W/L_inf 19 to 23, 16 to 19, 16 to 19,
+  13.5 to 16, 13.5 to 16, 11 to 13.5, 16 to 19 for a/b 0.1 to 0.75; 0.875 above 9.5. Lower than with 0.005 for a/b up to 0.3, about equal
+  at 0.4, higher from 0.5 on, i.e. not monotonic in a - b there; reason open. The threshold vpl t/S_c = 0.97 fitted on the standard runs
+  is right for 115 of 121 (0.0015) and 105 of 105 (0.015); S_load/S_c = 0.51 for 64 and 78.
+- Slip law a/b 0.5, a - b 0.0015: 128 full, 181 partial (181 is full with 0.005): the onset moves down, for aging it moves up. Only 5 run
+  classes; at 181 one full class at vpl t/S_c 1.70 and one that stops at 1.82, so 1.45 fails for one.
+- 05:20: creeping-zone test finished. Aging, 0.015: a/b 0.875 11 to 13.5; vpl t/S_c 0.97 right for 227 of 233 classes not used in the fit
+  (0.0015: 115 of 121, 0.015: 112 of 112). Slip law a/b 0.5: onset 128 to 181 for both 0.0015 and 0.015 (181 to 256 for 0.005).
+  creep_test2.sh (running) adds W/L_inf 152 for both and 215 for 0.005.
+- a/b 0.75, W/L_inf 90 with 30.8 (slip) and 27 (two-state) cells: full ruptures only; the partial ones with 15.4 and 13.5 cells were numerical.
+  Slip law 0.75 at 128 (30.8 cells, 30 events, not finished): partial and full ruptures alternate, onset 90 to 128 (predicted 130 to 155: wrong).
+  Partial side confirmed with 30.8 cells: slip a/b 0.2, 0.3, 0.4, 0.5, 0.625 and 0.3 at b 0.01, two-state 0.3 and 0.5. Not checked with finer cells:
+  two-state 0.2, 0.4, 0.625, slip a/b 0.5 at b 0.01, the slip-law runs with other creeping zones.
+- 07:00: creep_test2: slip law a/b 0.5, onset 128 to 152 for a - b 0.0015 (152: 22 of 33 events full, not finished) and 0.015 (finished), 181 to 215
+  for 0.005 (215: 14 of 27 full, not finished; run in creep_slip_0.005, used by update_figures and load_slip.py). Threshold vpl t/S_c, held-out
+  runs, split into full and stop: aging 0.0015 105/105 and 10/16, 0.015 59/59 and 53/53; slip (1.45) b 0.01 15/15 and 5/5, 0.0015 5/5 and 0/3,
+  0.015 3/3 and 3/3. The totals hid that the ruptures that stop are not predicted for 0.0015. creep_test.py now reads the creep2 logs too.
+- 07:45: slip a/b 0.5, a - b 0.0015, W/L_inf 152 finished: 34 of 50 events full, onset 128 to 152 stands. Two-state 0.2 at 512 stopped at 334 of 387 yr
+  with an MPICH assertion (socksm.c line 565, unexpected packet in the TCP module; cause of the packet not known), not a solver error; by then 135 full and
+  134 partial ruptures in regular alternation. Continued from its checkpoint (grid_0.2b.log).
+- 07:50: gaps_fine3.sh started (jackie, 6 runs of 8 ranks, 30.8 cells, 8 cycles): slip a/b 0.5 with a - b 0.0015, 0.015 (152) and 0.005 (215), b 0.01 (181),
+  two-state 0.4 (256) and 0.625 (181). Two-state 0.2 (512) with finer cells still to do.
+- 11:00: two-state 0.2 at 512 and slip 0.5 at 215 finished, partial and full ruptures alternate in both: onsets 362 to 512 and 181 to 215 stand.
+  30.8 cells (gaps_fine3.sh): partial ruptures confirmed for slip 0.5 with a - b 0.0015 and 0.015 (152; finished), b 0.01 (181; 57 of 58 yr),
+  0.005 (215; 34 of 69 yr), two-state 0.4 (256; 30 of 69 yr). Two-state 0.625 (181) only 4 events so far. With a - b 0.015 the order is
+  FFp instead of Fp: the sequence depends on the cell size there although the onset does not. gaps_fine4.sh started: two-state 0.2 (512).
+- update_figures uses creep_aging_0.005 (steps of 2^(1/4)), load_slip.py the finer runs as well. README section on the onset rewritten.

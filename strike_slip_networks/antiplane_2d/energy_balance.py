@@ -130,7 +130,9 @@ def collect(dirs, progress, laws=("aging", "slip")):
             c, _, fl = cr.resolution(d)
             p = pa.params(d)
             k = (law, p["b"], round(p["a"] / p["b"], 3), p["X"])
-            if fl or (k in res and res[k]["cells"] >= c):
+            if fl:
+                continue
+            if k in res and (res[k]["done"] >= 1.0, res[k]["cells"]) >= (pa.run_finished(d), c):
                 continue
             done = 1.0
             if pa.run_finished(d):
@@ -141,12 +143,13 @@ def collect(dirs, progress, laws=("aging", "slip")):
                     continue
                 r, done = q[1], q[2]
             ln = r["ln"] / p["W"]
-            on = r["on"][ln >= 0.9]
+            full = pa.full_ruptures(p, r)
+            on = r["on"][full]
             if len(on) < 3:
                 continue
-            i = np.flatnonzero(ln[:-1] >= 0.9)
+            i = np.flatnonzero(full[:-1])
             s1 = (r["on"][i + 1] - r["on"][i]) * YR * p["vpl"] / p["dc"]
-            stop = ln[i + 1] < 0.9
+            stop = ~full[i + 1]
             p["sigma"] = cr.option(d, "-sigma_init")
             res[k] = dict(d=d, p=p, cells=c, done=done, x=p["W"] / p["Lb"], alpha=len(ln) / len(on),
                           S=np.diff(on).mean() * YR * p["vpl"] / p["dc"],

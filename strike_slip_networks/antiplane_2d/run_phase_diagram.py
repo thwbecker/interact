@@ -47,6 +47,7 @@ are left out):
   --c1min 0          two state variables: cells per L_b1 (gen_antiplane.py)
   --seed 1           seed and relative amplitude of the initial velocity
   --ic_amp 0.001     perturbation; use a separate --dir for other values
+  --x X ...          these W/L_inf instead of those of the plan (grid only)
   --only NAME ...    only these runs of the plan, by directory name
   --rsf_opts ""      more options for rsf_solve, given as one string with =,
                      e.g. --rsf_opts="-use_hmatrix 3 -hacapk_ztol 1e-6"
@@ -90,6 +91,7 @@ p.add_argument("--c1min", type=float, default=0.0)
 p.add_argument("--seed", type=int, default=1)
 p.add_argument("--ic_amp", type=float, default=1e-3)
 p.add_argument("--only", nargs="+", default=[])
+p.add_argument("--x", nargs="+", type=float, default=[])
 p.add_argument("--rsf_opts", default="")
 p.add_argument("--gen_opts", default="")
 p.add_argument("--redo_coarse", action="store_true")
@@ -101,6 +103,8 @@ sdir = os.path.dirname(os.path.abspath(__file__))
 FAC = {"aging": 1.0, "slip": 2.0, "two": 4.0}
 XS = (1, 1.4, 2, 2.8, 4, 5.7, 8, 11, 16, 23, 32, 45, 64, 90, 128, 181, 256, 362, 512)
 ABS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.625, 0.75, 0.875)
+if a.x:
+    XS = tuple(a.x)
 XMAX = {"aging": 128, "slip": 512, "two": 512}
 # convergence plan: (law, b, a/b, W/L_inf values)
 CONV = (("slip", 0.02, 0.625, (90, 128)), ("slip", 0.02, 0.4, (181, 256)), ("slip", 0.01, 0.3, (181, 256)),
@@ -123,7 +127,7 @@ def plan():
     for law in a.laws:
         for ab in ABS:
             for x in XS:
-                if x <= XMAX[law]:
+                if x <= XMAX[law] or a.x:
                     jobs.append((law, 0.02, ab, x))
     if "slip" in a.laws:
         for ab in (0.3, 0.5):
