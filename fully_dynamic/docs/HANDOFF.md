@@ -19,9 +19,10 @@ The one table of what is validated, failed or untested is `fd_2d_validation_matr
   head wave (exact integral), single ruptures (SCEC problems), one event on the 30 degree fault from a given state (sem2dpack, also where it stops).
 - Mean cycle of BP3 30 degrees: 93.4 yr at 50 m, FD/QD 1.23 to 1.24. Sequences of single events do not converge the same way: event 2 stops early (25 m with 0.50 and 0.52, and 50 m with -fd_cfl 0.48 or 0.52) or breaks the surface (100 and 50 m with the
   default 0.50, wrong).
-- Cascadia, evolving normal stress, FD/QD in recurrence and slip: PD13 1.49 / 1.54, PD07 1.09 / 1.21, PD06 1.07 / 1.18 (500 m, several time steps; first four events of PD07 and PD06 the same at 250 m).
-- Decision open (Thor): in-plane default of -fd_cfl from 0.50 to 0.52, patch `fd_checks/build_52/inplane_cfl052.patch`, not applied.
-- Not independently checked: a full FD cycle on a dipping fault (only states, ruptures and quasi-static parts are), phases with elements at the normal-stress floor, slip law beyond the linear response, 3-D at steps other than 0.5; and the audit
+- Cascadia, evolving normal stress, FD/QD in recurrence and slip: PD13 1.49 / 1.54, PD07 1.09 / 1.21, PD06 1.07 / 1.18 (500 m, several time steps; 250 m, one run each: PD13 1.48 / 1.51, PD07 1.09 / 1.23, PD06 first four events only).
+- In-plane default of -fd_cfl is 0.52 since 2026-12-25 (before 0.50); suite 83 of 83.
+- At 50 m the nucleation of BP3 events between ruptures (QD) is not converged, at 25 m it is (90 degrees event 3; matrix, point 10). At 30 degrees event 3 is at 368 or 390 yr at 25 m with -fd_cfl 0.50 or 0.52: single events from the second on are not converged there. Means are (50 m).
+- Not independently checked: a full FD cycle on a dipping fault as a whole (each link is: BP3-QD between events, ruptures of events 2 to 4 at 60 degrees and the stress they leave against sem2dpack; matrix, point 12), phases with elements at the normal-stress floor, slip law beyond the linear response, 3-D at steps other than 0.5; and the audit
   items at the end of the matrix. sem2dpack slips 1.1 to 1.5 percent more than ours at 12.6 km in state A at 50 m, cause not found.
 
 ## 1. Goal

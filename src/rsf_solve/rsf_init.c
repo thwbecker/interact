@@ -305,7 +305,7 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"                          fallen below -fd_vback (3-D default 10, 2-D 1)\n");
   fprintf(stderr,"  -fd_dt_restart <s>      first QD step after a phase (default 1e-2)\n");
   fprintf(stderr," time marching\n");
-  fprintf(stderr,"  -fd_cfl <f>             c_s dt / dx of the fine step (default 0.5)\n");
+  fprintf(stderr,"  -fd_cfl <f>             c_s dt / dx of the fine step (default 0.52 in-plane, 0.5 otherwise)\n");
   fprintf(stderr,"  -fd_nl <0|1>            1: second-order marching (Noda, Sato and Kurihara 2020; default);\n");
   fprintf(stderr,"                          0: the earlier first-order scheme\n");
   fprintf(stderr,"  -fd_xi <f>              variable step dt <= xi D_c / max v (default 0.25)\n");

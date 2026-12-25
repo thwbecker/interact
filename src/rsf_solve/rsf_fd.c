@@ -27,7 +27,7 @@
     -fd_et <f>          collocation offset (default 1.0)
     -fd_xi <f>          variable-step factor (default 0.25)
     -fd_kmax <n>        largest substep multiple (default 64)
-    -fd_cfl <f>         beta dt_min / dx (default 0.5)
+    -fd_cfl <f>         beta dt_min / dx (default 0.52 in-plane, 0.5 otherwise)
     -fd_lmax <n>        cap on the window in fine-grid lags (default 0: prototype bound)
     -fd_table_hash      diagnostic: print a hash of the bits of all 2-D tables (identical on any number of ranks)
     -fd_dump_mode <v>   diagnostic: when a slip rate first exceeds v m/s in a phase, write all rates
@@ -150,6 +150,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   struct fd_vars *fd;
   PetscInt mode = 0, i, n2d = 0, nanti = 0, n3d = 0;
   PetscBool set = PETSC_FALSE;
+  PetscBool cfl_set = PETSC_FALSE;      /* -fd_cfl given */
   PetscBool tol_set = PETSC_FALSE;      /* -fd_tol given: no mode-dependent default */
   PetscMPIInt size;
   PetscFunctionBeginUser;
@@ -204,7 +205,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_et",&fd->et,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_xi",&fd->xi,NULL));
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_kmax",&fd->kmax,NULL));
-  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_cfl",&fd->cfl,NULL));
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_cfl",&fd->cfl,&cfl_set));
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_lmax",&fd->lmax,NULL));
   fd->dump_mode = -1.0;
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_dump_mode",&fd->dump_mode,NULL));
@@ -321,6 +322,10 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
      1e-3, 0.8 at 1e-4, 0.3 at 1e-5 (fully_dynamic/docs/fd_2d_validation.md, 2026-12-22). In the half
      plane -fd_hp_keep keeps those lags. */
   fd->tol_dense = fd->tol;
+  /* in-plane: the slip-rate error against other codes peaks at 0.5 (SCEC TPV14-2D 48 percent at 100 m, 17 at 0.52; TPV210-2D 28 and 18;
+     fully_dynamic/docs/fd_2d_validation_matrix.md, 2026-12-25). Antiplane: no difference; 3-D: not tested */
+  if((fd->mode2d == FD_MODE_INPLANE) && !cfl_set)
+    fd->cfl = 0.52;
   if((fd->mode2d == FD_MODE_INPLANE) && !fd->hpdwn && !tol_set)
     fd->tol_dense = 1e-4;
   fd_tables_set_halfplane(fd->hpdwn ? 1 : 0);

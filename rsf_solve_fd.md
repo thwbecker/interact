@@ -88,7 +88,7 @@ large-time series beyond beta t / r = 10. The antiplane free surface (half
 plane, y = 0) is added by image sources. The tables are stored per pair of
 parallel segments on the element-offset (Toeplitz) axis and applied by FFT.
 
-Time stepping during a phase. Fixed fine step dt_min = CFL dx / c_s (CFL 0.5)
+Time stepping during a phase. Fixed fine step dt_min = CFL dx / c_s (CFL 0.52 in-plane, 0.5 otherwise)
 with end-of-step collocation; the current step's slip rate enters through the
 first-lag operator K[1], which couples the neighbours reached by the P wave
 within one step, and that coupled system is solved exactly (banded) together
@@ -194,7 +194,7 @@ Switching between QD and FD:
 
 Time marching:
 
-- `-fd_cfl <f>` (0.5) c_s dt_min / dx; `-fd_nl <0|1>` (1) second-order marching.
+- `-fd_cfl <f>` (0.52 in-plane since 2026-12-25, 0.5 antiplane and 3-D) c_s dt_min / dx; `-fd_nl <0|1>` (1) second-order marching.
 - `-fd_xi <f>` (0.25) and `-fd_kmax <n>` (64): variable step dt <= xi D_c /
   V_max, in powers of two of dt_min.
 - `-fd_coarse <0|1>` (1) steps of `-fd_kmax` substeps start at multiples of
