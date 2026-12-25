@@ -449,7 +449,7 @@ testing:	$(BDIR)/noda_crack_test $(BDIR)/ve_check $(BDIR)/ve_laplace_check \
 	$(BDIR)/ve_uniform_3d
 
 # tests of the rsf_solve extensions (src/testing/rsf_solve)
-rsf_testing: $(BDIR)/test_fd_fft $(BDIR)/test_fd_rsf $(BDIR)/test_fd_hpdwn $(BDIR)/test_fd_hpdwn_batch $(BDIR)/test_fd_dense $(BDIR)/test_fd_tables $(BDIR)/test_fd_segments $(BDIR)/fd_dynamic $(BDIR)/fd3d_test
+rsf_testing: $(BDIR)/test_fd_fft $(BDIR)/test_fd_rsf $(BDIR)/test_fd_hplap $(BDIR)/test_fd_hpdwn $(BDIR)/test_fd_hpdwn_batch $(BDIR)/test_fd_dense $(BDIR)/test_fd_tables $(BDIR)/test_fd_segments $(BDIR)/fd_dynamic $(BDIR)/fd3d_test
 
 # 3-D extension (standalone so far): kernels, tables, marcher and its test driver
 $(BDIR)/fd3d_test: $(ODIR)/fd3d_test.o $(ODIR)/fd3d.o $(ODIR)/fd_fft.o $(ODIR)/fd_opts.o $(GEN_P_INC)
@@ -462,7 +462,7 @@ FD_HEADERS = src/includes/fd.h src/includes/fd_march.h src/includes/fd_tables.h 
 	src/includes/fd_segments.h src/includes/fd_fft.h src/includes/fd_kernels.h \
 	src/includes/fd_opts.h src/includes/fd_hpcdh.h src/includes/fd_hpdwn.h
 $(FD_OBJS) $(ODIR)/rsf_fd.o $(ODIR)/rsf_solve.o $(ODIR)/fd_dynamic.o \
-	$(ODIR)/test_fd_fft.o $(ODIR)/test_fd_dense.o $(ODIR)/test_fd_rsf.o $(ODIR)/test_fd_hpdwn.o $(ODIR)/test_fd_hpdwn_batch.o $(ODIR)/test_fd_tables.o $(ODIR)/test_fd_segments.o \
+	$(ODIR)/test_fd_fft.o $(ODIR)/test_fd_dense.o $(ODIR)/test_fd_rsf.o $(ODIR)/test_fd_hplap.o $(ODIR)/test_fd_hpdwn.o $(ODIR)/test_fd_hpdwn_batch.o $(ODIR)/test_fd_tables.o $(ODIR)/test_fd_segments.o \
 	$(ODIR)/fd3d.o $(ODIR)/fd3d_test.o: $(FD_HEADERS)
 
 $(BDIR)/fd_dynamic: $(ODIR)/fd_dynamic.o $(FD_OBJS) $(GEN_P_INC)
@@ -473,6 +473,10 @@ $(BDIR)/test_fd_fft: $(ODIR)/test_fd_fft.o $(ODIR)/fd_fft.o $(GEN_P_INC)
 
 $(BDIR)/test_fd_hpdwn_batch: $(ODIR)/test_fd_hpdwn_batch.o $(FD_OBJS) $(GEN_P_INC)
 	$(CC) $(ODIR)/test_fd_hpdwn_batch.o $(FD_OBJS) -o $(BDIR)/test_fd_hpdwn_batch $(FFTW_LIBS) $(MATHLIBS) $(LDFLAGS)
+
+# includes fd_hpcdh.c, so it is linked without FD_OBJS
+$(BDIR)/test_fd_hplap: $(ODIR)/test_fd_hplap.o $(ODIR)/fd_opts.o $(ODIR)/tdd_coeff.o
+	$(CC) $(ODIR)/test_fd_hplap.o $(ODIR)/fd_opts.o $(ODIR)/tdd_coeff.o -o $(BDIR)/test_fd_hplap $(MATHLIBS) $(LDFLAGS)
 
 $(BDIR)/test_fd_rsf: $(ODIR)/test_fd_rsf.o $(FD_OBJS) $(GEN_P_INC)
 	$(CC) $(ODIR)/test_fd_rsf.o $(FD_OBJS) -o $(BDIR)/test_fd_rsf $(FFTW_LIBS) $(MATHLIBS) $(LDFLAGS)

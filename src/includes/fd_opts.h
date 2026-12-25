@@ -55,6 +55,8 @@ struct fd_opts {
   int debug_iters;        /* -fd_debug_iters: iteration counts of the surface solves */
   int strips_diag;        /* -fd_strips_diag: strips' solver statistics */
   int fd3d_dp_diag;       /* -fd3d_dp_diag: partitioned tables' statistics */
+  int sig_maxit;          /* -fd_sig_maxit: at most this many friction solves per step for a consistent normal stress (2-D, rate and state) */
+  int hpcdh_nohead;       /* -fd_hpcdh_nohead: leave out the S-P-S head wave (the tables before 2026-12-23; a check) */
 };
 
 extern struct fd_opts fd_opt;

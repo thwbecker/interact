@@ -133,7 +133,8 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -max_sigma <Pa>         limiter ceiling (default 300e6)\n");
   fprintf(stderr,"  -rsf_debug_domain       print the elements that fail the state domain check (diagnosis)\n");
   fprintf(stderr,"  -sigma_floor <Pa>       with -calc_sigma_dot: sigma does not decrease below this (QD and fully\n");
-  fprintf(stderr,"                          dynamic phases; opening is not modelled); elements at the floor are\n");
+  fprintf(stderr,"                          2-D dynamic phases; opening is not modelled; 3-D dynamic phases clip at 0\n");
+  fprintf(stderr,"                          instead); a cell that starts lower keeps its value; elements at the floor are\n");
   fprintf(stderr,"                          counted and reported (default 1e6, 0 switches it off)\n");
 
   fprintf(stderr,"\n");
@@ -290,7 +291,7 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"                          2-D: in-plane or antiplane, whole or half plane (in-plane half plane by\n");
   fprintf(stderr,"                          exact reflected-wave tables), straight or polyline segments; 3-D: planar\n");
   fprintf(stderr,"                          faults of squares, several planes, free surface by mirror, opening layer or\n");
-  fprintf(stderr,"                          virtual surface. Aging law only; not with -ve_mode or -rsf_two_state.\n");
+  fprintf(stderr,"                          virtual surface. Aging law, 2-D also slip law; not with -ve_mode or -rsf_two_state.\n");
   fprintf(stderr,"                          MPI ranks and OpenMP threads (tables and history products)\n");
   fprintf(stderr," switching between QD and FD\n");
   fprintf(stderr,"  -fd_vsw <m/s>           switch QD -> FD when the max slip rate exceeds this (default 1e-3)\n");
@@ -365,6 +366,9 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -fd_poly_full <0|1>     dense pairs computed over the full window before compression (default 0)\n");
   fprintf(stderr,"  -fd_ct_explicit <n>     lags kept explicit in the compressed tables (default: the code's choice)\n");
   fprintf(stderr,"  -fd_hpcdh_every <0|1>   Cagniard-de Hoop: every lag evaluated, no anchors (default 0)\n");
+  fprintf(stderr,"  -fd_hpcdh_nohead <0|1>  Cagniard-de Hoop: leave out the S-P-S head wave (default 0; a check)\n");
+  fprintf(stderr,"  -fd_sig_maxit <n>       2-D: most friction solves per step until the normal stress agrees with\n");
+  fprintf(stderr,"                          its slip rates to 1e-4 (default 12; 1: once, as before 2026-12-23)\n");
   fprintf(stderr,"  -fd_hpdwn_q <n>         DWN: time refinement (4); -fd_hpdwn_eva <f> evanescent cutoff (25);\n");
   fprintf(stderr,"                          -fd_hpdwn_wit <f> omega_I T (18); -fd_hpdwn_mem <bytes> block memory\n");
   fprintf(stderr,"  -fd_mpi_allrows         every MPI rank builds all table rows (a check of the row split)\n");

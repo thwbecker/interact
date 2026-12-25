@@ -138,6 +138,15 @@ struct fd_sys *fd_sys_create(struct fd_seglist *segs, struct fd_pair **pairs, in
     else if(pairs[k]->M > s->M)
       s->M = pairs[k]->M;      /* Toeplitz pairs share one M */
   }
+  for(k = 0; k < s->nsrc * s->nseg; k++)
+    if(!pairs[k]->dense && pairs[k]->M != s->M){       /* else the histories read past the shorter table (2026-12-23) */
+      fprintf(stderr, "fd_sys_create: Toeplitz pairs with different FFT lengths (%d, %d): build all pairs with one M\n", pairs[k]->M, s->M);
+      free(s->src_of);
+      free(s->src_rev);
+      free(s->off);
+      free(s);
+      return NULL;
+    }
   if(s->M == 0){                                         /* only dense pairs: the spectral ring is still kept */
     nmax = 0;
     for(k = 0; k < s->nseg; k++)
@@ -1258,6 +1267,10 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
   }else
     for(i = 0; i < N; i++)
       sig[i] = sigma0[i];
+  /* no strength from a tensile normal stress (strength = cohesion + mu max(sigma, 0), as in SCEC TPV10 to 13) */
+  for(i = 0; i < N; i++)
+    if(sig[i] < 0.0)
+      sig[i] = 0.0;
   for(i = 0; i < N; i++){
     r = delta[i] / f->d0;
     if(r > 1.0)
@@ -1281,7 +1294,7 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
         slope0[i] = 0.0;
       }
     }
-    str0[i] = sig[i] * mu_slip[i];
+    str0[i] = sig[i] * mu_slip[i] + (f->coh ? f->coh[i] : 0.0);
   }
   /* initial active set */
   op_mult(op, N, Vguess, tmp);
@@ -1295,7 +1308,7 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
   for(it = 0; it < max_iter; it++){
     memcpy(ab, op->ab, sizeof(double) * (size_t)ldab * N);
     for(i = 0; i < N; i++){
-      strength0 = sat[i] ? sig[i] * f->mu_d[i] : str0[i];
+      strength0 = sat[i] ? sig[i] * f->mu_d[i] + (f->coh ? f->coh[i] : 0.0) : str0[i];
       slope = sat[i] ? 0.0 : slope0[i];
       ib = op->ipm ? op->ipm[i] : i;                    /* row of element i in the band's order */
       if(active[i]){
@@ -1317,7 +1330,7 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
     op_mult(op, N, Vn, tmp);
     changed = 0;
     for(i = 0; i < N; i++){
-      strength0 = sat[i] ? sig[i] * f->mu_d[i] : str0[i];
+      strength0 = sat[i] ? sig[i] * f->mu_d[i] + (f->coh ? f->coh[i] : 0.0) : str0[i];
       tau[i] = H[i] + tmp[i];
       neg = active[i] && Vn[i] < 0.0;
       over = (!active[i]) && tau[i] > strength0 && !(f->locked && f->locked[i]);
@@ -1363,22 +1376,49 @@ int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op
 }
 
 /* ---------------- state and step ---------------- */
+/* the normal-stress floor of element i: -sigma_floor, or its normal stress at the start of the phase
+   if that is smaller, since the floor stops a decrease and does not raise sigma (as in the QD part,
+   rsf_engine.c) */
+static double sigma_floor_of(const struct fd_state *st, int i)
+{
+  return (st->sigma0[i] > 0.0 && st->sigma0[i] < st->sigma_floor) ? st->sigma0[i] : st->sigma_floor;
+}
+
 /* the normal-stress floor of the dynamic phase (st->sigma_floor > 0): sigma below it is set to it,
    the elements at it counted (st->nfloor, the largest count in st->nfloor_max) */
 static void sigma_apply_floor(struct fd_state *st)
 {
   int i, n;
+  double fl;
   if(st->sigma_floor <= 0.0)
     return;
   n = 0;
-  for(i = 0; i < st->N; i++)
-    if(st->sigma[i] < st->sigma_floor){
-      st->sigma[i] = st->sigma_floor;
+  for(i = 0; i < st->N; i++){
+    fl = sigma_floor_of(st, i);
+    if(st->sigma[i] < fl){
+      st->sigma[i] = fl;
       n++;
     }
+  }
   st->nfloor = n;
   if(n > st->nfloor_max)
     st->nfloor_max = n;
+}
+
+/* the same floor on the normal stress sig that enters a friction solve: without it an element whose
+   normal stress is tensile gets a strength of the wrong sign, which pushes with the slip and makes the
+   slip rate flip its sign from step to step (PD07 at 250 m, top of a splay, 2026-12-23) */
+static void sigma_floor_solve(const struct fd_state *st, double *sig)
+{
+  int i;
+  double fl;
+  if(st->sigma_floor <= 0.0)
+    return;
+  for(i = 0; i < st->N; i++){
+    fl = sigma_floor_of(st, i);
+    if(sig[i] < fl)
+      sig[i] = fl;
+  }
 }
 
 /* the marcher state of N elements, all fields zero */
@@ -1502,7 +1542,7 @@ int fd_step_slipweak(struct fd_sys *s, struct fd_state *st, struct fd_slipweak *
   return 0;
 }
 
-/* ---------------- rate and state (aging law) ---------------- */
+/* ---------------- rate and state (aging or slip law) ---------------- */
 double fd_rsf_tau(const struct fd_rsf *f, int i, double V, double psi, double sigma)
 {
   return f->a[i] * sigma * asinh(V / (2.0 * f->v0) * exp(psi / f->a[i]));
@@ -1513,12 +1553,22 @@ double fd_rsf_dtau(const struct fd_rsf *f, int i, double V, double psi, double s
   double e = exp(psi / f->a[i]), z = V / (2.0 * f->v0) * e;
   return f->a[i] * sigma * e / (2.0 * f->v0) / sqrt(1.0 + z * z);
 }
-/* exact aging-law solution over dt at the mean slip rate (Lapusta et al. 2000):
-   theta = dc/v0 exp((psi - f0)/b); theta' = dc/V + (theta - dc/V) exp(-V dt/dc) */
+/* exact solution of the state evolution over dt at the mean slip rate. Aging law (Lapusta et al.
+   2000): theta = dc/v0 exp((psi - f0)/b); theta' = dc/V + (theta - dc/V) exp(-V dt/dc). Slip law:
+   psi' = psi_ss + (psi - psi_ss) exp(-V dt/dc), psi_ss = f0 - b ln(V/v0), with the floor
+   vmin_state on V as in rsf_state_rate_bd (rsf_engine.c) */
 double fd_rsf_psi_advance(const struct fd_rsf *f, int i, double psi, double Va, double Vb, double dt)
 {
-  double V, th, thn, x;
+  double V, th, thn, x, pss;
+  if(f->b[i] == 0.0)
+    return psi;                                    /* no state effect: psi stays (as rsf_state_rate_bd of the QD part) */
   V = 0.5 * (fabs(Va) + fabs(Vb));
+  if(f->state_law == FD_RSF_SLIP){
+    if(V < f->vmin_state)
+      V = f->vmin_state;
+    pss = f->f0 - f->b[i] * log(V / f->v0);
+    return psi - (psi - pss) * (-expm1(-V * dt / f->dc[i]));
+  }
   th = f->dc[i] / f->v0 * exp((psi - f->f0) / f->b[i]);
   /* theta' = theta exp(-x) + dt (1 - exp(-x)) / x with x = V dt / dc: the same solution as
      dc/V + (theta - dc/V) exp(-x), but without the cancellation of dc/V against itself, which
@@ -1735,7 +1785,53 @@ int fd_rsf_solve(const struct fd_rsf *f, struct fd_sys *s, struct fd_ops *op, co
   return -(it + 1);
 }
 
-/* one step of k dt_min: predictor-corrector in psi (exact aging update at the
+/* the corrector of a step: normal stress and state from the latest rates Vs, then the coupled solve for st->V. With normal stress coupling the solve is
+   repeated until the normal stress it used agrees with the one its rates produce (relative change below FD_SIG_TOL, at most -fd_sig_maxit solves): with one solve the friction law was violated by up to 0.9 MPa where a front reaches the free surface of a dipping
+   fault (2026-12-23). Vold: rates at the start of the step; Vs is overwritten */
+#define FD_SIG_TOL 1e-4
+static void rsf_correct(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, struct fd_ops *op, const double *Vold, double dt,
+                        double *sig, double *psi_s, double *Vs)
+{
+  int i, it, N = s->N, maxit;
+  double *sn, ch, d;
+  maxit = fd_opt.sig_maxit > 1 ? fd_opt.sig_maxit : 1;
+  sn = st->normal_coupling ? (double *)malloc(sizeof(double) * N) : NULL;
+  if(sn){
+    dense_mult(op, N, op->Kn, Vs, sn);
+    for(i = 0; i < N; i++)
+      sig[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sn[i]);
+    sigma_floor_solve(st, sig);
+  }
+  for(it = 0; it < maxit; it++){
+    for(i = 0; i < N; i++)
+      psi_s[i] = fd_rsf_psi_advance(f, i, st->psi[i], Vold[i], Vs[i], dt);
+    if(fd_rsf_solve(f, s, op, st->H, sig, psi_s, Vs, st->V) < 0)
+      st->nfallback++;
+    if(!sn)
+      break;
+    dense_mult(op, N, op->Kn, st->V, sn);
+    for(i = 0; i < N; i++)
+      sn[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sn[i]);
+    sigma_floor_solve(st, sn);
+    ch = 0.0;
+    for(i = 0; i < N; i++){
+      d = fabs(sn[i] - sig[i]) / (fabs(sn[i]) + 1.0);
+      if(d > ch)
+        ch = d;
+    }
+    st->nsigit++;
+    if(ch < FD_SIG_TOL || it == maxit - 1){
+      if(ch > st->sigres)
+        st->sigres = ch;                           /* the largest mismatch a step was left with */
+      break;
+    }
+    memcpy(sig, sn, sizeof(double) * N);
+    memcpy(Vs, st->V, sizeof(double) * N);
+  }
+  free(sn);
+}
+
+/* one step of k dt_min: predictor-corrector in psi (exact state update at the
    mean slip rate), coupled solve for V twice (stepper.RateState.solve) */
 /* one second-order step of k substeps with rate and state (as fd_step_slipweak_nl) */
 static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, int k)
@@ -1772,19 +1868,13 @@ static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd
     dense_mult(op, N, op->Kn, Vold, sig);
     for(i = 0; i < N; i++)
       sig[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
+    sigma_floor_solve(st, sig);
   }
   /* predictor, corrector: state over the step at the mean rate */
   for(i = 0; i < N; i++)
     psi_s[i] = fd_rsf_psi_advance(f, i, st->psi[i], Vold[i], Vold[i], dt);
   fd_rsf_solve(f, s, op, st->H, sig, psi_s, Vold, Vs);
-  if(st->normal_coupling){
-    dense_mult(op, N, op->Kn, Vs, sig);
-    for(i = 0; i < N; i++)
-      sig[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
-  }
-  for(i = 0; i < N; i++)
-    psi_s[i] = fd_rsf_psi_advance(f, i, st->psi[i], Vold[i], Vs[i], dt);
-  fd_rsf_solve(f, s, op, st->H, sig, psi_s, Vs, st->V);
+  rsf_correct(s, st, f, op, Vold, dt, sig, psi_s, Vs);
   tp1 = fd_now();
   fd_prof[2] += tp1 - tp0;
   tp0 = tp1;
@@ -1816,12 +1906,12 @@ static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd
 }
 
 /* one step of k substeps with rate and state (fd_march.h): H as for slip weakening, the coupled
-   solve fd_rsf_solve (signed rates), the aging-law state advanced exactly over the step
+   solve fd_rsf_solve (signed rates), the state advanced exactly over the step
    (fd_rsf_psi_advance with the rates at both ends); first order unless st->nl */
 int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, int k)
 {
   int i, N = s->N;
-  double dt = s->dt * k, t1 = st->t + dt, *psi_s = st->work, *Vs, *sig;
+  double dt = s->dt * k, t1 = st->t + dt, *psi_s = st->work, *Vs, *sig, *V0;
   double tp0, tp1;
   struct fd_ops *op;
   if(st->nl)
@@ -1832,6 +1922,8 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
   tp0 = fd_now();
   Vs = (double *)calloc((size_t)N, sizeof(double));
   sig = (double *)calloc((size_t)N, sizeof(double));
+  V0 = (double *)malloc(sizeof(double) * N);
+  memcpy(V0, st->V, sizeof(double) * N);
   for(i = 0; i < N; i++)
     sig[i] = st->sigma0[i];
   fd_sys_static(s, st->delta, st->H, st->Hn);
@@ -1851,6 +1943,7 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
     dense_mult(op, N, op->Kn, st->V, sig);
     for(i = 0; i < N; i++)
       sig[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
+    sigma_floor_solve(st, sig);
   } else
     for(i = 0; i < N; i++)
       sig[i] = st->sigma0[i];
@@ -1858,14 +1951,7 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
     psi_s[i] = fd_rsf_psi_advance(f, i, st->psi[i], st->V[i], st->V[i], dt);
   fd_rsf_solve(f, s, op, st->H, sig, psi_s, st->V, Vs);
   /* corrector */
-  if(st->normal_coupling){
-    dense_mult(op, N, op->Kn, Vs, sig);
-    for(i = 0; i < N; i++)
-      sig[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
-  }
-  for(i = 0; i < N; i++)
-    psi_s[i] = fd_rsf_psi_advance(f, i, st->psi[i], st->V[i], Vs[i], dt);
-  fd_rsf_solve(f, s, op, st->H, sig, psi_s, Vs, st->V);
+  rsf_correct(s, st, f, op, V0, dt, sig, psi_s, Vs);
   tp1 = fd_now();
   fd_prof[2] += tp1 - tp0;
   tp0 = tp1;
@@ -1895,5 +1981,6 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
   st->k = k;
   free(Vs);
   free(sig);
+  free(V0);
   return 0;
 }

@@ -137,7 +137,7 @@ What can differ between Thomas et al. and us, and what each is worth:
 | a - b of the patch, 0.004 (Figures 2, 5) or 0.002 (Table 1, Figure 1; also the steady stress behind their 29.4 MPa for the weakening case) | not tested by us; in their Figure 8 fewer crossings at 0.004 | authors could tell |
 | code version: Figure 8b from Kaneko et al. (2010), Figures 2 to 4 new | they report up to 5 percent in crossing | theirs |
 | rupture speed 3.56 km/s stated, above cs 3.3 | figure gives 3.05 to 3.3 | misprint or other cs, open |
-Statistics with their method at their element size, 2600 yr: running (sbi/rc100_16k, rc100_8k, qd16k).
+Statistics with their method at their element size, 2600 yr: sbi/rc100_16k, rc100_8k done, see the event rate below; qd16k stopped at 747 yr.
 
 ### Patch crossing: explained, 2026-12-23 18:00
 
@@ -151,14 +151,18 @@ through the same count (crossing_thomas2014.py); ruptures that break a segment, 
 | rsf_solve FD 36 GPa, 100 m, 5 runs | 148 | 53 % | 48 % | 41 % | 30 % |
 | rsf_solve FD 36 GPa, 30 m, 2 runs, to 1385 and 1182 yr | 27 | 56 % | 41 % | 37 % | 26 % |
 | spectral FD 36 GPa, 58.6 m, long / short history, 2600 / 4000 yr | 39 / 60 | 49 / 52 % | 46 / 45 % | 41 / 43 % | 18 / 12 % |
+| spectral FD 36 GPa, 29.3 m, long history, 2600 yr | 31 | 48 % | 42 % | 32 % | 29 % |
 | spectral FD 30 GPa, long / short history, 4000 yr | 53 / 55 | 42 / 47 % | 30 / 33 % | 26 / 29 % | 19 / 13 % |
 - F2 was run with the stated 30 GPa, by its first two ruptures (left segment first; not chaotic): slip profile against F2, one x scale fitted, rms 0.25 to 0.37 m at 30 GPa with slip of the second 2 to 7 percent high; 0.46 to
   0.55 m at 36 GPa with the second 7 to 13 percent low. Best: 30 GPa with the short history windows of Lapusta et al. (2000). Likely, not proven. Figures 2 to 4 are 36 GPa (stress curve).
 - At 36 GPa two codes without common parts give the same share, 53 and 50 percent. The run to compare with is Figure 2a, 4 of 13 by eye: our eight FD runs give 4, 5, 6, 6, 6, 7, 7, 7 in their first 13, so 4 is low but occurs.
 - QD: Figure 8a gives 20 percent at a - b 0.004 with a counting error of 5 to 6, its neighbours 40 (0.003) and 21 (0.005); between those one expects about 30. Ours 29 +- 3 (59 of 203), spectral 22 of 75 (29 percent). No discrepancy left.
-- Event rate (drops of at least 1 MPa, from 100 yr on), final for the finished runs: spectral FD 36 GPa one per 125 yr (20 events, 1.85 +- 0.08 MPa, long history) and 130 yr (30, 1.81 +- 0.06, short), 29.3 m so far 155 (8); paper 136 (18, 1.95).
+- Event rate (drops of at least 1 MPa, from 100 yr on), final for the finished runs: spectral FD 36 GPa one per 125 yr (20 events, 1.85 +- 0.08 MPa, long history) and 130 yr (30, 1.81 +- 0.06, short), 29.3 m with the long history 147 yr (17 events, intervals 149 +- 16, 1.99 +- 0.15 MPa); paper 136 (18, 1.95).
   QD spectral 126 yr (31, 1.67 +- 0.05), paper 114 (20, 1.67). rsf_solve FD, nine runs: 160 yr (124 events; 139 to 192 per run). So the longer FD interval of rsf_solve is not chance: the spectral code with the same friction gives the paper's.
-  First suspect: the periodic copies at 480 km, which rsf_solve does not have (they add 2.3 percent slip to the second rupture). Test running: spectral, period 960 km, 2600 yr (sbi/per960_full). Until then open.
+  Suspected cause: the periodic copies at 480 km, which rsf_solve does not have. The spectral code with copies 960 km apart (sbi/per960_full, 2600 yr) gives one per 156 yr (16 events), drop 2.28 MPa, crossing 57 percent (16 of 28):
+  rsf_solve has 160 yr, 2.0 to 2.35 MPa, 53 to 56 percent. But the 29.3 m run with copies at 480 km (2026-12-24) gives 147 yr, 1.99 MPa, 48 percent, within its error of both: one run each does not
+  separate copies, element size and chance (our own runs scatter from 139 to 192). Earlier versions of this note called this explained; it is not. Several runs with other initial states are needed for each period.
+  Ensemble (58.6 m, five initial states and 2600 yr each, fd_checks/thomas2014/sbi/ens_period.sh, 2026-12-24): copies 480 km 146 +- 7 yr, 2.00 +- 0.06 MPa (single runs 130 to 162 yr); 960 km 153 +- 6 yr, 2.08 +- 0.06 MPa (133 to 164): no measurable difference. The paper's 136 yr is within the range of single runs of either.
 - For the authors: 36 or 30 GPa in which figure, and the history windows.
 
 ### As of 2026-12-22 and the morning of 2026-12-23
@@ -233,6 +237,8 @@ slip and drop are means over 40 to 200 km, events less than 1 yr apart count as 
 | large, both segments | none: 807.5, 809.4, 929.7 yr, 3.1 to 4.0 m | 872.7 yr, 14.04 m, 3.26 MPa | 886.0 yr, 16.36 m, 3.79 MPa |
 | small pair | (sequence differs) | 1043.9 and 1057.3 yr, 1.04 + 4.29 m | 1019.4 and 1025.5 yr, 0.59 + 0.86 m |
 
+- **Correction 2026-12-25:** the 0.25 km mesh of sem2dpack is done (2600 yr) and leaves its own 0.5 km mesh at event 2 (312.9 against 336.0 yr; second large event 481.9 against 515.0). The agreement of single events after the first,
+  next line, is therefore not evidence; the statistics are (matrix, point 9): both segments every 333 +- 15 yr (ours, 50 m), 369 +- 53 (0.25 km), 347 +- 31 (0.5 km).
 - With 22 cells the two codes give the same sequence for 1000 yr: large events within 1.6 percent in time, 0.8, 2.3 and 14 percent in slip; the small pairs
   between them come within 1 to 5 percent in time, but their slip differs by up to a factor of 5. Then the sequences part. With 11 cells our run is as good for the first
   two events and leaves the sequence after the third. This is the criterion of Lambert and Lapusta (2021), seen here in one case, not a proof of it.

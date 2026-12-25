@@ -37,6 +37,7 @@
 */
 static int run_hd(int argc, char **argv);
 static int run_fsrup(int argc, char **argv);
+static int run_branch(int argc, char **argv);
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,6 +103,8 @@ int main(int argc, char **argv)
     return run_hd(argc, argv);
   if(argc >= 2 && !strcmp(argv[1], "fsrup"))
     return run_fsrup(argc, argv);
+  if(argc >= 3 && !strcmp(argv[1], "branch"))
+    return run_branch(argc, argv);
   if(argc < 2 || strcmp(argv[1], "tpv205")){
     fprintf(stderr, "usage: %s tpv205 [dx] [tend] [ref_file] | hd W_m [dx] [tend] [ref_file] | fsrup sense halfplane [Lf] [hf] [top] [T] [dip]\n", argv[0]);
     return 2;
@@ -152,6 +155,7 @@ int main(int argc, char **argv)
   fr.force_time = NULL;
   fr.force_t0 = 0.0;
   fr.locked = NULL;
+  fr.coh = NULL;
   fr.mu_s = malloc(sizeof(double) * n);
   fr.mu_d = malloc(sizeof(double) * n);
   for(i = 0; i < n; i++){
@@ -361,6 +365,7 @@ static int run_hd(int argc, char **argv)
   fr.d0 = 0.10;
   fr.force_t0 = 0.2;
   fr.locked = NULL;
+  fr.coh = NULL;
   fr.mu_s = malloc(sizeof(double) * (size_t)N);
   fr.mu_d = malloc(sizeof(double) * (size_t)N);
   fr.force_time = malloc(sizeof(double) * (size_t)N);
@@ -470,6 +475,9 @@ static int run_hd(int argc, char **argv)
    inplane_rupture), in a half plane with exact kernels (halfplane 1) or a full plane (0).
    sense -1: thrust, 1: normal. FD_FSRUP_TOL window tolerance (default 1e-12), FD_FSRUP_NONORMAL
    without normal coupling, FD_FSRUP_FIRST first-order marching.
+   -fd_fsrup_case tpv210 | tpv12: medium, friction and stresses of the SCEC benchmarks TPV210-2D and TPV12-2D (normal fault, 60 degrees, 15 km from
+   the surface, normal stress growing with depth, cohesion); run as fsrup 1 1 15000 hf 0 T 60, stations in prefix_scec.dat; fully_dynamic/benchmarks/tpv_dip2d.py
+   compares with the public series.
    usage: fd_dynamic fsrup sense halfplane(0|1) [Lf] [hf] [top] [T] [dip] */
 static int run_fsrup(int argc, char **argv)
 {
@@ -494,6 +502,11 @@ static int run_fsrup(int argc, char **argv)
   double *trup;
   int ist[4];
   int k;
+  const char *tcase;                  /* -fd_fsrup_case tpv210 or tpv12: SCEC benchmark, see above */
+  static const double tst[6] = {0.0, 1500.0, 3000.0, 4500.0, 7500.0, 12000.0};
+  FILE *fts;
+  int i0, nd;
+  double w, u, sgr;
   AL = 6000.0;
   BE = 3464.0;
   RHO = 2670.0;
@@ -501,6 +514,17 @@ static int run_fsrup(int argc, char **argv)
     fprintf(stderr, "usage: fd_dynamic fsrup sense halfplane [Lf] [hf] [top] [T] [dip]\n");
     return 2;
   }
+  tcase = fd_arg("-fd_fsrup_case");
+  if(tcase){
+    if(strcmp(tcase, "tpv210") && strcmp(tcase, "tpv12")){
+      fprintf(stderr, "-fd_fsrup_case: tpv210 or tpv12\n");
+      return 2;
+    }
+    AL = 5716.0;
+    BE = 3300.0;
+    RHO = 2700.0;
+  }
+  fts = NULL;
   sense = atof(argv[2]);
   hp = atoi(argv[3]);
   Lf = argc > 4 ? atof(argv[4]) : 3e3;
@@ -532,7 +556,9 @@ static int run_fsrup(int argc, char **argv)
   seg[0].X0[0] = 0.5*hf*sd[0];
   seg[0].X0[1] = -top + 0.5*hf*sd[1];
   /* -fd_fsrup_second d: a second, parallel fault with the same elements, stresses and nucleation,
-     d m further into the hanging wall (the side the fault dips to); tests the cross-fault tables */
+     d m further into the hanging wall (the side the fault dips to); tests the cross-fault tables;
+     with -fd_fsrup_dip2 it dips at that angle (non-parallel pairs in the half plane, against
+     fully_dynamic/benchmarks/sem2dpack_rupture/sem_fsrup_dip.py, last argument) */
   nuc = fd_arg("-fd_fsrup_nuc") ? atof(fd_arg("-fd_fsrup_nuc")) : 1.2e3;
   nfl = 1;
   off = 0.0;
@@ -541,6 +567,13 @@ static int run_fsrup(int argc, char **argv)
     off = atof(fd_arg("-fd_fsrup_second"));
     seg[1] = seg[0];
     seg[1].X0[0] += (sd[0] < 0.0) ? -off : off;
+    if(fd_arg("-fd_fsrup_dip2")){                /* its own dip: a splay, elements still counted from the top */
+      ang = -atof(fd_arg("-fd_fsrup_dip2"))*M_PI/180.0;
+      seg[1].s[0] = (sense < 0.0) ? -cos(ang) : cos(ang);
+      seg[1].s[1] = sin(ang);
+      seg[1].X0[0] += 0.5*hf*(seg[1].s[0] - sd[0]);
+      seg[1].X0[1] += 0.5*hf*(seg[1].s[1] - sd[1]);
+    }
   }
   N = nfl*nf;
   for(j = 0; j < nfl; j++){
@@ -577,6 +610,7 @@ static int run_fsrup(int argc, char **argv)
   fr.force_time = NULL;
   fr.force_t0 = 0.0;
   fr.locked = NULL;
+  fr.coh = NULL;
   fr.mu_s = malloc(sizeof(double)*N);
   fr.mu_d = malloc(sizeof(double)*N);
   for(i = 0; i < N; i++){
@@ -585,6 +619,27 @@ static int run_fsrup(int argc, char **argv)
     st->sigma0[i] = 120e6;
     along = (i % nf + 0.5)*hf;                   /* distance from the top along dip */
     st->tau0[i] = (along > Lf - nuc) ? 81.6e6 : 70e6;
+  }
+  if(tcase){                                     /* stresses proportional to the distance down dip, cohesion 0.2 MPa */
+    fr.d0 = 0.50;
+    fr.coh = malloc(sizeof(double)*N);
+    for(i = 0; i < N; i++){
+      along = top + (i % nf + 0.5)*hf;
+      nd = (along > 10.5e3 && along < 13.5e3);   /* nucleation */
+      fr.coh[i] = 0.2e6;
+      if(!strcmp(tcase, "tpv210")){
+        fr.mu_s[i] = 0.760;
+        fr.mu_d[i] = 0.448;
+        st->sigma0[i] = 7378.0*along;
+        st->tau0[i] = nd ? 0.2e6 + (0.760 + 0.0057)*st->sigma0[i] : 0.55*st->sigma0[i];
+      } else{
+        fr.mu_s[i] = nd ? 0.54 : 0.70;
+        fr.mu_d[i] = 0.10;
+        sgr = 7390.01*along;
+        st->sigma0[i] = (along < 13.8e3) ? sgr : 14427.98*along;
+        st->tau0[i] = (along < 13.8e3) ? 0.549847*sgr : 0.0;
+      }
+    }
   }
   ntop = 0;
   nbot = nf - 1;
@@ -616,6 +671,15 @@ static int run_fsrup(int argc, char **argv)
       fprintf(fst[j], " %g", (ist[k] + 0.5)*hf);
     fprintf(fst[j], " m\n");
   }
+  if(tcase && outp){                             /* prefix_scec.dat: t, then slip, V, tau, sigma at the benchmark's stations, linear between element centres */
+    sprintf(fn, "%s_scec.dat", outp);
+    fts = fopen(fn, "w");
+    if(!fts){
+      fprintf(stderr, "cannot write %s\n", fn);
+      return 1;
+    }
+    fprintf(fts, "# t; slip, V, tau, sigma at 0 1500 3000 4500 7500 12000 m down dip\n");
+  }
   for(i = 0; i < 8; i++)
     fd_prof[i] = 0.0;
   tm0 = fsrup_now();
@@ -633,6 +697,19 @@ static int run_fsrup(int argc, char **argv)
     }
     if(rt_top < 0.0 && fabs(st->V[ntop]) > 0.1)
       rt_top = tt;
+    if(fts){
+      fprintf(fts, "%.6e", tt);
+      for(k = 0; k < 6; k++){
+        u = tst[k]/hf - 0.5;
+        i0 = (u < 0.0) ? 0 : (int)floor(u + 1e-9);
+        if(i0 > nf - 2)
+          i0 = nf - 2;
+        w = (u < 0.0) ? 0.0 : u - i0;
+        fprintf(fts, " %.8e %.8e %.8e %.8e", (1.0 - w)*st->delta[i0] + w*st->delta[i0+1], (1.0 - w)*st->V[i0] + w*st->V[i0+1],
+                (1.0 - w)*st->tau[i0] + w*st->tau[i0+1], (1.0 - w)*st->sigma[i0] + w*st->sigma[i0+1]);
+      }
+      fprintf(fts, "\n");
+    }
     for(j = 0; outp && j < nfl; j++){
       fprintf(fst[j], "%.8e", tt);
       for(k = 0; k < 4; k++){
@@ -642,6 +719,8 @@ static int run_fsrup(int argc, char **argv)
       fprintf(fst[j], "\n");
     }
   }
+  if(fts)
+    fclose(fts);
   tm1 = fsrup_now();
   for(j = 0; outp && j < nfl; j++){
     fclose(fst[j]);
@@ -666,5 +745,139 @@ static int run_fsrup(int argc, char **argv)
      static part, local solve, push of the new step, other); for the speed comparisons */
   printf("fd_dynamic fsrup timing: tables %.2f s, marching %.2f s (history %.2f, static %.2f, solve %.2f, push %.2f, other %.2f, dense products %.2f s)\n",
          tb1 - tb0, tm1 - tm0, fd_prof[0], fd_prof[1], fd_prof[2], fd_prof[3], fd_prof[5], fd_prof[7]);
+  return 0;
+}
+
+/* SCEC TPV14-2D (case 14, right-lateral) and TPV15-2D (15, left-lateral): a main fault of 28 km along x, junction at x = 0, 16 km to the left and 12 km to the
+   right, and a branch of 12 km that leaves at 30 degrees to the right and starts gap m from the junction (the benchmark: one element, 100 m); whole plane, slip
+   weakening, normal stress coupled. The marcher slips in the positive direction only (right-lateral for a tangent along +x), so case 15 is run mirrored at y = 0.
+   Output prefix_scec.dat: t, then slip, V, tau, sigma at x = -2, 2, 5, 9 km of the main fault and 2, 5, 9 km along the branch;
+   fully_dynamic/benchmarks/tpv_branch2d.py compares with the public series.
+   usage: fd_dynamic branch 14|15 h T prefix [gap_m] [-fd_branch_tol tol] [-fd_branch_first] */
+static int run_branch(int argc, char **argv)
+{
+  double AL = 6000.0, BE = 3464.0, RHO = 2670.0, h, T, gap, ang, dt, tol, x, u, w, tb0, tb1, tm1, vpk;
+  static const double tst[7] = {-2e3, 2e3, 5e3, 9e3, 2e3, 5e3, 9e3};
+  int icase, n[2], N, nsteps, i, j, k, it, i0, o;
+  struct fd_segment seg[2];
+  struct fd_seglist segs;
+  struct fd_pair *pairs[4];
+  struct fd_sys *s;
+  struct fd_state *st;
+  struct fd_slipweak fr;
+  int *gidx[2];
+  char err[256], fn[512];
+  FILE *fo;
+  if(argc < 6){
+    fprintf(stderr, "usage: fd_dynamic branch 14|15 h T prefix [gap_m]\n");
+    return 2;
+  }
+  icase = atoi(argv[2]);
+  h = atof(argv[3]);
+  T = atof(argv[4]);
+  gap = (argc > 6) ? atof(argv[6]) : 100.0;
+  if(icase != 14 && icase != 15){
+    fprintf(stderr, "fd_dynamic branch: case 14 or 15\n");
+    return 2;
+  }
+  dt = 0.5*h/BE;
+  nsteps = (int)floor(T/dt + 0.5);
+  ang = ((icase == 14) ? -30.0 : 30.0)*M_PI/180.0;
+  n[0] = (int)floor(28e3/h + 0.5);
+  n[1] = (int)floor((12e3 - gap)/h + 0.5);
+  N = n[0] + n[1];
+  for(j = 0; j < 2; j++){
+    seg[j].kind = FD_SEG_FAULT;
+    seg[j].pc = NULL;
+    seg[j].pt = NULL;
+    seg[j].pa = NULL;
+    seg[j].n = n[j];
+    seg[j].dx = h;
+    seg[j].a = 0.5*h;
+    seg[j].s[0] = j ? cos(ang) : 1.0;
+    seg[j].s[1] = j ? sin(ang) : 0.0;
+    seg[j].X0[0] = j ? (gap + 0.5*h)*cos(ang) : -16e3 + 0.5*h;
+    seg[j].X0[1] = j ? (gap + 0.5*h)*sin(ang) : 0.0;
+    gidx[j] = malloc(sizeof(int)*n[j]);
+    for(i = 0; i < n[j]; i++)
+      gidx[j][i] = j*n[0] + i;
+  }
+  segs.nseg = 2;
+  segs.seg = seg;
+  segs.gidx = gidx;
+  fd_tables_set_halfplane(0);
+  tol = fd_arg("-fd_branch_tol") ? atof(fd_arg("-fd_branch_tol")) : 1e-4;
+  tb0 = fsrup_now();
+  for(k = 0; k < 2; k++)
+    for(j = 0; j < 2; j++){
+      pairs[k*2 + j] = fd_pair_build(seg + k, seg + j, FD_MODE_INPLANE, dt, 1.0, AL, BE, RHO, tol, nsteps + 2, 1, fd_fft_size_for(2*n[0] - 1), err);   /* one FFT length for all pairs */
+      if(!pairs[k*2 + j]){
+        fprintf(stderr, "table build failed: %s\n", err);
+        return 1;
+      }
+    }
+  tb1 = fsrup_now();
+  s = fd_sys_create(&segs, pairs, 2, NULL, NULL, FD_MODE_INPLANE, dt, AL, BE, RHO, -1);
+  if(!s){
+    fprintf(stderr, "fd_sys_create failed\n");
+    return 1;
+  }
+  st = fd_state_create(N);
+  st->nl = fd_arg("-fd_branch_first") ? 0 : 1;
+  st->normal_coupling = 1;
+  fr.N = N;
+  fr.dugdale = 0;
+  fr.d0 = 0.40;
+  fr.force_time = NULL;
+  fr.force_t0 = 0.0;
+  fr.locked = NULL;
+  fr.coh = NULL;
+  fr.mu_s = malloc(sizeof(double)*N);
+  fr.mu_d = malloc(sizeof(double)*N);
+  for(i = 0; i < N; i++){
+    fr.mu_s[i] = 0.677;
+    fr.mu_d[i] = 0.525;
+    st->sigma0[i] = 120e6;
+    x = -16e3 + (i + 0.5)*h;
+    if(i < n[0])
+      st->tau0[i] = (fabs(x + 8e3) < 1.5e3) ? 81.6e6 : 70e6;
+    else
+      st->tau0[i] = (icase == 14) ? 70e6 : 78e6;
+  }
+  sprintf(fn, "%s_scec.dat", argv[5]);
+  fo = fopen(fn, "w");
+  if(!fo){
+    fprintf(stderr, "cannot write %s\n", fn);
+    return 1;
+  }
+  fprintf(fo, "# t; slip, V, tau, sigma at main -2 2 5 9 km, branch 2 5 9 km\n");
+  vpk = 0.0;
+  for(it = 0; it < nsteps; it++){
+    if(fd_step_slipweak(s, st, &fr, 1)){
+      fprintf(stderr, "step %d failed\n", it);
+      return 1;
+    }
+    for(i = 0; i < N; i++)
+      if(st->V[i] > vpk)
+        vpk = st->V[i];
+    fprintf(fo, "%.6e", (it + 1)*dt);
+    for(k = 0; k < 7; k++){
+      j = (k > 3);
+      o = j*n[0];
+      u = (tst[k] - (j ? gap : -16e3))/h - 0.5;
+      i0 = (int)floor(u + 1e-9);
+      if(i0 < 0)
+        i0 = 0;
+      if(i0 > n[j] - 2)
+        i0 = n[j] - 2;
+      w = u - i0;
+      fprintf(fo, " %.8e %.8e %.8e %.8e", (1.0 - w)*st->delta[o+i0] + w*st->delta[o+i0+1], (1.0 - w)*st->V[o+i0] + w*st->V[o+i0+1],
+              (1.0 - w)*st->tau[o+i0] + w*st->tau[o+i0+1], (1.0 - w)*st->sigma[o+i0] + w*st->sigma[o+i0+1]);
+    }
+    fprintf(fo, "\n");
+  }
+  fclose(fo);
+  tm1 = fsrup_now();
+  printf("fd_dynamic branch TPV%d-2D: h %g m, gap %g m, tol %g, %d steps, peak slip rate %.2f m/s, tables %.1f s, marching %.1f s\n", icase, h, gap, tol, nsteps, vpk, tb1 - tb0, tm1 - tb1);
   return 0;
 }

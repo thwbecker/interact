@@ -98,7 +98,11 @@ xi D_c / V_max allows, using the cumulative kernels sum_{l<=k} K[l]; the
 history stays on the fine grid, so no re-interpolation is needed. The state
 variable is advanced with the exact solution of the aging law over the step
 (Lapusta et al. 2000); an explicit step was found to produce early healing and
-40 percent too little shallow slip in BP1.
+40 percent too little shallow slip in BP1. With the slip law (`-state_law 2`, 2-D only, since
+2026-12-24) psi relaxes as psi_ss + (psi - psi_ss) exp(-V dt/D_c), exact at the mean slip rate of the step.
+Check of one full rupture on an antiplane fault of 72 L_b (a/b 0.625) started from the same mature state:
+7.7 and 15.4 elements per L_b and CFL 0.5 and 0.25 give mean slips within 0.4 percent, while the peak slip
+rate goes from 22 to 32 and 44 m/s; there an element slips up to 14 D_c in one step.
 
 Switching. A phase starts when the maximum slip rate crosses `-fd_vsw`
 (1e-3 m/s), detected as a TS event; the slip-rate history before the switch is
@@ -229,7 +233,8 @@ Output and safeguards:
 - `-fd_stations i,j,...` global patch indices written during every phase to
   `fd_phase_<n>_st<i>.dat` (time since switch, slip, slip rate, shear
   stress, fault-wide max slip rate, substep multiple); the final slip of each
-  phase goes to `fd_phase_<n>_slip.dat`.
+  phase goes to `fd_phase_<n>_slip.dat` (index along the fault, patch, slip, slip rate and psi at
+  the end, 2-D also the peak slip rate and its time after the switch).
 - `-fd_vmax_abort <m/s>` (1e3) stop a 2-D phase at a non-finite or larger slip rate;
   `-fd_max_steps <n>` (2e6) abort a phase beyond this many steps.
 
@@ -325,7 +330,7 @@ exceeds v (diagnostic); -fd_table_hash prints a hash of all 2-D tables, which mu
 on any number of ranks (the runs themselves can differ in the last bits with an optimised BLAS).
 
 Restrictions in this version, refused with a message at start:
-`-ve_mode 0`; aging law (`-state_law 1`); 2-D elements only, forming
+`-ve_mode 0`; aging law (`-state_law 1`), in 2-D also slip law (`-state_law 2`); 2-D elements only, forming
 straight runs of equal, collinear elements with one common element size
 (non-parallel runs use dense tables); full plane or half plane (exact
 kernels) for in-plane, full or half plane (vertical segments) for
@@ -393,10 +398,12 @@ Tada, T., Madariaga, R. (2001), Int. J. Numer. Meth. Engng. 50, 227.
 The dynamic phases solve rate-and-state friction for slip in both directions, as the QD solver
 does (an element's rate has the sign of its stress with the element at rest). With
 `-calc_sigma_dot 1`, the normal stress does not decrease below `-sigma_floor` (default 1 MPa,
-0 switches it off) in either solver; opening is not modelled. The floor should lie below the
-initial normal stresses: the QD solver only stops a further decrease, whereas a dynamic phase
-sets values below the floor to it, so an element that started below the floor jumps up to it
-at the first switch. Elements at the floor are counted:
+0 switches it off) in either solver; opening is not modelled. An element that is below the floor
+when a phase starts keeps that value as its floor (the floor stops a decrease and raises nothing,
+as in the QD solver; until 2026-12-24 a dynamic phase set it to the floor). Since 2026-12-24 the
+floor also applies in the friction solve, not only to the stored value: before, that solve could
+see a tensile normal stress and turn the slip rate against the stress. 3-D dynamic phases clip at 0
+and do not use `-sigma_floor`. Elements at the floor are counted:
 the QD monitor prints a warning when the count grows, each dynamic phase one with its largest
 count. See fd_plan.md.
 
@@ -412,6 +419,21 @@ receiver rows that take at most a quarter of the physical memory (`-fd_hp_mem` b
 the tables do not depend on the block size. The `-fd_hpdwn_*` settings apply to the DWN tables
 only; `-fd_hpcdh_every 1` evaluates every lag instead of interpolating between anchors after the
 last arrival (a check). See fd_plan.md M11.
+
+Until 2026-12-24 the tables lacked the S-P-S head wave, which arrives beyond the critical angle
+(horizontal distance above 0.71 of the summed depths for a Poisson solid): single in-plane faults
+dipping less than about 55 degrees near the surface, and all pairs of separate faults, with fixed
+and with evolving normal stress. Against the exact Laplace transform the reflected stresses were up
+to 380 percent off (median 16 to 17 percent between different faults of the Cascadia sections), now
+0.07 percent at most. FD runs of such faults from before should be redone; single vertical faults
+and antiplane are not affected. `-fd_hpcdh_nohead 1` gives the old tables (a check).
+
+## Normal stress in the friction solve (2026-12-24)
+
+With `-calc_sigma_dot 1` the 2-D dynamic phases repeat the friction solve of a step until its normal
+stress agrees with its slip rates to 1e-4, at most `-fd_sig_maxit` times (default 12); `1` is the
+behavior before, one solve behind. The log gives the solves per step and the largest mismatch left.
+Validation of the 2-D code, path by path: fully_dynamic/docs/fd_2d_validation_matrix.md.
 
 ## Window of the half-plane tables (2026-12-20)
 

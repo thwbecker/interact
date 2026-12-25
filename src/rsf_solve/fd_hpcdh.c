@@ -42,6 +42,7 @@ struct cdh_ws {                /* one entry's arrival grid and the previous lag'
   double complex dqp[4][CDH_NPIECE][CDH_NQ];    /* their dq/dt, for a linear prediction */
   double tp[4];                                 /* the time of the previous lag */
   unsigned char ok[4][CDH_NPIECE][CDH_NQ];
+  double hw0, hw1;                              /* times between which a head wave can be present (hw0 > hw1: none) */
 };
 
 static const double cdh_gx[CDH_NQ] = {
@@ -320,10 +321,92 @@ static double cdh_argmin(const struct cdh_med *m, const struct cdh_geo *e, int c
   return 0.5*(lo + hi);
 }
 
+/* the S-P-S head wave. For the ray (S, S) beyond the critical angle, X/H > beta/sqrt(alpha^2 - beta^2) (X horizontal offset, H sum of the depths),
+   the Snell point q_s = X/(r beta) lies beyond the branch point 1/alpha of the reflection coefficient. The Cagniard path then runs along the
+   real axis from 1/alpha to q_s, just above the cut, between the arrival of the head wave X/alpha + H sqrt(1/beta^2 - 1/alpha^2) and that of the S wave r/beta;
+   cdh_path starts at q_s, so this piece is added here (missing until 2026-12-23: shallow-dipping faults near the surface and pairs of faults). */
+/* arrival times of the head wave (th) and of the reflected S wave (ts) from the point tau; 0 if not beyond the critical angle */
+static int cdh_head_times(const struct cdh_med *m, const struct cdh_geo *e, double tau, double *th, double *ts)
+{
+  double X, H, r;
+  X = fabs(e->xr - (e->xs + tau*e->tx));
+  H = e->zs + tau*e->tz + e->zr;
+  r = hypot(X, H);
+  *th = X/m->alpha + H*sqrt(1.0/(m->beta*m->beta) - 1.0/(m->alpha*m->alpha));
+  *ts = r/m->beta;
+  return X*m->alpha > r*m->beta;
+}
+/* is the head wave from the point tau present at time t */
+static int cdh_head_on(const struct cdh_med *m, const struct cdh_geo *e, double tau, double t)
+{
+  double th, ts;
+  return cdh_head_times(m, e, tau, &th, &ts) && (t > th) && (t < ts);
+}
+/* the head wave's part of the segment response at time t, added to out: the stretches of the segment from which it is present (grid and bisection),
+   each integrated with the cosine substitution of cdh_seg_ray, which removes the 1/sqrt of dq/dt at the S arrival */
+static void cdh_head(const struct cdh_med *m, const struct cdh_geo *e, double t, double out[3])
+{
+  double lo, hi, a, b, x, th, tau, jac, X, H, r2, rt, q, dq, s;
+  double complex sg[3];
+  int i, k, n, on, was, half;
+  was = 0;
+  lo = 0.0;
+  for(i = 0; i <= CDH_NGRID + 1; i++){
+    x = -e->a + 2.0*e->a*i/CDH_NGRID;
+    on = (i <= CDH_NGRID) ? cdh_head_on(m, e, x, t) : 0;
+    if(on == was)
+      continue;
+    if(i == 0)
+      b = -e->a;
+    else if(i > CDH_NGRID)
+      b = e->a;
+    else{
+      a = x - 2.0*e->a/CDH_NGRID;
+      b = x;
+      for(k = 0; k < 45; k++){
+        x = 0.5*(a + b);
+        if(cdh_head_on(m, e, x, t) == was)
+          a = x;
+        else
+          b = x;
+      }
+    }
+    was = on;
+    if(on){
+      lo = b;
+      continue;
+    }
+    hi = b;
+    if(hi - lo <= CDH_PIECE_TOL*e->a)
+      continue;
+    for(half = 0; half < 2; half++)              /* two halves of the angle: 2 CDH_NQ nodes */
+      for(n = 0; n < CDH_NQ; n++){
+        th = 0.25*M_PI*(cdh_gx[n] + 1.0 + 2.0*half);
+        tau = lo + (hi - lo)*0.5*(1.0 - cos(th));
+        jac = (hi - lo)*0.5*sin(th)*0.25*M_PI*cdh_gw[n];
+        X = e->xr - (e->xs + tau*e->tx);
+        H = e->zs + tau*e->tz + e->zr;
+        s = (X < 0.0) ? -1.0 : 1.0;
+        X = fabs(X);
+        r2 = X*X + H*H;
+        rt = r2/(m->beta*m->beta) - t*t;
+        if(rt <= 0.0)
+          continue;
+        rt = sqrt(rt);
+        q = (X*t - H*rt)/r2;                     /* q X + H sqrt(1/beta^2 - q^2) = t, the root below q_s */
+        dq = (X + H*t/rt)/r2;
+        cdh_ray(m, s*q + I*1e-13*q, 1, 1, e->tx, e->tz, sg);
+        for(k = 0; k < 3; k++)
+          out[k] += jac*cimag(sg[k]*s*dq)/M_PI;
+      }
+  }
+}
+
 /* the arrival grid of an entry (once per entry), the warm starts cleared */
 static void cdh_ws_init(const struct cdh_med *m, const struct cdh_geo *e, struct cdh_ws *w)
 {
   int i, r;
+  double th, ts, mg;
   for(i = 0; i <= CDH_NGRID; i++)
     w->tg[i] = -e->a + 2.0*e->a*i/CDH_NGRID;
   for(r = 0; r < 4; r++){
@@ -331,6 +414,16 @@ static void cdh_ws_init(const struct cdh_med *m, const struct cdh_geo *e, struct
       w->t0g[r][i] = cdh_arrival(m, e, w->tg[i], r/2, r%2);
     w->npc[r] = -1;
   }
+  w->hw0 = 1e300;
+  w->hw1 = -1e300;
+  mg = 2.0*e->a/CDH_NGRID/m->beta;               /* the times change by less than this between grid points */
+  for(i = 0; i <= CDH_NGRID; i++)
+    if(cdh_head_times(m, e, w->tg[i], &th, &ts)){
+      if(th - mg < w->hw0)
+        w->hw0 = th - mg;
+      if(ts + mg > w->hw1)
+        w->hw1 = ts + mg;
+    }
 }
 
 /* the breakpoints of the segment for time t: the ends and the points where the arrival time
@@ -444,6 +537,8 @@ static void cdh_seg_total(const struct cdh_med *m, const struct cdh_geo *e, stru
       for(i = 0; i < 3; i++)
         out[i] += r[i];
     }
+  if(!fd_opt.hpcdh_nohead && (t > w->hw0) && (t < w->hw1))
+    cdh_head(m, e, t, out);
 }
 
 /* fd_project's convention: receiver tangent (tx, tz) in x, z; y up */

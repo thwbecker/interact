@@ -1,6 +1,6 @@
 # 2-D fully dynamic (FD) runs with rsf_solve: best practices
 
-Started 2026-12-21 (last change 2026-12-23) from the 2-D validation (fd_2d_validation_plan.md, results in
+Started 2026-12-21 (last change 2026-12-24, night) from the 2-D validation (fd_2d_validation_plan.md, results in
 fd_2d_validation.md, full record in fd_plan.md). For setting up the Cascadia QD-against-FD runs and
 any other 2-D FD study. Numbers are from walter (AMD EPYC 7532, 64 cores); "verified" means against
 sem2dpack (independent spectral-element code) unless stated.
@@ -11,7 +11,10 @@ sem2dpack (independent spectral-element code) unless stated.
 |---|---|---|
 | `-fd_hp_keep` | keep the default 1 in the half plane | without it -fd_tol 1e-3 gave up to 7 percent too much slip on dipping faults, and a BP3 event 20 yr off at 30 degrees |
 | `-fd_tol` | default (1e-3 in-plane half plane; 1e-4 in-plane whole plane for curved faults and pairs that are not parallel, since 2026-12-22; 1e-2 elsewhere). With an older binary give 1e-4 for these | curved fault against Romanet and Ozawa (2021): slip 17 percent too large at 1e-2, 0.8 at 1e-4, 0.3 at 1e-5; with -fd_hp_keep, 1e-2, 1e-3, 1e-4 and 1e-6 give the same first event to 0.2 percent; antiplane converged at 1e-2 |
+| `-fd_cfl` | in-plane give 0.52: slip-rate errors a third to three quarters smaller than at 0.5 where fronts are sharp (table in fd_2d_validation_matrix.md, assessment point 6), TPV12 1 to 2 points worse. Antiplane 0.5 (no difference). The default is 0.5. Not below about 0.45 in-plane (0.25 and 0.125 are unstable). Use 0.46 to 0.54 as a perturbation to test how robust a sequence is (section 3) | exact expanding crack: slip error the same (0.2 to 0.5 percent at 100 m) from 0.42 to 0.58, slip-rate noise in-plane half as large at 0.5; ruptures with friction have 0.5 to 1 percent less slip at 0.5 (2 at the lower end), at 200 and 100 m |
+| `-fd_xi` | default 0.25; 0.1 where the acceleration to rupture matters (about 10 to 60 percent more steps) | exact test: 7 to 8 percent error at 0.01 to 0.03 m/s with 0.25, whatever the element size, 1.3 with 0.1, 0.4 with 0.05; BP3 event 1 changes by less than 0.05 percent, whole-plane in-plane events 1 and 2 (100 m) by less than 0.01 with 0.05, antiplane by 0.1 to 0.2 |
 | `-fd_hpdwn_win` (reflected window) | default 1.5; 1.0 for cycles where time or memory matters, after one check against 1.5 | BP3 30 and 60 degrees: 15 to 30 percent faster phases, event 1 and 2 slip within 0.01 m, times within 0.003 yr; 0.5 fails (7 percent) |
+| `-fd_hpdwn_q` (only with -fd_hp_method dwn, the independent check) | 16 to 32 for a check; the default 4 is not converged at shallow dips; the error is at late lags and falls slowly (tables against Cagniard-de Hoop: 6.7e-3 / 2.8e-3 / 1.1e-3 / 4e-5 at q 4 / 8 / 16 / 32) | 10 degrees to the surface: slip 6.661 / 6.584 / 6.592 m at q 4 / 8 / 16, Cagniard-de Hoop 6.583 |
 | `-fd_tail` | default 1 | without it half-plane events 10 to 20 percent too small |
 | `-fd_ctol` | default 1e-7; give it explicitly if you set -fd_tol (it follows 1e-5 times it) | 1e-7 to 1e-5 same BP3 events |
 | `-calc_sigma_dot 1` | on for dipping faults, in QD and FD alike | BP3 eq. 15 |
@@ -27,10 +30,14 @@ sem2dpack (independent spectral-element code) unless stated.
 - What must be resolved depends on the question. Lambda0 = (9 pi / 32) mu' L / (b sigma), mu' = mu antiplane, mu / (1 - nu) in-plane:
   | question | cells in Lambda0 | source |
   |---|---|---|
+  | does an event near its limit stop or run through | 4 are not enough, 8 are (one case) | BP3 30 degrees, event 2 from one and the same initial state (2026-12-24): 100 m stops at 5 km, 50 m and sem2dpack (h0 0.2 km, ngll 5) run to the surface; away from the limit 100 m gives the slip to 1 percent above 10 km, 3 at the bottom |
   | slip, stress drop, rupture time of one event | 3 (moving front, median: Day et al., 2005) | theirs; here slip of the first events to 1 to 5 percent at 2.8 to 3.4 cells (Thomas set-up) |
   | peak slip rate | more than 11 | Thomas set-up, first event: 15.7 / 21.0 / 25.8 m/s at 3.4 / 6.8 / 11.3 cells |
   | event statistics, share of ruptures crossing a barrier, FD | 22 or more; above an instability ratio (segment / h*) of about 40 perhaps never | Lambert and Lapusta (2021); one case here: with 22 cells rsf_solve and sem2dpack give the same sequence for 1000 yr (large events), with 11 it is left after the third event |
   | the same, QD | milder, the cohesive zone does not shrink | Lambert and Lapusta (2021) |
+  | sequence of events, BP3 30 degrees | 2 (200 m): no two runs alike after event 1; 4 (100 m): event 2 right in four of five runs; 8 (50 m): one run so far | runs with steps 0.44 to 0.56 dx / cs (2026-12-24, fd_checks/ens_bp3) |
+  | the same, Cascadia PD13 | 4.7 (500 m): events 1 to 3 alike in eight runs, later ones up to 250 yr apart, mean recurrence and slip within 2 and 4 percent (standard deviation over runs) | fd_checks/ens_cas |
+  **Do not use cycle runs with fewer than 4 cells in Lambda0 for anything but tests of the program, and none for single events after the first.**
   Too few cells give plausible but artificial variety (extra small events, irregular large ones); so do too long time steps (Lapusta et al., 2000).
   The statistics agreeing between two element sizes or two initial states is not proof if both are too coarse.
 - QD convergence does not show FD convergence: on the Cascadia sections QD is the same at 500 and 250 m to 0.2 percent, while FD recurrence and slip change by up to 15 percent, and the FD/QD
@@ -43,6 +50,11 @@ sem2dpack (independent spectral-element code) unless stated.
 
 ## 3. Comparing cycles
 
+- **Agreement of two cell sizes at one time step is not convergence of an event.** BP3 30 degrees event 2: 0.97 m at 100 and at 50 m with the default step, 0.23 and 0.18 m at 50 m with 0.48 and 0.52.
+- **Before reading anything into a sequence, a recurrence or an FD/QD ratio, repeat the run with two or three slightly different steps (-fd_cfl 0.46, 0.48, 0.52, 0.54) and give the spread over the runs.** One run is one draw:
+  BP3 30 degrees at 200 m gave 102 yr at the default step and 93.4 +- 4.8 over eight others, so an FD/QD ratio of 1.35 that is 1.25. The spread within one run does not show this. A small change of the initial stress (0.001 to 0.2
+  percent) tests less: its runs stay closer together (95.3 +- 3.1) and have no small events.
+- A test of tables or tolerances needs a quantity that is not amplified: the first event from one and the same state, not the time of the third.
 - Event-by-event agreement is only meaningful for the first events. In BP3 at 90 degrees, events 1 and
   2 agree between codes and resolutions; event 3 (after a long interseismic period following a small
   event 2) moves by tens of years with resolution in both codes (rsf_solve 100 / 50 m: 396 / 409 yr;
@@ -64,7 +76,10 @@ sem2dpack (independent spectral-element code) unless stated.
 - Spectral codes: ask for the length of the wave history. Windows of one period per mode (Lapusta et al., 2000) halve the peak slip rate of fast antiplane ruptures here (9.8 against 15.3 m/s) and change the
   sequence; windows of rc >= 100 (Lapusta and Liu, 2009) do not. The periodic copies count too: 480 km period, 160 km rupture: 2.3 percent more slip.
 - A dynamic phase that does not end: put stations on the shallowest splay elements and compare the slip rate with the growth of slip, and the signs of stress and slip rate. If the rate flips from step to step and the stress is opposite
-  to it, the friction solve sees a tensile normal stress (cascadia_2d_qd_fd.md, section 6: -sigma_floor was not applied there; fix under test). Until the fix is in, treat FD phases with the warning "normal stress at the floor" as provisional.
+  to it, the friction solve sees a tensile normal stress (cascadia_2d_qd_fd.md, section 6: -sigma_floor was not applied there before 2026-12-24). Runs of older binaries with the warning "normal stress at the floor" are to be redone.
+- Compare two binaries with the same number of ranks and threads. The QD part differs in rounding between 8 and 12 ranks, and between ranks and threads; on PD13 at 500 m the first event then starts 3.5 s earlier or later,
+  its peak slip rate changes by 0.5 percent, its slip by less than 1 mm of 29 m, and the second event comes up to 0.3 yr (of 857) apart. With equal ranks identical binaries give identical bytes. How far this grows over a
+  long sequence of marginal events is not tested.
 - Leave out the start-up when averaging: on the Cascadia sections FD takes two to four events to settle (first event up to twice as large, then a
   small one), QD one or two. Average the last events, and check that they are steady.
 - State the initial state variable, not only stress and slip rate. A uniform slip rate turns a higher prestress into a higher
@@ -104,10 +119,17 @@ sem2dpack (independent spectral-element code) unless stated.
   do not cure it; a delay (BC_DYNFLT_NOR kind 2, last argument of mk_bp3_dip_2s.py) does for the first event at 60 degrees. Do not use its later
   events: from event 1 on the normal stress grows rough from node to node, linearly in time and faster on finer meshes (fd_2d_validation.md); 30 degrees fails. Before using any code as reference,
   plot its normal stress along the fault at the end of each interseismic period, not only the event list. Vary the delay. rsf_solve needs none in these cases.
+- Kelvin-Voigt damping in sem2dpack is given in units of the global time step. If some elements of the mesh are narrower than those along the fault (between two faults of different dip), the step
+  shrinks and with it the damping of the fault: scale the factor by the ratio of the steps (sem_fsrup_dip.py, last argument kv2). Refining does not show this error (it was the same at 200 and 100 m);
+  the node-to-node noise of the normal stress and a run with one fault on the same mesh do.
 - Check sem2dpack's own convergence (two element sizes) before blaming rsf_solve: in BP3 its
   third event moved from 368 to 392 yr between h0 0.2 and 0.1 km (rsf_solve's also moves, section 3).
 
 - Before comparing, check when a run was made against the last change of the code (fd_checks/validation/runs.txt): on 2026-12-23 a run from before a fix was taken as our reference.
+
+- Which paths are checked against what: fd_2d_validation_matrix.md. In-plane cycles: benchmarks/cmp_inplane_sbi.py; SCEC dipping and branching ruptures: tpv_dip2d.py, tpv_branch2d.py (drivers fd_dynamic fsrup -fd_fsrup_case, branch).
+- In-plane spectral codes need longer histories than antiplane ones (rc 400 with a taper, step 0.25 dx/cs): with rc 100 the nearly undamped Rayleigh-type modes grow and the run blows up.
+- An event can be near the limit between stopping early and running through (BP3 30 degrees, event 2): then a 0.3 percent error in the kernels decides it. Test such events at several element sizes before interpreting them.
 
 ## 7. Open
 

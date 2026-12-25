@@ -119,8 +119,45 @@ below -fd_vback.
 Cause: a bug in fd_march.c. fd_step_rsf and fd_step_rsf_nl apply -sigma_floor (1 MPa) only to the stored normal stress after the step, not to the normal stress in the friction solve. Where that is tensile the strength has the wrong sign and
 pushes with the slip. Evidence: stress and slip rate have opposite signs in 3316 of the 4978 slipping steps of this element, in none of the other 15 stations. (The first explanation, averaging of the second-order step, was wrong:
 with -fd_nl 0 the element flips as well.)
-- Fix: floor on the normal stress before each friction solve, in both steps. Not yet in src (the slip law is being added there): private copy fd_checks/build_floor, patch floorfix.patch there, binary rsf_solve.floorfix.
-- Test running: PD07 250 m event 1 (2d_PD07_sigma_250m_floorfix_e1) and PD07 500 m, 5000 yr (2d_PD07_sigma_500m_floorfix_5000yr), run_floorfix.sh. Until they are done the fix is untested.
+- Fix: floor on the normal stress before each friction solve, in both steps. In src since 2026-12-24.
+- Tested: PD07 250 m event 1, no flips up to 693 s (before: every step from 427 s on); PD07 500 m: slip per event changes by 0 to 6 percent, event times by up to 1 percent.
 - Possibly affected: every FD phase with the warning "normal stress at the floor". PD06 500 m 8 of 10 phases, 250 m 3 of 5; PD07 500 m 8 of 10; PD13 500 m 5 of 6, 250 m 3 of 6; the b - a and sigma variants of PD13 except ba0.5;
-  BP3 30 degrees 50 m phase 1 (one element), 100 m phases 3 and 5. By how much is untested. So the FD numbers with evolving normal stress in this file are provisional; those with fixed normal stress are not touched.
+  BP3 30 degrees 50 m phase 1 (one element), 100 m phases 3 and 5. 
+- A second defect concerns ALL FD runs of this file, fixed normal stress too: the reflected S-P-S head wave was missing in the half-plane tables beyond the critical angle, i.e. for shallow faults
+  (fd_2d_validation_matrix.md, defect 1). PD13 at 500 m with all fixes: recurrence and slip 2 to 4 percent different, the FD/QD ratios nearly the same, single events different. All FD numbers here are being redone (v3_* runs).
 - Not explained by this: event 1 of PD06 with evolving normal stress lasts 7418 s (500 m) and 10008 s (250 m) against 2028 s fixed, but that phase never reaches the floor. Open.
+
+## 7. 500 m with all fixes (rsf_solve.v3, 2026-12-24): replaces the FD numbers of PD06, PD07, PD13 above, PD13, PD07 and PD06 evolving checked at 250 m, PD06 and PD07 fixed not run at 250 m with this version
+
+Means over all intervals from the second large event on (the older table above may start later), +- is the spread of single events; QD unchanged.
+
+| section | normal stress | FD recurrence, yr / slip, m | FD/QD | the same count, code before | slip of the events, m |
+|---|---|---|---|---|---|
+| PD06 | evolving | 593 +- 36 / 14.2 +- 3.7 | 1.11 / 1.15 | 1.07 / 1.14 | 28.2 26.3 9.2 19.8 11.8 17.2 12.5 16.6 12.5 |
+| PD06 | fixed | 742 +- 78 / 17.2 +- 7.7 (5 intervals) | 1.20 / 1.20 | 1.09 / 1.09 | 30.1 26.1 5.1 26.3 19.9 16.4 18.5 |
+| PD07 | evolving | 605 +- 37 / 15.4 +- 5.2 | 1.13 / 1.20 | 1.07 / 1.16 | 30.1 27.4 8.8 22.0 11.5 19.2 12.4 18.6 |
+| PD07 | fixed | 757 +- 63 / 15.9 +- 16.2 (5 intervals) | 1.23 / 1.07 | 1.08 / 1.08 | 32.2 28.7 4.6 36.9 3.8 30.1 4.3 |
+| PD13 | evolving | 855 +- 57 / 19.9 +- 1.6 | 1.62 / 1.69 | 1.57 | 18.0 21.5 21.3 20.0 18.5 18.1 |
+| PD13, 250 m | evolving | 813 +- 56 / 18.8 +- 1.6 (5 intervals) | 1.54 / 1.59 | | 18.1 21.4 20.1 17.7 17.6 17.8 18.1 |
+| PD13, 250 m, events 4 to 7 | evolving | 782 +- 5 / 17.8 +- 0.2 (3 intervals) | 1.48 / 1.51 | | settled |
+| PD13 | fixed | 775 +- 27 / 18.2 +- 1.9 | 1.30 / 1.37 | | 16.4 15.8 19.5 16.9 20.1 16.8 19.9 |
+| PD13, 250 m | fixed | 773 +- 26 / 18.2 +- 1.8 (5 intervals) | 1.29 / 1.37 | | 16.5 15.9 19.4 16.9 19.9 16.9 19.9 |
+
+- PD13 with fixed normal stress is converged: 500 and 250 m give the same seven events, times within 12 yr over 4540 yr, slip within 0.2 m, large (20 m, after 800 yr) and small (17 m, after 750 yr) in turn; QD has one size (598.3 yr, 13.25 m).
+- PD13 with evolving normal stress needs three large events (to about 2600 yr) before it repeats; 500 and 250 m go to the same size (18.1 against 17.8 m), 500 m one event later, its last interval 796 yr
+  against 782. The FD/QD ratio of the settled cycle is therefore about 1.5, not the 1.62 / 1.69 of the mean over the start-up; every ratio in this table other than that row contains start-up events.
+- With the head wave large and small events alternate on PD06 and PD07; with fixed normal stress on PD07 fully (about 30 and 4 m), before the slips settled at 17 to 18 m. With evolving normal stress PD07 does the same at 250 m up to event 4 (below); the rest is
+  open: on BP3 at 30 degrees whether an event near its limit stops depends on the element size (100 or 50 m), and mean recurrence moves by 10 percent from 200 to 100 m.
+- The long phases (up to 11000 s) are afterslip: max V falls as 1/t from 1.7e-3 to 1e-4 m/s without oscillation. The long first event of PD06 (10186 s) was not looked at separately.
+- **How robust is PD13? (2026-12-24, fd_checks/ens_cas, stats.py)** 500 m, evolving, 8000 yr, eight steps from 0.44 to 0.54 dx / cs (11 ranks): events 1 to 3 alike (within 10 yr), later ones drift apart (111 yr at event 4, 253 at event 10).
+  Settled cycle (events 5 on): 790 +- 14 yr and 18.1 +- 0.6 m over the runs, FD/QD 1.49 +- 0.03 and 1.54 +- 0.05 (QD 529 yr, 11.8 m, periodic; its second event at 542.0 to 542.7 yr with 500, 250 and 25 m).
+  Fixed normal stress, four steps (0.46, 0.48, 0.52, 0.54): the sequences do repeat, 11 events within 7 yr and 0.1 m, 775.3 +- 0.3 yr, 18.42 m, FD/QD 1.30 / 1.39. So on PD13 the sequence is sensitive with evolving, not with fixed
+  normal stress; why was not tested. The +- are the spread over time steps only, they hold no error of the element size or of the model. PD07 and PD06, evolving, steps 0.46 to 0.54 (same program, 5000 yr): the sequences repeat, unlike PD13;
+  large and small events in turn, taken in pairs from event 5 on: PD07 583 to 586 yr, 15.5 to 15.6 m, FD/QD 1.09 / 1.21 to 1.22; PD06 572 to 574 yr, 14.6 m, 1.07 / 1.18. These settled numbers replace the 1.11 / 1.15 and 1.13 / 1.20 of the table, which contain start-up events; 500 m only, 250 m stops before event 5 (PD07 at 250 m to 4500 yr running since 2026-12-24). With 0.46 and 0.54 added (five steps) the ratios stay the same. On PD07 events 2 to 4 with 0.48 and 0.52 at 500 m
+  (842 to 843, 1520 to 1521, 2112 yr) are closer in time to 250 m at 0.50 (846.1, 1521.1, 2111.0) than 500 m at 0.50 is (835.8, 1512.2, 2102.1); in slip of events 3 and 4 they are not (8.2 to 8.6 and 22.3 to 22.9 m against 9.3 and 21.3; 0.50: 8.8, 22.0).
+- **PD07 at 250 m, evolving (2026-12-24, v3, 2500 yr):** the same four events as at 500 m: 12.1, 846.1, 1521.1, 2111.0 yr against 11.8, 835.8, 1512.2, 2102.1; slip 30.1, 27.6, 9.3, 21.3 m against 30.1, 27.4, 8.8, 22.0. The small third event
+  and the alternation after it are therefore not an effect of the 500 m elements, as far as event 4; the later, slowly weakening alternation (11.5 19.2 12.4 18.6 m) is known at 500 m only. The run stops inside the start-up, so it gives no
+  settled FD/QD ratio. Event 1 now ends (2218 s), the floor fix holds at 250 m.
+- **PD06 at 250 m, evolving (2026-12-25, v3, 2500 yr):** the same four events as at 500 m: 8.4, 838.7, 1509.1, 2089.8 yr with 28.2, 25.9, 10.1, 18.4 m. Five time steps at 500 m give 8.3, 830.6 to 837.9, 1499.4 to 1510.0,
+  2084.1 to 2093.8 yr with 28.2, 26.1 to 26.3, 9.2 to 10.1, 18.5 to 19.8 m: from their mean the 250 m slips differ by -1, +5 and -4 percent (events 2 to 4), against the 500 m run at the same step (0.50) by -1, +10 and -7 percent.
+  Event 1 lasts 9443 s here too. As for PD07 the run stops before the settled part (event 5 on), whose FD/QD ratio is known at 500 m only. The normal stress sits at the floor on up to 14 elements during events 2 to 4.

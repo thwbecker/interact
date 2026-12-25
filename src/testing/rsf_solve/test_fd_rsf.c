@@ -45,10 +45,47 @@ static double check(const struct fd_rsf *f, int N, const double *K, const double
   return worst;
 }
 
+/* largest difference between fd_rsf_psi_advance and a fourth-order Runge-Kutta integration of the
+   state law at constant slip rate, over slip of 0.01 to 3 dc and slip rates of 1e-9 to 10 m/s */
+static double check_advance(struct fd_rsf *f, int law)
+{
+  int iv, ix, j, n, m;
+  double V, dt, h, p, p0, k[4], q, x, worst, d;
+  static const double c[4] = {0.0, 0.5, 0.5, 1.0};
+  f->state_law = law;
+  worst = 0.0;
+  m = 4000;
+  for(iv = -9; iv <= 1; iv++)
+    for(ix = 0; ix < 3; ix++){
+      V = pow(10.0, (double)iv);
+      x = (ix == 0) ? 0.01 : ((ix == 1) ? 0.5 : 3.0);
+      dt = x * f->dc[0] / V;
+      p0 = f->f0 - f->b[0] * log(V / f->v0) + 0.05;    /* 2.5 b above steady state */
+      p = p0;
+      h = dt / m;
+      for(n = 0; n < m; n++){
+        k[0] = 0.0;
+        for(j = 0; j < 4; j++){
+          q = p + h * c[j] * (j ? k[j - 1] : 0.0);
+          if(law == FD_RSF_SLIP)
+            k[j] = -V / f->dc[0] * (q - f->f0 + f->b[0] * log(V / f->v0));
+          else
+            k[j] = f->b[0] / f->dc[0] * (f->v0 * exp((f->f0 - q) / f->b[0]) - V);
+        }
+        p += h * (k[0] + 2.0 * k[1] + 2.0 * k[2] + k[3]) / 6.0;
+      }
+      d = fabs(fd_rsf_psi_advance(f, 0, p0, V, V, dt) - p);
+      if(d > worst)
+        worst = d;
+    }
+  f->state_law = FD_RSF_AGING;
+  return worst;
+}
+
 int main(int argc, char **argv)
 {
   int N, bw, i, j, it1, it2, it3, bad1, bad2, bad3, fail;
-  double *K, *H, *Hm, *sig, *psi, *Vg, *V, *Vm, *Vp, *a, *b, *dc, r1, r2, r3, sym;
+  double *K, *H, *Hm, *sig, *psi, *Vg, *V, *Vm, *Vp, *a, *b, *dc, r1, r2, r3, sym, da, ds;
   struct fd_rsf f;
   struct fd_sys s;
   struct fd_ops op;
@@ -83,6 +120,8 @@ int main(int argc, char **argv)
   f.dc = dc;
   f.v0 = 1e-6;
   f.f0 = 0.6;
+  f.state_law = FD_RSF_AGING;
+  f.vmin_state = 1e-16;
   f.tol = 1e-12;
   f.max_iter = (fd_arg("-tfr_maxit") ? atoi(fd_arg("-tfr_maxit")) : 50);
   /* stresses about the strength at 1 mm/s, every third element reversed */
@@ -121,7 +160,10 @@ int main(int argc, char **argv)
   printf("\n");
   printf("test_fd_rsf: reversed stresses: %d iterations, residual %.1e, %d wrong signs, |V(-H) + V(H)| / |V| %.1e\n", it2, r2, bad2, sym);
   printf("test_fd_rsf: all positive: %d iterations, residual %.1e, %d wrong signs\n", it3, r3, bad3);
-  fail = (r1 > 1e-6) || (r2 > 1e-6) || (r3 > 1e-6) || bad1 || bad2 || bad3 || (sym > 1e-8);
+  da = check_advance(&f, FD_RSF_AGING);
+  ds = check_advance(&f, FD_RSF_SLIP);
+  printf("test_fd_rsf: state update against Runge-Kutta: aging law %.1e, slip law %.1e\n", da, ds);
+  fail = (da > 1e-10) || (ds > 1e-10) || (r1 > 1e-6) || (r2 > 1e-6) || (r3 > 1e-6) || bad1 || bad2 || bad3 || (sym > 1e-8);
   if(!fd_arg("-tfr_maxit") && ((it1 < 0) || (it2 < 0) || (it3 < 0)))
     fail = 1;                                    /* Newton expected to converge */
   printf("test_fd_rsf: %s\n", fail ? "FAIL" : "PASS");

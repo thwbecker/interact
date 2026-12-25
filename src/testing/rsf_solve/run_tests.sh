@@ -104,6 +104,19 @@ fsrup_win_check() {
   result "$name" $? "($((`date +%s` - t0)) s) $msg"
 }
 
+# scec_check name tol file "col ref col ref ..." command: runs a SCEC case of fd_dynamic and compares the slip in the given columns of the last line of its
+# station file (fully_dynamic/benchmarks/tpv_dip2d.py, tpv_branch2d.py) with a published solution, relative tolerance tol
+scec_check() {
+  name=$1
+  t0=`date +%s`
+  ( cd $tmp && rm -f $3 && eval "$5" ) > $tmp/scec.out 2>&1
+  msg=`awk -v tl=$2 -v c="$4" '!/^#/ {for(i=1;i<=NF;i++) x[i]=$i; nr++}
+       END {if(!nr){print "no result"; exit 1}
+            n=split(c,a," "); w=0; for(i=1;i<n;i+=2){e=x[a[i]]/a[i+1]-1; if(e<0)e=-e; if(!(e<=w))w=e}
+            printf "largest difference in slip %.2f percent (%g allowed)\n", 100*w, 100*tl; if(!(w<=tl)) exit 1}' $tmp/$3`
+  result "$name" $? "($((`date +%s` - t0)) s) $msg"
+}
+
 find_mpi() {
   if [ -z "$mpi" ] && command -v mpirun > /dev/null 2>&1; then
     for m in "mpirun" "mpirun --oversubscribe" "mpirun --allow-run-as-root --oversubscribe"; do
@@ -126,6 +139,8 @@ if want unit; then
   # the coupled rate-and-state solve of the dynamic phase, slip in both directions (2026-11-18)
   check "rate and state solve, Newton" "$R/bin/test_fd_rsf"
   check "rate and state solve, elementwise fallback" "$R/bin/test_fd_rsf -tfr_maxit 1"
+  # reflected half-plane waves of element pairs against an exact integral, before and beyond the critical angle (head wave, 2026-12-23)
+  check "half plane reflected waves against the exact integral" "$R/bin/test_fd_hplap"
   if have_python; then
     # reflected half-plane stresses by DWN (fd_plan.md M10) against the prototype
     check "half plane DWN against the prototype" "python3 $R/$d/py/test_fd_hpdwn.py $R/bin/test_fd_hpdwn"
@@ -187,11 +202,11 @@ if want ruptures; then
   # Cagniard-de Hoop tables (the default since 2026-11-22): within 1 cm of the values of
   # 2026-11-19. DWN tables (-fd_hp_method dwn, the reference): within 1 cm of the values of
   # 2026-11-05 at -fd_hpdwn_q 8 (the default q = 4 is 6 mm lower at the top of the thrust reaching
-  # the surface); up to 15 mm from Cagniard-de Hoop (bottom of the thrust reaching the surface),
-  # where DWN smooths the fronts.
+  # the surface). The thrust reaching the surface with Cagniard-de Hoop: reference DWN with -fd_hpdwn_q 16 (2026-12-24); the 15 mm at its bottom that were put down to
+  # smoothed fronts before were the missing head wave.
   fsrup_check "half plane rupture CdH, buried thrust" -1 0.672 1.323 0.657 400 ""
   fsrup_check "half plane rupture CdH, buried normal" 1 0.229 0.916 0.563 400 ""
-  fsrup_check "half plane rupture CdH, thrust to the surface" -1 2.300 2.090 0.883 0 ""
+  fsrup_check "half plane rupture CdH, thrust to the surface" -1 2.304 2.085 0.899 0 ""
   fsrup_check "half plane rupture CdH, normal to the surface" 1 1.561 1.555 0.770 0 ""
   fsrup_check "half plane rupture DWN, buried thrust" -1 0.673 1.322 0.663 400 "-fd_hp_method dwn"
   fsrup_check "half plane rupture DWN, buried normal" 1 0.229 0.916 0.563 400 "-fd_hp_method dwn"
@@ -208,8 +223,18 @@ if want ruptures; then
   fsrup_win_check "half plane rupture, 30 degrees, window 1e-2" 0.08 9.076 7.411 1.554 "-fd_fsrup_tol 1e-2" "-1 1 15000 200 0 20 30"
   # a 10 degree thrust from the surface (6 km, 200 m, 8 s): the elements at the trace are nearer to their
   # images than they are long (cdh_entry_split, 2026-12-21; before, the top element's first lag was 600
-  # times too large and it never slipped). DWN: 6.661 / 4.889 / 1.292 m
-  fsrup_win_check "half plane rupture, 10 degrees to the surface" 0.03 6.519 4.771 1.218 "" "-1 1 6000 200 0 8 10"
+  # times too large and it never slipped). Reference: DWN with -fd_hpdwn_q 16 (q 8: 6.584 / 4.806 / 1.236 m; the default 4 is not converged here: 6.661 / 4.889 / 1.292 m).
+  # Before 2026-12-23, without the head wave: 6.519 / 4.771 / 1.218 m
+  fsrup_win_check "half plane rupture, 10 degrees to the surface" 0.03 6.592 4.813 1.239 "" "-1 1 6000 200 0 8 10"
+  # a megathrust and a splay: 30 degree thrust, 60 degree splay 7 km behind it, 9 km each, both to the surface; slip of the splay. sem2dpack 5.899 / 4.191 m at the top and the
+  # middle (sem_fsrup_dip.py with kv2, 2026-12-24); the bottom element (nucleation, depends on the element size) is our own value at 200 m
+  fsrup_win_check "half plane, 30 degree thrust and 60 degree splay" 0.12 5.899 4.191 1.278 "-fd_fsrup_second 7000 -fd_fsrup_dip2 60 -fd_fsrup_nuc 2400" "-1 1 9000 200 0 8 30"
+  # SCEC TPV12-2D: 60 degree normal fault to the surface, normal stress evolving; slip at 8 s at 0, 1.5, 3, 4.5, 7.5, 12 km down dip against 6.25 m elements
+  # (E. M. Dunham, public series dunham3): 200 m elements 0.2 to 0.7 percent, 100 m 0.0 to 0.2
+  scec_check "SCEC TPV12-2D, dipping, evolving normal stress" 0.012 t12_scec.dat "2 18.461 6 18.899 10 19.490 14 19.964 18 20.181 22 15.502" "$R/bin/fd_dynamic fsrup 1 1 15000 200 0 8 60 -fd_fsrup_case tpv12 -fd_fsrup_out t12"
+  # SCEC TPV14-2D: branch of 30 degrees that starts 100 m from the main fault; slip at 8 s, main fault -2, 2, 5, 9 km and branch 2, 5, 9 km, against SeisSol with the
+  # same gap (public series pelties): 100 m elements up to 3.8 percent, 50 m up to 1.5
+  scec_check "SCEC TPV14-2D, branch" 0.045 br14_scec.dat "2 6.217 6 5.236 10 4.895 14 3.738 18 1.489 22 2.195 26 2.521" "$R/bin/fd_dynamic branch 14 100 8 br14"
   # two parallel 60 degree normal faults 3 km apart (cross-fault half-plane tables; the second stops the
   # first): the second fault's slip, within 0.5 percent of sem2dpack in potency at 100 m
   fsrup_win_check "half plane, two faults, 60 degrees" 0.02 6.007 5.703 1.213 "-fd_fsrup_tol 1e-3 -fd_fsrup_second 3000 -fd_fsrup_nuc 2400" "1 1 15000 200 0 20 60"
@@ -245,6 +270,13 @@ if want rsf; then
   echo "== rsf: rsf_solve end to end"
   check "QD/FD sequence against the prototype" "cd $R && $d/e2e/test_fd_sequence.sh"
   check "2-D curved fault, rate and state (Romanet and Ozawa)" "cd $R && $d/e2e/test_fd_curved.sh"
+  if have_python; then
+    # march and hand-over against an exact solution (needs scipy); the normal-stress floor in the friction solve (both 2026-12-24)
+    check "2-D uniform fault against the exact solution, b = 0" "python3 $R/$d/e2e/test_fd_uniform.py $R/bin/rsf_solve"
+    check "2-D normal-stress floor in dynamic phases" "python3 $R/$d/e2e/test_fd_floor.py $R/bin/rsf_solve"
+  else
+    skip "2-D uniform fault, normal-stress floor" "no python3"
+  fi
   check "2-D half plane static gate (Cagniard-de Hoop)" "cd $R && $d/e2e/test_fd_halfplane.sh"
   check "2-D half plane static gate (DWN)" "cd $R && $d/e2e/test_fd_halfplane.sh \"-fd_hp_method dwn\""
   check "3-D static gate" "cd $R && $d/e2e/test_fd3d_gate.sh"

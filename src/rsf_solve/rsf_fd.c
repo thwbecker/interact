@@ -50,16 +50,19 @@
                         maximum is below -fd_back_vmax (default 0.5 vsw); see rsf_solve_fd.md
     -fd_stations i,j,.. global patch indices whose t, slip, slip rate, tau are written
                         during every phase to fd_phase_<n>_st<i>.dat; the final slip of
-                        each phase goes to fd_phase_<n>_slip.dat
+                        each phase goes to fd_phase_<n>_slip.dat (columns: index along
+                        the fault, patch, slip, slip rate and psi at the end, peak slip
+                        rate and its time after the switch)
 
   geometry restrictions of this version (refused with a message): 2-D
   elements (types 30 to 33) that form straight runs of equal, collinear
   elements with one common element size; full plane for in-plane, full
-  plane or half plane with vertical segments for antiplane; aging law;
+  plane or half plane with vertical segments for antiplane; aging or slip law
+  (3-D: aging law);
   any number of MPI ranks (dense tables split by receiver rows, fd_plan.md M8); no -ve_mode.
 */
-#ifdef _OPENMP
 #include "fd_opts.h"
+#ifdef _OPENMP
 #include <omp.h>
 #endif
 #include "interact.h"
@@ -261,6 +264,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   PetscCheck(fd->vback < fd->vsw,PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,"-fd_vback must be below -fd_vsw");
   PetscCheck(fd->kmax >= 1 && fd->kmax <= 32768 && (fd->kmax & (fd->kmax - 1)) == 0,PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,"-fd_kmax must be a power of two up to 32768");
   if(n3d > 0){
+    PetscCheck(rsf->state_law == RSF_AGING_LAW,PETSC_COMM_WORLD,PETSC_ERR_SUP,"-fd_mode: 3-D faults with the aging law only (-state_law 1) in this version");
     /* 3-D: square elements on one planar fault in a whole space (fd3d.c); so far
        setup and static gate only, the dynamic phases are not yet connected */
     fd->dim3 = PETSC_TRUE;
@@ -320,7 +324,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   if((fd->mode2d == FD_MODE_INPLANE) && !fd->hpdwn && !tol_set)
     fd->tol_dense = 1e-4;
   fd_tables_set_halfplane(fd->hpdwn ? 1 : 0);
-  PetscCheck(rsf->state_law == RSF_AGING_LAW,PETSC_COMM_WORLD,PETSC_ERR_SUP,"-fd_mode: aging law only (-state_law 1) in this version");
+  PetscCheck((rsf->state_law == RSF_AGING_LAW) || (rsf->state_law == RSF_SLIP_LAW),PETSC_COMM_WORLD,PETSC_ERR_SUP,"-fd_mode: aging law (-state_law 1) or slip law (-state_law 2) only in this version");
   fd->mu = shear_modulus_si;
   fd->beta = s_wave_speed_si;
   fd->nu = medium->elastic.poisson;
@@ -3048,7 +3052,7 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
   if(hash)
     PetscCall(fd_table_hash(fd));
   fd->sys = fd_sys_create(fd->segs,fd->pairs,(int)fd->nsrc,fd->src_of,fd->src_rev,fd->mode2d,fd->dt_min,fd->alpha,fd->beta,fd->rho,+1);
-  PetscCheck(fd->sys,PETSC_COMM_WORLD,PETSC_ERR_MEM,"rsf_fd_setup: marcher system allocation failed");
+  PetscCheck(fd->sys,PETSC_COMM_WORLD,PETSC_ERR_MEM,"rsf_fd_setup: marcher system not created (memory, or see the message above)");
 #ifdef _OPENMP
   if(fd->mpi_size > 1 && (long)fd->sys->nthr*fd->mpi_size > omp_get_num_procs())   /* MPI without OMP_NUM_THREADS set */
     fd->sys->nthr = 1;
@@ -3219,7 +3223,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   struct fd_rsf fr;
   PetscScalar *x;
   int N = sy->N, i, g, l, k, nsteps = 0, kk;
-  double vmax = 0.0, below = 0.0, dcmin = 1e30, *vtmp, *vref, vpeak = 0.0, slipsum = 0.0, t_wall0, t_wall1;
+  double vmax = 0.0, below = 0.0, dcmin = 1e30, *vtmp, *vref, *vpk, *tpk, vpeak = 0.0, slipsum = 0.0, t_wall0, t_wall1;
   double rmax;
   double vm;
   int im;
@@ -3242,9 +3246,12 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   fr.f0 = rsf->f0;
   fr.tol = 1e-10;
   fr.max_iter = 50;
+  fr.state_law = (rsf->state_law == RSF_SLIP_LAW) ? FD_RSF_SLIP : FD_RSF_AGING;
+  fr.vmin_state = rsf->vmin_state;
   PetscCall(PetscMalloc3(N,&fr.a,N,&fr.b,N,&fr.dc));
   PetscCall(PetscMalloc1(N,&vtmp));
   PetscCall(PetscMalloc1(N,&vref));
+  PetscCall(PetscCalloc2(N,&vpk,N,&tpk));	/* peak slip rate of each element in the phase and its time */
   st->normal_coupling = (fd->mode2d == FD_MODE_INPLANE) && rsf->calc_sigma_dot;
   st->sigma_floor = st->normal_coupling ? rsf->sigma_floor : 0.0;
   st->nl = (int)fd->nl;
@@ -3312,9 +3319,14 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
       SETERRQ(PETSC_COMM_WORLD,PETSC_ERR_LIB,"rsf_fd: marcher step failed");
     nsteps++;
     vmax = 0.0;
-    for(i = 0;i < sy->N;i++)                     /* fault slip rates only */
+    for(i = 0;i < sy->N;i++){                    /* fault slip rates only */
       if(fabs(st->V[i]) > vmax)
         vmax = fabs(st->V[i]);
+      if(fabs(st->V[i]) > vpk[i]){
+        vpk[i] = fabs(st->V[i]);
+        tpk[i] = st->t;
+      }
+    }
     if(fd->dump_mode > 0.0)
       fd_dump_mode(fd,sy,st,k);
     if(fd->debug && (nsteps <= 3)){
@@ -3377,7 +3389,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
     if(fd->mpi_rank == 0){
       fp = fopen(fn_2,"w");
       for(i = 0;i < N;i++)
-        fprintf(fp,"%d %ld %.10e %.6e %.6e\n",i,(long)fd->g_of_s[i],st->delta[i],st->V[i],st->psi[i]);
+        fprintf(fp,"%d %ld %.10e %.6e %.6e %.6e %.8e\n",i,(long)fd->g_of_s[i],st->delta[i],st->V[i],st->psi[i],vpk[i],tpk[i]);
       fclose(fp);
     }
   }
@@ -3401,6 +3413,11 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   PetscCall(PetscPrintf(PETSC_COMM_WORLD,
       "rsf_fd: phase %ld: t %.8f yr, %d steps over %.1f s, peak slip rate %.3f m/s, mean slip %.4f m, max band %d, wall %.1f s\n",
       (long)fd->nphase + 1,(double)(t/SEC_PER_YEAR),nsteps,(double)st->t,vpeak,slipsum/sy->N,kk,(double)(t_wall1 - t_wall0)));
+  if(st->normal_coupling)
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd: friction solves of phase %ld: %.2f per step for the normal stress, largest relative mismatch left %.1e\n",
+        (long)fd->nphase + 1,nsteps ? (double)st->nsigit/nsteps : 0.0,st->sigres));
+  if(st->nfallback > 0)
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd: WARNING: phase %ld: %ld corrector friction solves needed the elementwise iteration\n",(long)fd->nphase + 1,st->nfallback));
   if(st->nfloor_max > 0){
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd: WARNING: phase %ld: normal stress at the floor (-sigma_floor %g MPa) on up to %d elements, %d at the end\n",
         (long)fd->nphase + 1,(double)(rsf->sigma_floor/1e6),st->nfloor_max,st->nfloor));
@@ -3410,6 +3427,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   PetscCall(PetscFree3(fr.a,fr.b,fr.dc));
   PetscCall(PetscFree(vtmp));
   PetscCall(PetscFree(vref));
+  PetscCall(PetscFree2(vpk,tpk));
   fd_state_free(st);
   PetscFunctionReturn(PETSC_SUCCESS);
 }
@@ -3423,6 +3441,38 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   monitors and its event machinery must be reinitialised after a
   discontinuous change, both of which the event route handles.
 */
+/* add the slip rates of the state X at time t to the record that seeds the histories (2-D). They are computed from X: rsf->vel holds those of the last
+   right-hand side, which after a step rolled back by the event search belong to the rejected step, and the record then had a wrong last entry
+   (2026-12-23). Entries at or after t are dropped first, so the times increase; the largest slip rate goes to vm */
+static PetscErrorCode fd_record_add(struct interact_ctx *par, struct fd_vars *fd, PetscReal t, Vec X, double *vm)
+{
+  struct rsf_vars *rsf = par->medium->rsf;
+  struct flt *fault = par->fault;
+  PetscScalar *x;
+  double *r;
+  int i, g, N = fd->sys->N;
+  PetscFunctionBeginUser;
+  while((fd->nrec_used > 0) && (fd->rec_t[(fd->irec - 1 + fd->nrec) % fd->nrec] >= t)){
+    fd->irec = (fd->irec - 1 + fd->nrec) % fd->nrec;
+    fd->nrec_used--;
+  }
+  PetscCall(fd_full_get_read(X,&fd->scX,&fd->Xall,&x));
+  fd->rec_t[fd->irec] = t;
+  r = fd->rec_v + (size_t)fd->irec*N;
+  *vm = 0.0;
+  for(i = 0;i < N;i++){
+    g = fd->g_of_s[i];
+    r[i] = (g >= 0) ? 2.0*rsf->v0*exp(-PetscRealPart(x[4*g])/fault[g].mu_sa)*sinh(PetscRealPart(x[4*g+1])/(fault[g].mu_sa*PetscRealPart(x[4*g+2]))) : 0.0;
+    if(fabs(r[i]) > *vm)
+      *vm = fabs(r[i]);
+  }
+  PetscCall(fd_full_put_read(X,&fd->scX,&fd->Xall,&x));
+  fd->irec = (fd->irec + 1) % fd->nrec;
+  if(fd->nrec_used < fd->nrec)
+    fd->nrec_used++;
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 PetscErrorCode rsf_fd_monitor(TS ts, PetscInt step, PetscReal time, Vec X, void *ctx)
 {
   struct interact_ctx *par = (struct interact_ctx *)ctx;
@@ -3435,6 +3485,12 @@ PetscErrorCode rsf_fd_monitor(TS ts, PetscInt step, PetscReal time, Vec X, void 
   PetscFunctionBeginUser;
   if(!fd)
     PetscFunctionReturn(PETSC_SUCCESS);
+  if(!fd->dim3){
+    PetscCall(fd_record_add(par,fd,time,X,&vm));
+    if((fd->vsw_eff > fd->vsw) && (vm < fd->vback))
+      fd->vsw_eff = fd->vsw;   /* end of the re-entry hysteresis: afterslip below vback */
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
   PetscCall(fd_full_get_read(rsf->vel,&fd->scV,&fd->Vall,&v));
   fd->rec_t[fd->irec] = time;
   {
@@ -3462,6 +3518,7 @@ PetscErrorCode rsf_fd_postevent(TS ts, struct interact_ctx *par, PetscReal t, Ve
   struct rsf_vars *rsf = par->medium->rsf;
   struct fd_vars *fd = rsf->fd;
   PetscReal t_end = t;
+  double vsw_max;
   PetscFunctionBeginUser;
   if(!fd)
     PetscFunctionReturn(PETSC_SUCCESS);
@@ -3471,8 +3528,10 @@ PetscErrorCode rsf_fd_postevent(TS ts, struct interact_ctx *par, PetscReal t, Ve
   if(fd->mode == 1){
     if(fd->dim3)
       PetscCall(fd3d_run_phase(ts,par,fd,t,X,&t_end));
-    else
+    else{
+      PetscCall(fd_record_add(par,fd,t,X,&vsw_max));   /* the slip rates at the switch itself */
       PetscCall(fd_run_phase(ts,par,fd,t,X,&t_end));
+    }
     fd->nphase++;
     fd->nrec_used = 0;
     fd->irec = 0;	/* the record is stale after the phase */
@@ -3561,14 +3620,14 @@ PetscErrorCode rsf_fd_finalize(struct interact_ctx *par)
       PetscCall(VecScatterDestroy(&fd->sc3));
       PetscCall(VecDestroy(&fd->v3all));
     }
-    if(fd->scX){
-      PetscCall(VecScatterDestroy(&fd->scX));
-      PetscCall(VecDestroy(&fd->Xall));
-    }
-    if(fd->scV){
-      PetscCall(VecScatterDestroy(&fd->scV));
-      PetscCall(VecDestroy(&fd->Vall));
-    }
+  }
+  if(fd->scX){                                     /* gathered vectors, 2-D and 3-D */
+    PetscCall(VecScatterDestroy(&fd->scX));
+    PetscCall(VecDestroy(&fd->Xall));
+  }
+  if(fd->scV){
+    PetscCall(VecScatterDestroy(&fd->scV));
+    PetscCall(VecDestroy(&fd->Vall));
   }
   if(fd->tab3)
     fd3d_tab_free(fd->tab3);

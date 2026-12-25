@@ -144,15 +144,20 @@ struct fd_slipweak {
   double *mu_s, *mu_d, d0;
   double *force_time, force_t0;   /* NULL: no forcing */
   int *locked;                    /* NULL: none */
+  double *coh;                    /* cohesion added to the strength (NULL: none) */
 };
 int fd_slipweak_solve(struct fd_slipweak *f, struct fd_sys *s, struct fd_ops *op, const double *H, const double *Hn,
                       const double *sigma0, int normal_coupling, double t, double dt, const double *delta,
                       const double *Vguess, double *V, double *sigma);
 
-/* friction: rate and state, aging law, regularized (rsf_solve's form:
+/* friction: rate and state, aging or slip law, regularized (rsf_solve's form:
    V = 2 v0 exp(-psi/a) sinh(tau/(a sigma))) */
+#define FD_RSF_AGING 1          /* numbered as rsf_solve's -state_law */
+#define FD_RSF_SLIP 2
 struct fd_rsf {
   int N;
+  int state_law;                /* FD_RSF_AGING or FD_RSF_SLIP */
+  double vmin_state;            /* |v| floor in the slip law's steady state (rsf_solve -vmin_state) */
   double *a, *b, *dc;
   double v0, f0, tol;
   int max_iter;
@@ -176,9 +181,12 @@ struct fd_state {
   int normal_coupling;
   int nl;                       /* 1: second-order marching (fd_sys_ops_nl, fd_sys_push_lin) */
   /* normal-stress floor (rsf_solve -sigma_floor, with normal coupling; 0: none): sigma below it is
-     set to it after each step; nfloor elements were at it after the last step, nfloor_max at most */
+     set to it in the friction solve and after each step (an element that starts the phase below it keeps
+     its starting value as floor); nfloor elements were at it after the last step, nfloor_max at most */
   double sigma_floor;
   int nfloor, nfloor_max;
+  long nfallback, nsigit;       /* friction solves of the corrector that used the elementwise iteration (Newton failed or kept changing sign); solves for the normal stress (rsf_correct) */
+  double sigres;                /* largest relative normal-stress mismatch left by a step */
 };
 struct fd_state *fd_state_create(int N);
 void fd_state_free(struct fd_state *st);

@@ -12,7 +12,8 @@ struct fd_opts fd_opt = {
   0, 0.5, 1, 1, 1e-10, 1,                          /* 3-D: nk, kdamp, active, dp, dp_tol, corners */
   -1, 1, 0, 1, 0.0, 0.0,                           /* strips and surfaces */
   0, 0.0, "",                                     /* h6step test */
-  0, 0, 0, 0                                      /* diagnostics */
+  0, 0, 0, 0,                                     /* diagnostics */
+  12, 0                                           /* sig_maxit, hpcdh_nohead */
 };
 
 #define FD_OI 0                 /* int */
@@ -29,6 +30,8 @@ static const struct fd_opt_entry fd_opt_table[] = {
   {"-fd_hp_method", FD_OM, &fd_opt.hp_method},
   {"-fd_hp_mem", FD_OD, &fd_opt.hp_mem},
   {"-fd_hpcdh_every", FD_OI, &fd_opt.hpcdh_every},
+  {"-fd_hpcdh_nohead", FD_OI, &fd_opt.hpcdh_nohead},
+  {"-fd_sig_maxit", FD_OI, &fd_opt.sig_maxit},
   {"-fd_hpdwn_q", FD_OI, &fd_opt.hpdwn_q},
   {"-fd_hpdwn_win", FD_OD, &fd_opt.hpdwn_win},
   {"-fd_hpdwn_eva", FD_OD, &fd_opt.hpdwn_eva},
