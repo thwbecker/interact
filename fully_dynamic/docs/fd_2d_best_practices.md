@@ -102,10 +102,11 @@ sem2dpack (independent spectral-element code) unless stated.
 
 - Single vertical rupture, 15 km, 30 s, quiet machine: 100 m 177 / 30 / 13 s on 1 / 8 / 32 threads, 50 m 227 / 103 s on 8 / 32; memory
   0.39 / 2.9 GB; 25 m 22 GB. The half plane costs far more than the whole plane (one thread: about 100 times), and only it is threaded.
+  In a dipping half plane 800 cells of 50 m (BP3) peak at 39 GB while the tables are built and use 6.5 GB after (2026-12-26): count the builds that run at the same time on one machine; four at once on 125 GB lost two runs without a message in the log.
 - In cycles the history sums dominate, not the tables: PD13 at 250 m (2026-12-07) 570 s tables, 1032 s per phase, 758 s of it history.
 - Halving the element size costs 7 to 10 times the time and memory.
 - sem2dpack (one core) is not slower at equal accuracy for a single rupture; it has no threads, and its cycle branch
-  is not reliable on dipping faults (section 6).
+  needs two patches and dtScale 0.3 on dipping faults (section 6, benchmarks/sem2dpack_bp3).
 
 ## 5. Running checks on a shared machine
 
