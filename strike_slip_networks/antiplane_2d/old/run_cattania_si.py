@@ -27,7 +27,7 @@ ABS = (0.3, 0.5, 0.625, 0.75)
 XS = (1, 2, 4, 8, 16, 32)
 FAC = {"aging": 1.0, "slip": 2.0, "two": 4.0}
 rsf_solve = "rsf_solve"
-cfg = os.path.join(sdir, "..", "config.sh")
+cfg = os.path.join(sdir, "..", "..", "config.sh")
 if os.path.exists(cfg):
     for line in open(cfg):
         if line.startswith("rsf_solve="):
@@ -35,7 +35,7 @@ if os.path.exists(cfg):
 
 
 def gen(law, b, ab, x, out):
-    cmd = ["python3", os.path.join(sdir, "gen_antiplane.py"), "cattania", str(x), "--law", law, "--b", str(b),
+    cmd = ["python3", os.path.join(sdir, "..", "gen_antiplane.py"), "cattania", str(x), "--law", law, "--b", str(b),
            "--a_over_b", str(ab), "--out", out]
     cmd += ["--cmin", "7.7"]
     w = subprocess.run(cmd, capture_output=True, text=True).stdout.split()

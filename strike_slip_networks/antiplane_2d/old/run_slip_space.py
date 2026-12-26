@@ -79,7 +79,7 @@ a = p.parse_args()
 sdir = os.path.dirname(os.path.abspath(__file__))
 FAC = {"aging": 1.0, "slip": 2.0, "two": 4.0}
 rsf_solve, mpirun = "rsf_solve", "mpirun"
-cfg = os.path.join(sdir, "..", "config.sh")
+cfg = os.path.join(sdir, "..", "..", "config.sh")
 if os.path.exists(cfg):
     for line in open(cfg):
         if line.startswith("rsf_solve="):
@@ -119,7 +119,7 @@ def name(law, b, ab, x, rho, q):
 
 
 def gen(law, b, ab, x, rho, q, out):
-    cmd = ["python3", os.path.join(sdir, "gen_antiplane.py"), "cattania", "%g" % x, "--law", law, "--b", "%g" % b,
+    cmd = ["python3", os.path.join(sdir, "..", "gen_antiplane.py"), "cattania", "%g" % x, "--law", law, "--b", "%g" % b,
            "--a_over_b", "%g" % ab, "--rho", "%g" % rho, "--b2_b1", "%g" % q, "--out", out]
     cmd += ["--cmin", "7.7"]
     w = subprocess.run(cmd, capture_output=True, text=True).stdout.split()

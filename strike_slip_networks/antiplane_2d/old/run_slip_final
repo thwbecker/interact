@@ -13,5 +13,5 @@ rundir=${2-slip_space}
 sdir=$(cd "$(dirname "$0")" && pwd)
 "$sdir/run_slip_space.py" --plan final --np $np --dir "$rundir" --dry
 "$sdir/run_slip_space.py" --plan final --np $np --dir "$rundir"
-"$sdir/plot_slip_space.py" "$rundir" > /dev/null
+"$sdir/../plot_slip_space.py" "$rundir" > /dev/null
 echo "summary in $rundir/slip_space.txt and $rundir/slip_space.png"

@@ -1,10 +1,11 @@
 #!/bin/bash
 #
-# update_figures [progress]: regime diagrams and energy balance from all
-# one-state runs and the two-state runs matched to the slip law
+# update_figures [progress]: all tables and figures of the report: regime
+# diagrams and energy balance (one-state runs and two-state runs matched
+# to the slip law), predicted onsets, and the benchmark against Cattania (2019)
 #
 #   progress   also use unfinished runs that have covered this fraction of
-#              their length (0.3; 1: finished runs only)
+#              their length (0.3; 1: finished runs only); not for the benchmark
 #
 progress=${1-0.3}
 cd "$(dirname "$0")" || exit 1
@@ -14,8 +15,16 @@ two="two_r0.2 two_matched two_grid two_fine_h two_fine_i two_fine_j two_fine_l"
 p1=$!
 ./energy_balance.py --progress $progress $one --two $two > energy_balance.log 2>&1 &
 p2=$!
+python3 bench_cattania.py > bench_cattania.log 2>&1 &
+p3=$!
+python3 bench_mu.py > bench_mu.log 2>&1 &
+p4=$!
 rc=0
-wait $p1 || rc=1
-wait $p2 || rc=1
-[ $rc -eq 0 ] || echo "$0: failed, see phase_diagram.log and energy_balance.log"
+for p in $p1 $p2 $p3 $p4; do
+    wait $p || rc=1
+done
+if [ $rc -eq 0 ]; then
+    python3 onset_theory.py > onset_theory.log 2>&1 || rc=1
+fi
+[ $rc -eq 0 ] || echo "$0: failed, see phase_diagram.log, energy_balance.log, bench_cattania.log, bench_mu.log and onset_theory.log"
 exit $rc

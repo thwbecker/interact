@@ -7,7 +7,7 @@ ncpus=${1-60}
 bindir=${2-/tmp/rsf_solve_jackie}
 dry=${3-}
 export OMP_NUM_THREADS=1 PATH=$bindir:/home/twb/progs/src/petsc/build/bin:$PATH
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
 grep -v "^0.75" bench_var/list.txt > bench_var/list4.txt
 for q in "0.225 75 90 105 150" "0.375 95 110 135" "0.525 55 65 78 110" "0.675 50 60 70"; do
     set -- $q

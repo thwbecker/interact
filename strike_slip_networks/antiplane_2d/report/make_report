@@ -1,0 +1,14 @@
+#!/bin/bash
+#
+# make_report [host]: report.md and report.pdf from report.tex and
+# bench_text.tex; LaTeX runs on host by ssh if given (shared home directory)
+#
+host=${1-}
+cd "$(dirname "$0")" || exit 1
+python3 tex2md.py || exit 1
+c="cd $PWD && latexmk -pdf -interaction=nonstopmode report.tex > latexmk.out 2>&1; rc=\$?; grep -e '^!' -e undefined -e Overfull report.log; latexmk -c > /dev/null 2>&1; [ \$rc -eq 0 ] && rm -f report.bbl latexmk.out; exit \$rc"
+if [ -n "$host" ]; then
+    ssh -n "$host" "$c"
+else
+    bash -c "$c"
+fi

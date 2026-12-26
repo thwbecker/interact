@@ -20,7 +20,7 @@ rundir=${7-${model}_${law}_ab${aob}_X$X}
 series=${8-1}
 # remaining arguments are passed on to rsf_solve
 if [ $# -ge 8 ]; then shift 8; else shift $#; fi
-sdir=$(cd "$(dirname "$0")/.." && pwd)
+sdir=$(cd "$(dirname "$0")/../.." && pwd)
 if [ -f "$sdir/config.sh" ]; then . "$sdir/config.sh"; fi
 rsf_solve=${rsf_solve-rsf_solve}
 python3 "$sdir/antiplane_2d/gen_antiplane.py" $model $X --law $law --cpl $cpl --a_over_b $aob --out "$rundir" || exit 1

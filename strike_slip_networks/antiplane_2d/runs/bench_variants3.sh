@@ -8,7 +8,7 @@ ncpus=${1-60}
 bindir=${2-/tmp/rsf_solve_jackie}
 dry=${3-}
 export OMP_NUM_THREADS=1 PATH=$bindir:/home/twb/progs/src/petsc/build/bin:$PATH
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
 run() {
     name=$1
     cmin=$2

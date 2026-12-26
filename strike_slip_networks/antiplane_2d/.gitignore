@@ -1,0 +1,16 @@
+# run directories, logs and papers
+/*/
+!/report/
+!/old/
+!/runs/
+!/test_hmat/
+/test_hmat/*
+!/test_hmat/run_hmat_check
+!/fd_check/
+/fd_check/*
+!/fd_check/fd_table.py
+!/fd_check/mkfd.py
+*.log
+*.out
+/check.txt
+__pycache__/

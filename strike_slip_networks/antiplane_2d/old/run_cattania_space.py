@@ -27,7 +27,7 @@ FAC = {"aging": 1.0, "slip": 2.0, "two": 4.0, "prz": 1.5}
 
 
 def ncells(law, x, ab):
-    out = subprocess.run(["python3", os.path.join(sdir, "gen_antiplane.py"), "cattania", str(x), "--law", law,
+    out = subprocess.run(["python3", os.path.join(sdir, "..", "gen_antiplane.py"), "cattania", str(x), "--law", law,
                           "--a_over_b", str(ab), "--out", "/tmp/ncells_cs"], capture_output=True, text=True).stdout
     w = out.split()
     return int(w[w.index("VW") - 1]) + int(w[w.index("VS") - 1])

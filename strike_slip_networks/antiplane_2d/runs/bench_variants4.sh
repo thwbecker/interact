@@ -5,7 +5,7 @@ ncpus=${1-60}
 bindir=${2-/tmp/rsf_solve_jackie}
 dry=${3-}
 export OMP_NUM_THREADS=1 PATH=$bindir:/home/twb/progs/src/petsc/build/bin:$PATH
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/.." || exit 1
 for v in 30 50 150; do
     c="python3 ./run_phase_diagram.py --laws aging --list bench_var/list4.txt --xmax 1000 --cmin 7.7 --cycles 30 --order small --maxnp 8 --maxcells 9000 --ncpus $ncpus --dir bench_var/vsab$v"
     [ "$dry" = dry ] && c="$c --dry"
