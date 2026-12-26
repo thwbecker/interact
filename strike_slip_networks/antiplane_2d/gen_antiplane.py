@@ -69,6 +69,8 @@ p.add_argument("--vs_ab", default="0.005",
                     "b - a of the velocity-weakening part")
 p.add_argument("--vs_b", type=float, default=0.0,
                help="cattania: b of the creeping region (default: that of the velocity-weakening part)")
+p.add_argument("--mu", type=float, default=30.0, help="shear modulus, GPa (default 30)")
+p.add_argument("--cs", type=float, default=3464.0, help="shear wave speed, m/s (default 3464)")
 p.add_argument("--vs_W", type=float, default=1.0, help="cattania: creeping-region extent / W")
 p.add_argument("--depth_W", type=float, default=50.0, help="wuchen: burial depth of the fault top / W")
 p.add_argument("--seed", type=int, default=1, help="random seed of the initial velocity perturbation")
@@ -82,7 +84,7 @@ p.add_argument("--b2_b1", type=float, default=0.84, help="two state variables: b
 p.add_argument("--out", default=".")
 a = p.parse_args()
 
-G, cs, f0, sig = 30e9, 3464.0, 0.6, 50e6
+G, cs, f0, sig = a.mu * 1e9, a.cs, 0.6, 50e6
 if a.model == "wuchen":
     bv, dc = 0.016, 1e-4
     av = (a.a_over_b if a.a_over_b > 0 else 0.5) * bv
@@ -184,5 +186,7 @@ with open(os.path.join(a.out, "params.txt"), "w") as f:
         f.write("vs_ab %g\n" % a.vs_ab)
     if a.model == "cattania" and a.vs_b > 0:
         f.write("vs_b %g\n" % a.vs_b)
+    if a.mu != 30.0 or a.cs != 3464.0:
+        f.write("mu_GPa %g cs %g\n" % (a.mu, a.cs))
 print("%s %s X %g: W %.1f m, %i VW + %i VS cells of %.3f m (L_b/%.1f), recurrence estimate %.3g yr"
       % (a.model, a.law, a.X, W, nvw, nvs, ds, Lb / ds, t_est))

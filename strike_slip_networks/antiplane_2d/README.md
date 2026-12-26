@@ -1127,8 +1127,18 @@ as with 15.4 cells (alternating since, run not finished), and from an alternatin
 where 15.4 cells alternate from event 21 on; alternating for 5 cycles from an alternating state (refine_checkpoint.py
 continues a run on other cells). The two-state sequence there depends on the starting state (other_starts.txt).
 
-**One-to-one comparison with Cattania (2019) Fig. 2a**: bench_cattania.sh, bench_cattania.py (bench_cattania.txt, .png), and for the number
-of earthquakes per cycle at b 0.01 bench_variants*.sh, bench_variants.py (bench_variants.txt); results in report/report.md, section 3.1.
+**One-to-one comparison with Cattania (2019) Fig. 2a**, creeping part with a - b equal to b - a of the locked part as in her SI, section 6
+(results in report/report.md, section 3.1):
+
+- Her L_inf is 1.32 times ours for mu 30 GPa, i.e. it contains 40 GPa. With her W in m and mu 30 GPa (her W/L_inf times 4/3 in our units) the
+  cycle times at a/b 0.75 agree with her Fig. S4 (W/L_inf 13: 2.38 yr, hers 2.29); with equal W/L_inf, for mu 30 or 40 GPa, they are 1.92 yr.
+  That her simulations have 30 GPa and only L_inf has 40 is inferred from this, not stated by her.
+- Her W in m, 75 of 88 cases finished: same kind of sequence in 69 of 73 with events, the other four at the onset; earthquakes per cycle within
+  25 percent in 28 of 36 cases with partial ruptures in both, median ratio 1.01.
+- The number of earthquakes per cycle jumps from 2 to more in her size interval in 4 of 9 series, one step earlier in 2 (b 0.02), one step
+  later in 3 (b 0.01). Shear wave speeds of 3000 and 1732 m/s do not change this where tested; the cause is open.
+- Scripts: bench_mu.sh and bench_cattania.sh (runs), bench_cattania.py (bench_cattania.txt, .png), bench_mu.py (bench_mu.txt: modulus, wave speed
+  and cycle times), bench_variants*.sh and bench_variants.py (other settings, for equal W/L_inf and mostly a - b 0.005 in the creeping part).
 
 **Two state variables, matched to the slip law** (b2/b1 and dc1/dc2 chosen for the
 same critical stiffness and fracture energy; two_r0.2, two_matched, two_grid, two_fine_*): the onsets are in the same

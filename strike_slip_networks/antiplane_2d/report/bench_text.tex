@@ -1,19 +1,58 @@
-\textbf{Kind of sequence.} With 0.005 in the creeping part 86 of the 88 cases are finished; two of the largest ($a/b=0.75$ at 416, 0.9 at 67) are still computing. Five have no earthquakes here, all at $W/\Li$ below 1.2. Of the other 81, 75 fall in the same class, full ruptures only or partial and full (Fig.~\ref{fig:bench}a). With the value $b-a$ of the locked part it is 75 of 81 (85 finished). All exceptions are next to the onset: the two onset intervals coincide or are neighbours, and neither study is consistently the earlier one.
+\textbf{Which length.} Her $\Li$ is larger than ours. For $a/b=0.75$, $b=0.02$ it is 20.5 m from her Fig.~1 and the sizes in her text, and the values in her Fig.~S2 are 1.31 to 1.34 times those of eq.~\ref{eq:linf} with $\mu=30$ GPa. This corresponds to a modulus of 40 GPa, which she does not state. We therefore ran two sets. In the first the faults have her width in metres and $\mu=30$ GPa, so that $W/\Li$ in our units is $4/3$ of hers. In the second $W/\Li$ in our units equals hers. In a third, smaller set the modulus was 40 GPa in the simulations as well; it gives almost the same sequences as the second (Table~\ref{tab:sets}).
 
-\textbf{Earthquakes per cycle.} Where both studies have partial ruptures, the number of earthquakes per cycle agrees within 25 percent in 30 of 43 cases (30 of 43 with $b-a$), median ratio 0.92 (0.99), and increases with $W/\Li$ in the same way (Fig.~\ref{fig:bench}b). Most of the others are cases where she has about 4 and we have 2 or 3. In four of them, with $b=0.01$, we looked for the reason (Table~\ref{tab:n4}). Our sequences also change from 2 to 3 or 4 earthquakes per cycle, but on larger faults.
+The time between full ruptures distinguishes them (Table~\ref{tab:cycle}): with her width in metres it agrees with her Fig.~S4 at all five sizes finished, and in the other two sets it is 16 to 20 percent too short at $W/\Li$ of 3.2 and 13. The simplest reading is that her simulations have an antiplane modulus of 30 GPa and that 40 GPa is used only in $\Li$. A plane strain modulus $\mu/(1-\nu)$ with $\nu=0.25$ would be 40 GPa. This is our inference and needs to be confirmed. Below, $W/\Li$ is as she gives it.
 
 \begin{table}
-\caption{Interval of $W/\Li$ in which the number of earthquakes per cycle first exceeds 2, $b=0.01$, and the number it changes to.}\label{tab:n4}
-\begin{tabular}{llll}
+\caption{Aging law, $a/b=0.75$, $b=0.02$: median time between full ruptures in years. Cattania: range of the symbols in her Fig.~S4.}\label{tab:cycle}
+\begin{tabular}{lllll}
 \toprule
-$a/b$ & Cattania (2019) & $a-b=0.05$ in the creeping part & $a-b=0.005$ \\
+$W/\Li$ (hers) & Cattania (2019) & same $W$, 30 GPa & same $W/\Li$, 30 GPa & 40 GPa \\
 \midrule
-0.225 & 31 to 63 (4) & 31 to 63 (4) & 90 to 105 (3) \\
-0.375 & 41 to 81 (4) & 41 to 81 (4) & 81 to 95 (4) \\
-0.525 & 24 to 46 (4) & 55 to 65 (4) & 78 to 92 (3) \\
-0.675 & 22 to 42 (4) & 50 to 60 (4) & 60 to 70 (4) \\
+3.2 & 0.75 & 0.72 & 0.61 & 0.60 \\
+6.3 & 0.75 to 1.81 & 1.20 & 0.96 & 1.00 \\
+13 & 2.29 & 2.38 & 1.92 & 1.92 \\
+25 & 2.55 to 3.84 & 2.72 & 2.86 & \\
+52 & 4.66 to 5.78 & 5.44 & 2.94 & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-At her sizes the number stays at 2 with two other starting states, with cells half and twice as large, with a tolerance of the time steps ten times smaller and larger, with a creeping part twice as long, with $b=0.02$ in both parts, and with $b$ of 0.002 or 0.02 in the creeping part only. It does depend on $a-b$ of the creeping part: with 0.03 to 0.15 it becomes 4 at $a/b$ of 0.225 and 0.375, but not at 0.525 and 0.675. Such a value does not improve the comparison as a whole. Of the 50 cases finished in all three sets, 43 are in her class with 0.05, 45 with 0.005 and 44 with $b-a$, and with 0.05 the case $a/b=0.75$, $W/\Li=13$ has full ruptures only, where she finds two earthquakes per cycle with 0.005. The difference is therefore not explained. The friction of the creeping part in her runs with $b=0.01$ would be the first thing to compare. Her time stepping, and other values of $\mu$ and $c_s$, were not tested.
+\begin{table}
+\caption{Agreement with Fig.~2a of Cattania (2019) on the 59 cases finished in all sets. Same class: full ruptures only, or partial and full ruptures, in both studies. $N$: earthquakes per cycle, where both have partial ruptures.}\label{tab:sets}
+\begin{tabular}{llll}
+\toprule
+set & no events & same class & $N$ within 25 percent \\
+\midrule
+same $W$, 30 GPa & 2 & 53 of 57 & 18 of 21 \\
+same, $c_s=3000$ m/s & 2 & 54 of 57 & 18 of 21 \\
+same, $c_s=1732$ m/s & 2 & 53 of 57 & 17 of 20 \\
+same $W/\Li$, 30 GPa & 4 & 49 of 55 & 15 of 18 \\
+same $W/\Li$, 40 GPa & 5 & 48 of 54 & 15 of 18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Kind of sequence.} With her width in metres 75 of the 88 cases are finished; the others are among the largest. Two have no earthquakes here, both at $W/\Li$ below 1. Of the other 73, 69 fall in the same class (Fig.~\ref{fig:bench}a). The four exceptions ($a/b$ of 0.15, 0.3, 0.525 and 0.675) are at the largest size at which she has full ruptures only; ours already have partial ones. The onset is in the same interval in 7 of 11 series and one step earlier in the other four, a step being a factor of about two. With equal $W/\Li$ the class is the same in 65 of 71 of these cases.
+
+\textbf{Earthquakes per cycle.} Where both studies have partial ruptures, the number of earthquakes per cycle agrees within 25 percent in 28 of 36 cases, with a median ratio of 1.01, and it increases with $W/\Li$ in the same way (Fig.~\ref{fig:bench}b). It does not increase smoothly but jumps, mostly from 2 to 3 or 4, and the cases that disagree are those where one study has jumped and the other has not (Table~\ref{tab:n4}). Our jump is in her interval at $a/b$ of 0.375, 0.45, 0.6 and 0.75, one step earlier at 0.15 and 0.3 (both $b=0.02$), and one step later at 0.225, 0.525 and 0.675 (all $b=0.01$).
+
+\begin{table}
+\caption{Interval of $W/\Li$ (hers) in which the number of earthquakes per cycle first exceeds 2.5, for the series in which it is known in both studies.}\label{tab:n4}
+\begin{tabular}{llll}
+\toprule
+$a/b$ & $b$ & Cattania (2019) & this study, same $W$ \\
+\midrule
+0.15 & 0.02 & 77 to 150 & 37 to 77 \\
+0.225 & 0.01 & 31 to 63 & 63 to 124 \\
+0.3 & 0.02 & 101 to 204 & 51 to 101 \\
+0.375 & 0.01 & 41 to 81 & 41 to 81 \\
+0.45 & 0.02 & 63 to 125 & 63 to 125 \\
+0.525 & 0.01 & 24 to 46 & 46 to 92 \\
+0.6 & 0.02 & 33 to 67 & 33 to 67 \\
+0.675 & 0.01 & 22 to 42 & 42 to 86 \\
+0.75 & 0.02 & 26 to 52 & 26 to 52 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We did not find the reason for these remaining differences. The shear wave speed, which she does not state and which sets the radiation damping, is not the reason for those tested: with 3000 and 1732 m/s the number stays at 4 for $a/b=0.15$ and at 2 for 0.225 and 0.525. Before the $4/3$ in length was recognised we also varied the starting state, cell size, time step tolerance, the length of the creeping part and its $b$ at $b=0.01$, with equal $W/\Li$ and $a-b=0.005$ in the creeping part; none of them changed the 2 to a 4. A creeping part with $a-b$ of 0.03 to 0.15 did at $a/b$ of 0.225 and 0.375, but that is not her setup. These tests were not repeated for the sizes used here.

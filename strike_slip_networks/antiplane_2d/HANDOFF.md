@@ -456,3 +456,28 @@ for aging, attempts at theory; as .md and LaTeX, good enough to share with Catta
 - Benchmark: fix 86 of 88 finished (same class 75 of 81), mirror 85 of 88 (75 of 81); N within 25 percent 30 of 43 in both. Report text, figures
   and README updated and compiled.
 - Still running: bench_fix 0.75 (416), 0.9 (66.7); bench_mirror 0.75 (213, 416), 0.9 (66.7); slip_fine_l; FD 0.2 at 80; dense variants 0.75 (52.4).
+
+### Cattania comparison reassessed from her SI, 07:45 (2026-12-26)
+- MISSED BEFORE: SI section 6 (p. X-11): "All simulations were run with (a-b)_vs = (b-a)_vw". bench_mirror is her setup, bench_fix is not. The
+  "not clear" passage and the question about the creeping part in report.tex/bench_text.tex are wrong; bench_strong (a-b 0.05) is not her setup.
+- L_inf in her Fig. S2 (and 20.5 m in Fig. 1c, W 66 m at W/L_inf 3.2) is 1.32 times ours: modulus 40 GPa in the length. Either she ran with 40 GPa
+  (bench_mu40) or the runs have an antiplane modulus of 30 and the length uses mu/(1 - nu) or similar (bench_len40: her W/L_inf times 4/3).
+  First 50 cases: len40 fits better in class and in cycle time (a/b 0.75, W/L_inf 13: 2.38 yr, hers 2.4, before 1.92); mu40 changes nothing.
+  bench_mu.sh, bench_mu.py (bench_mu.txt); gen_antiplane.py has --mu, --cs. The larger cases (N 4 against 2) decide.
+- Her Fig. S3 solid curve is reproduced within 0.02 at 11 crack lengths with k passed as the parameter k^2 of the elliptic integral: phi 0.62, not 0.71.
+- To do: len40 above 2000 cells; bench_cattania.py, bench_text.tex, Table n4, abstract, conclusions, README.
+
+### 08:05 (2026-12-26)
+- FD a/b 0.2, W/L_inf 80 finished (22 events, 17 full): onset 64 to 80 confirmed; fd_runs.txt, figures updated, asterisk removed in report.tex.
+- bench_mu.txt, 59 cases: same class 53 (len40), 49 (mirror), 48 (mu40). N 4 against 2: len40 repairs a/b 0.375 (80.6) only, not 0.225 (62.8) or
+  0.525 (46.1), and gives 4 at 0.15 (76.5) where she has 2. mu40 has more radiation damping relative to b sigma and N 4 at 0.3 (101), 3.5 at 0.525 (91.6).
+- Running on jackie: bench_mu.sh len40 with up to 14000 cells, len40_cs3000 and len40_cs1732 (her c_s is not stated; damping mu/(2 cs)).
+- report.tex: 1.3774 L_b explained, creeping part and phi corrected. Not yet rebuilt: benchmark section, table n4, abstract, conclusions wait for these runs.
+
+### 10:00 (2026-12-26): Cattania comparison redone
+- c_s 3000 and 1732 m/s (len40): N unchanged at the 2/4 cases tested, class 54 and 53 of 57 against 53. Damping is not the reason there.
+- Reading adopted: her W in m with 30 GPa in the runs, 40 GPa only in L_inf (mu/(1-nu), nu 0.25, would give 40). Inferred, not stated by her. Cycle
+  times at a/b 0.75 agree at the five sizes finished. bench_cattania.py now uses bench_len40 (main) and bench_mirror; bench_fix is no longer used.
+- len40, 75 of 88: class 69 of 73, N 28 of 36. N jumps from 2 to more in her interval in 4 of 9 series, earlier in 2 (b 0.02), later in 3 (b 0.01). Open.
+- Running: 8 len40 cases on jackie, mirror 0.75 (213, 416), 0.9 (66.7) on smokey. Not started (above 14000 cells): len40 0.75 (213, 416), 0.825 (97.3),
+  0.9 (33, 66.7). When they finish: bench_cattania.py, bench_mu.py, counts in bench_text.tex, abstract, conclusions, README.
