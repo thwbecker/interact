@@ -1,5 +1,7 @@
 # 2-D antiplane checks against Wu & Chen (2014) and Cattania (2019)
 
+Summary of the results: report/report.md (from report/report.tex). This file is the detailed history.
+
 The strike_slip_networks runs are 2.5-D (one-cell-deep strips, in-plane
 mode II slip along strike). The two published parameter studies of
 single-fault complexity used here as references are 1-D faults in 2-D
@@ -894,8 +896,8 @@ such entries are provisional.
 |---|---|---|---|---|---|
 | 0.01 | 0.3 | 181 to 256 | 181 to 256 | 85 to 121 | both finished |
 | 0.02 | 0.4 | 181 to 256 | 181 to 256 | 116 to 164 | both finished |
-| 0.02 | 0.5 | 128 to 181 | 181 to 256 | 167 to 237 | in progress (73 and 29 percent) |
-| 0.02 | 0.625 | 90 to 128 | 128 to 181 | 128 to 181 | in progress (61 and 23 percent) |
+| 0.02 | 0.5 | 128 to 181 | 181 to 256 | 167 to 237 | both finished |
+| 0.02 | 0.625 | 90 to 128 | 128 to 181 | 128 to 181 | both finished |
 
 - At a/b 0.5 and 0.625 the onset at 7.7 cells is therefore too low. At
   a/b 0.625, W/L_inf 128, three initial perturbations at 7.7 cells
@@ -904,8 +906,7 @@ such entries are provisional.
   (seeds 1 and 2) give only full ruptures after start-up. The cell size,
   not the initial condition, thus makes the difference (but see "Two states
   near the onset" below: with 15.4 cells both can matter). A run with 30.8
-  cells is in progress and has only full ruptures after start-up in the
-  first 34 yr.
+  cells has only full ruptures after start-up as well.
 - At a/b 0.3 (b 0.01) runs with 30.8 cells agree: W/L_inf 181 finished
   with full ruptures only, 256 finished with partial ruptures (219 events,
   2.01 per full rupture, as with 15.4 cells).
@@ -1121,18 +1122,20 @@ to 0.875 just below the onset, 0.93 to 0.99 of ln(r)^2/2; slip law 9 to 26, 0.97
 1.15 of ln(r), r = v theta_i/dc, the forms of Ampuero & Rubin (2008). In the runs with an all-cell series g varies little
 with depth above 0.6 W.
 
-**Two state variables, matched to the slip law** (b2/b1 and dc1/dc2 chosen for the
-same critical stiffness and fracture energy; two_r0.2, two_matched): the onset intervals are those of the slip
-law, W/L_inf 181 to 256 at a/b 0.5 and 256 to 362 at a/b 0.3 (some of the runs unfinished; preliminary). For other
-a/b, dc1/dc2 0.2 needs b2/b1 4 at a/b 0.3, 13/7 at 0.4, 5/11 at 0.625
-and 1/7 at 0.75 (formula in gen_antiplane.py and b1 dc1 + b2 dc2 = b dc); runs
-at 0.3, 0.625 and 0.75 are in progress (two_matched); so far there are only full ruptures
-at W/L_inf 128 (0.625) and 64 (0.75). The right panel of the
-regime diagrams shows only matched runs.
+**Checks with 30.8 cells and other starting states, a/b 0.2, W/L_inf 512** (2026-12-26). Slip law: partial ruptures from event 19 on,
+as with 15.4 cells (alternating since, run not finished), and from an alternating state (5 events). Two-state law: 120 full ruptures from the standard start,
+where 15.4 cells alternate from event 21 on; alternating for 5 cycles from an alternating state (refine_checkpoint.py
+continues a run on other cells). The two-state sequence there depends on the starting state (other_starts.txt).
 
-**In progress**: slip law at W/L_inf 512. At a/b 0.1 full ruptures at alternating
-intervals (S/dc 321 and 204), none partial after start-up; at a/b 0.2 ruptures of 0.73 W alternate with full ones. At a/b 0.75,
-W/L_inf 90, one or two of five events stop at 0.7 to 0.96 W.
+**One-to-one comparison with Cattania (2019) Fig. 2a**: bench_cattania.sh, bench_cattania.py (bench_cattania.txt, .png), and for the number
+of earthquakes per cycle at b 0.01 bench_variants*.sh, bench_variants.py (bench_variants.txt); results in report/report.md, section 3.1.
+
+**Two state variables, matched to the slip law** (b2/b1 and dc1/dc2 chosen for the
+same critical stiffness and fracture energy; two_r0.2, two_matched, two_grid, two_fine_*): the onsets are in the same
+intervals as those of the slip law for a/b 0.3 to 0.625 (phase_diagram_onsets.txt). At a/b 0.2 the sequence at W/L_inf 512
+depends on the starting state (above); at 0.75 there are only full ruptures up to 90, larger faults were not run.
+dc1/dc2 0.2 needs b2/b1 4 at a/b 0.3, 13/7 at 0.4, 5/11 at 0.625 and 1/7 at 0.75 (formula in gen_antiplane.py and
+b1 dc1 + b2 dc2 = b dc). The right panel of the regime diagrams shows only matched runs.
 
 **Other work.** Hawthorne & Rubin (2013) use the same kind of budget
 for slow slip events and find smaller stress drops for the slip law. Ampuero & Rubin (2008) find smaller nucleation

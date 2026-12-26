@@ -380,3 +380,79 @@ W/L_inf 724, where the threshold predicts partial ruptures (onset 380 to 655).
   0.005 (215; 34 of 69 yr), two-state 0.4 (256; 30 of 69 yr). Two-state 0.625 (181) only 4 events so far. With a - b 0.015 the order is
   FFp instead of Fp: the sequence depends on the cell size there although the onset does not. gaps_fine4.sh started: two-state 0.2 (512).
 - update_figures uses creep_aging_0.005 (steps of 2^(1/4)), load_slip.py the finer runs as well. README section on the onset rewritten.
+
+## Report and one-to-one benchmark (2026-12-25 13:15)
+
+Goal set by the user: document the match with Cattania (2019) and others first, then what W/L and a/b control for the three laws, FD against QD
+for aging, attempts at theory; as .md and LaTeX, good enough to share with Cattania.
+
+- report/report.tex is the source, report/tex2md.py makes report.md from it, bench_text.tex holds the benchmark paragraph (interim numbers, to be
+  replaced when bench_cattania.py has all runs). LaTeX only on walter: `latexmk -pdf report.tex` there. Do not install packages, ask.
+- cattania_fig2a.txt: 88 seismic simulations of her Fig. 2a, digitised. bench_cattania.sh reruns them: fix (a - b 0.005 in the creeping part) on
+  knox, mirror (b - a of the locked part) on smokey (32 cores, checked: same events as jackie). bench_cattania.py: table and figure.
+  First 59 of 88 (fix): same class 49 of 54, the 5 others one size step from the onset.
+- onset_theory.py: S_n = S_full with measured g and L_n, no fitted constant: within a factor of about 2 for both laws. Worked out after the runs.
+  Contradicts the threshold of 1.5 S_c for the slip law, so errors partly cancel. Open test: slip a/b 0.875, predicted onset about 59.
+- The phi of Cattania (0.71) follows if k is used for k^2 in the elliptic integral (1.43 at 0.64 W); correct 1.61 at 0.66 W, phi 0.62.
+
+### Benchmark, 14:20 (2026-12-25)
+- bench_fix 78 of 88 done, bench_mirror 73 of 88 (bench_cattania.txt updated). Same class: fix 67 of 73, mirror 63 of 69 cases with
+  events; all exceptions are one size step from an onset. N within 25 percent of hers: fix 26 of 35, mirror 22 of 31.
+- Open: she has N about 4 where we have 2 at a/b 0.225 (W/L_inf 62.8), 0.375 (80.6), 0.525 (46.1), 0.675 (41.9), all b 0.01, and 3
+  against 2 at 0.75 (52.4, b 0.02). Not a matter of counting: no two events within a day, exact FpFp cycles. Her symbols for b
+  were checked on the figure.
+- bench_variants.sh (jackie, bench_var/) changes one thing at a time for these five: starting state, cells, extent and friction of
+  the creeping part, b. Then `python3 bench_variants.py`. G, cs and the starting state are not given in her paper.
+
+### Benchmark, 20:20 (2026-12-25)
+- User: overall agreement of the systematics is sufficient; look for the cause of the remaining difference overnight.
+- fix 85 of 88 done (same class 74 of 80), mirror 82 of 88 (72 of 78).
+- N 2 here against about 4: unchanged with other starting states (ic2, ic3), with the other b (swapb; this also changes damping
+  relative to b sigma by a factor of 2, the only way G and cs enter at fixed W/L_inf, a/b) and, for 3 of 4, with 3.85 cells.
+- Still running on jackie: bench_variants.sh (vsW2, vsab15, fine) and bench_variants2.sh (coarse, rtol4, rtol6, and sizes in
+  between, to find where more than 2 per cycle begin here). Table: `python3 bench_variants.py`.
+
+### Benchmark and a/b 0.2, 22:40 (2026-12-25)
+- N 2 here against about 4 (b 0.01): in between sizes (bench_var/sizes) show that ours also goes from 2 to 3 or 4, at larger W/L_inf:
+  0.225 90 to 105 (hers 31 to 63), 0.375 81 to 95 (41 to 81), 0.525 78 to 92 (24 to 46), 0.675 60 to 70 (22 to 42).
+- No change with starting state, b, coarse cells, rtol 1e-4 and 1e-6, a - b 0.0015 in the creeping part, or b 0.02 and 0.002 there
+  (`--vs_b`, new in gen_antiplane.py; input files without it unchanged). fine and vsW2: 2 of 4 and 3 of 4 finished, no change.
+  a - b 0.015 in the creeping part gives N 4 at a/b 0.375, 2 at the others. bench_variants4.sh: 0.03, 0.05, 0.15 (running).
+- Two-state law, a/b 0.2, W/L_inf 512: 30.8 cells from the standard start gives 120 full ruptures and no partial one, 15.4 cells
+  alternate from event 21 on. The onset 362 to 512 is therefore open. The slip law there has been checked with 30.8 cells only from the
+  alternating state (R0.2_512_c30.8, stays alternating, 5 events).
+  Running: slip law, standard start, 30.8 cells (gaps_fine5.sh, knox, slip_fine_l); two-state from the alternating state, 30.8
+  cells (slip_profiles/cells/T0.2_512_c30.8, jackie, made by refine_checkpoint.py).
+
+### Benchmark, 22:55 (2026-12-25)
+- Creeping part a - b 0.03, 0.05, 0.15 (b 0.01 cases): N 4 at a/b 0.225 (62.8) and 0.375 (80.6) as she has, still 2 at 0.525 (46.1) and
+  0.675 (41.9). bench_strong (all cases up to 1500 cells with 0.05): same class 43 of the 50 cases finished in all three sets, against
+  45 (0.005) and 44 (mirror); onsets move to larger W/L_inf and 0.75 (12.9) has full ruptures only, where she has 2 per cycle with 0.005.
+  So the friction of the creeping part changes N, but no single value tried explains the difference. The cause is open.
+- fine: 3 of 4 finished, vsW2: 4 of 4, no change. Not tested: other cell size in the creeping part only (she used twice the cell size
+  there and reports no effect), her time stepping, values of G and cs directly.
+- slip_fine_k 0.75, 128 finished with partial ruptures (30.8 cells): onset 90 to 128 confirmed. update_figures run 22:51; the two-state
+  law at a/b 0.2 now shows no partial ruptures up to 512 (30.8 cells replace 15.4), see the runs from the other starts below 22:40.
+
+### Benchmark, 00:30 (2026-12-26)
+- b 0.01, creeping part a - b 0.05 (bench_strong, bench_var/sizes50): N goes from 2 directly to 4, as in her Fig. 2a (3 occurs only with 0.005),
+  between W/L_inf 31 and 63 (a/b 0.225; hers 31 to 63), 41 and 81 (0.375; hers 41 to 81), 55 and 65 (0.525; hers 24 to 46), 50 and
+  60 (0.675; hers 22 to 42). With 0.005: 90 to 105, 81 to 95, 78 to 92, 60 to 70. The remaining offset is at least a factor 1.2
+  at 0.525 and 0.675. The onset of partial ruptures fits worse with 0.05 (22:55), so this is not an explanation by itself.
+- fine and vsW2 finished for all four b 0.01 cases: no change.
+- Two-state law, a/b 0.2, W/L_inf 512, 30.8 cells, from the alternating state: still alternating after 3 cycles (not finished), full only
+  from the standard start: depends on the starting state. Enter in other_starts.txt when finished.
+
+### Report updated, 01:10 (2026-12-26)
+- report.tex: benchmark section final except for the unfinished cases (fix 85 of 88, mirror 83 of 88), new Table 2 (where N exceeds 2),
+  two-state onset at a/b 0.2 changed to none up to 512 (depends on the starting state), slip 0.75 no longer provisional.
+- Still running: bench_fix 0.75 (213, 416), 0.9 (66.7); bench_mirror the same with 0.15 (602) and 0.825 (97.3) (0.75 at 416 waits); slip_fine_l
+  (knox); two_fine_j 0.625 and FD 0.2 at 80 (jackie). When finished: bench_cattania.py, ./update_figures, bench_text.tex and the last
+  item of "Open points" in report.tex, tex2md.py, latexmk on walter.
+
+### Update, 07:10 (2026-12-26)
+- two_fine_j a/b 0.625, W/L_inf 181 (two-state, 30.8 cells) finished: partial and full ruptures alternate, onset 128 to 181 confirmed.
+- slip_fine_l (slip 0.2, 512, 30.8 cells, standard start) two thirds done, alternating from event 12 of the output on; added to update_figures.
+- Benchmark: fix 86 of 88 finished (same class 75 of 81), mirror 85 of 88 (75 of 81); N within 25 percent 30 of 43 in both. Report text, figures
+  and README updated and compiled.
+- Still running: bench_fix 0.75 (416), 0.9 (66.7); bench_mirror 0.75 (213, 416), 0.9 (66.7); slip_fine_l; FD 0.2 at 80; dense variants 0.75 (52.4).

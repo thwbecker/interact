@@ -2,3 +2,4 @@
 # plot_phase_diagram.py --states; runs in slip_profiles/cells and slip_conv_h, slip_fine_h
 # law    b    a/b  W/Linf  what
 slip  0.02  0.625     128  full only from the standard starts (15.4, 30.8 cells); alternating partial and full from an alternating state (15.4: 32 events; 30.8, 61.6)
+two   0.02  0.2       512  full only from the standard start with 30.8 cells (120 events), alternating with 15.4; alternating partial and full from an alternating state (30.8: 10 events, slip_profiles/cells/T0.2_512_c30.8)

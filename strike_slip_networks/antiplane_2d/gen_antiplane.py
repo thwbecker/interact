@@ -64,8 +64,11 @@ p.add_argument("--cmin", type=float, default=0.0,
                     "for two state variables the cell size is also limited to L_inf/cmin")
 p.add_argument("--b", type=float, default=0.0,
                help="cattania: b of the velocity-weakening part (default 0.02; she also used 0.01)")
-p.add_argument("--vs_ab", type=float, default=0.005,
-               help="cattania: a - b of the creeping region (default 0.005, her value)")
+p.add_argument("--vs_ab", default="0.005",
+               help="cattania: a - b of the creeping region (default 0.005, her value at a/b 0.75, b 0.02); mirror: "
+                    "b - a of the velocity-weakening part")
+p.add_argument("--vs_b", type=float, default=0.0,
+               help="cattania: b of the creeping region (default: that of the velocity-weakening part)")
 p.add_argument("--vs_W", type=float, default=1.0, help="cattania: creeping-region extent / W")
 p.add_argument("--depth_W", type=float, default=50.0, help="wuchen: burial depth of the fault top / W")
 p.add_argument("--seed", type=int, default=1, help="random seed of the initial velocity perturbation")
@@ -92,7 +95,11 @@ if a.model == "wuchen":
 else:
     bv, dc = (a.b if a.b > 0 else 0.02), 1e-4
     av = (a.a_over_b if a.a_over_b > 0 else 0.75) * bv
-    avs = bv + a.vs_ab
+    a.vs_ab = bv - av if a.vs_ab == "mirror" else float(a.vs_ab)
+    if a.vs_b > 0 and a.law == "two":
+        p.error("--vs_b is for one state variable")
+    bvs = a.vs_b if a.vs_b > 0 else bv
+    avs = bvs + a.vs_ab
     vpl = v0 = 1e-9
     linf = bv * G * dc / (math.pi * (bv - av) ** 2 * sig)
     W = a.X * linf
@@ -138,12 +145,13 @@ with open(os.path.join(a.out, "geom.in"), "w") as fg, \
     for j in range(nvw + nvs):
         z = ztop + (j + 0.5) * ds
         aa = av if j < nvw else avs
+        bb = bv if j < nvw else bvs
         # steady state at a slightly perturbed plate rate (breaks the
         # unstable uniform equilibrium; 0.1 percent random by default)
         v = vpl * (1.0 + a.ic_amp * rng.uniform(-1, 1))
-        tau = sig * aa * math.asinh(v / (2 * v0) * math.exp((f0 + bv * math.log(v0 / v)) / aa)) + eta * v
+        tau = sig * aa * math.asinh(v / (2 * v0) * math.exp((f0 + bb * math.log(v0 / v)) / aa)) + eta * v
         fg.write("0 %.8e 0 0 -90 %.8e 0 0\n" % (-z, ds / 2.0))
-        fr.write("%.6f %.6f\n" % (aa, b1 if a.law == "two" else bv))
+        fr.write("%.6f %.6f\n" % (aa, b1 if a.law == "two" else bb))
         fi.write("%.10e %.6e\n" % (tau, v))
 # stations for rsf_solve -rsf_stations (0-based cell indices): for
 # Cattania the loading point (first creeping cell below the
@@ -174,5 +182,7 @@ with open(os.path.join(a.out, "params.txt"), "w") as f:
                                                           dc, vpl, t_est, a.seed, a.ic_amp))
     if a.model == "cattania" and a.vs_ab != 0.005:
         f.write("vs_ab %g\n" % a.vs_ab)
+    if a.model == "cattania" and a.vs_b > 0:
+        f.write("vs_b %g\n" % a.vs_b)
 print("%s %s X %g: W %.1f m, %i VW + %i VS cells of %.3f m (L_b/%.1f), recurrence estimate %.3g yr"
       % (a.model, a.law, a.X, W, nvw, nvs, ds, Lb / ds, t_est))

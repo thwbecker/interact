@@ -1,0 +1,15 @@
+K/K(W) smallest 1.614 (phi 0.620) at crack length 0.66 W; at 0.2 W 2.36; modulus k (parameter m = k^2)
+K/K(W) smallest 1.434 (phi 0.697) at crack length 0.64 W; at 0.2 W 2.12; k in place of k^2 (parameter m = k)
+law    a/b  L_n/L_b   g    S_n/dc  W/L_inf predicted beta 1, beta 1.5 | runs
+aging 0.200    2.1    376     109         13      - | 27 to 32
+aging 0.300    2.9    374     132         15      - | 19 to 23
+aging 0.500    4.2    364     137          8      - | 11 to 13.5
+aging 0.625    7.2    365     176          8      - | 8 to 9.5
+aging 0.750   16.0    371     260          7      - | 5.7 to 6.7
+aging 0.875   53.0    390     431          5      - | 8 to 9.5
+slip  0.200    1.9     10      99        408    181 | 362 to 512
+slip  0.300    2.5     13     114        321    143 | 256 to 362
+slip  0.500    5.7     17     186        322    143 | 181 to 215
+slip  0.625    8.1     21     198        173     77 | 128 to 181
+slip  0.750   16.0     24     260        117     52 | 90 to 128
+slip  0.875   48.0     26     391         59     26 | none up to 23
