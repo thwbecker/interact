@@ -51,8 +51,9 @@ sem2dpack (independent spectral-element code) unless stated.
 ## 3. Comparing cycles
 
 - **Agreement of two cell sizes at one time step is not convergence of an event.** BP3 30 degrees event 2: 0.97 m at 100 and at 50 m with the default step, 0.23 and 0.18 m at 50 m with 0.48 and 0.52.
-- **Test the nucleation in QD, it costs minutes:** continue the state after an event without -fd_mode on the same and on halved elements, and with 1 percent random noise on the start slip rates. BP3 90 degrees event 3, 50 m elements (Lb / h 9): onset 376 to
-  391 yr, and with 0.01 percent noise 4 of 10 runs from one state give a slow transient instead of an earthquake; 25 m (Lb / h 18): 381.3 yr, 0.04 yr with 0.01 percent, 380 to 384 with 1 percent; 12.5 m: 381.4. A tighter -rtol does not show this. (fd_checks/bp3_state/ev3_90, ev3_30: noise.py)
+- **Test the nucleation in QD, it costs minutes:** continue the state after an event without -fd_mode on the same elements, with 0.01 and 1 percent random noise on the start slip rates. BP3 90 degrees event 3, 50 m elements (Lb / h 9): onset 376 to
+  391 yr, and with 0.01 percent noise 4 of 10 runs from one state give a slow transient instead of an earthquake. A tighter -rtol does not show this. (fd_checks/bp3_state/ev3_90, ev3_30: noise.py)
+- **Do not test convergence by putting a state on split elements** when a creep front is under way: the interpolation is 0.3 MPa off at the front and moved later events by up to 14 yr on BP3 60 degrees, whatever the interpolation, while the runs without a break at 100 and 50 m agree to 0.1 yr. Restart on the same elements (exact to 0.01 yr); for another element size run from the start. (fd_checks/bp3_state/split_test.py)
 - **Before reading anything into a sequence, a recurrence or an FD/QD ratio, repeat the run with two or three slightly different steps (-fd_cfl 0.46, 0.48, 0.52, 0.54) and give the spread over the runs.** One run is one draw:
   BP3 30 degrees at 200 m gave 102 yr at the default step and 93.4 +- 4.8 over eight others, so an FD/QD ratio of 1.35 that is 1.25. The spread within one run does not show this. A small change of the initial stress (0.001 to 0.2
   percent) tests less: its runs stay closer together (95.3 +- 3.1) and have no small events.
