@@ -1,0 +1,69 @@
+--- a/SRC/bc_dynflt.F90
++++ b/SRC/bc_dynflt.F90
+@@ -1036,8 +1036,8 @@
+   if (bc%allow_opening) T(bc%iactive,2) = min(T(bc%iactive,2),0.d0) 
+ 
+   ! Update normal stress variables
+-  ! Note this regularization is negligible in quasi-static
+-  call normal_update(bc%normal, T(bc%iactive,2), dV(bc%iactive,1)) 
++  ! Re-evaluate both QS trials from the same start-of-step state.
++  call normal_update(bc%normal, T(bc%iactive,2), dV(bc%iactive,1), time%dt, time%it)
+ 
+  !-- velocity and state dependent friction 
+  ! compute new slip velocity
+@@ -1174,7 +1174,7 @@
+   ! Opening implies free stress
+   if (bc%allow_opening) T(bc%iactive,2) = min(T(bc%iactive,2),0.d0) 
+   ! Update normal stress variables
+-  call normal_update(bc%normal,T(bc%iactive,2),dV(bc%iactive,1)) 
++  call normal_update(bc%normal,T(bc%iactive,2),dV(bc%iactive,1),time%dt)
+  !DEVEL: maybe need here a second loop to obtain second order
+ 
+  ! Update friction and shear stress
+--- a/SRC/bc_dynflt_normal.F90
++++ b/SRC/bc_dynflt_normal.F90
+@@ -10,6 +10,8 @@
+     integer :: kind
+     double precision, dimension(:), pointer:: sigma
+     double precision :: T,L,V,coef
++    integer :: qs_it = -1
++    double precision, allocatable :: sigma_start(:)
+   end type normal_type
+ 
+   public :: normal_type, normal_read, normal_init, normal_update,&
+@@ -113,6 +115,8 @@
+   end select
+ 
+   n%sigma = sigma_0
++  n%qs_it = -1
++  if (n%kind==2 .or. n%kind==3) allocate(n%sigma_start(size(sigma_0)))
+ 
+   end subroutine normal_init
+   
+@@ -133,13 +137,25 @@
+   end subroutine normal_update_dt
+ 
+ !=====================================================================
+-  subroutine normal_update(n, Tn, V, dt)
++  subroutine normal_update(n, Tn, V, dt, qs_step)
+ 
+   type(normal_type), intent(inout) :: n
+   double precision, intent(in) :: Tn(:),V(:)
+   double precision, intent(in), optional :: dt 
+ 
++  integer, intent(in), optional :: qs_step
++
+   if (present(dt)) call normal_update_dt(n, dt)
++  ! main.F90 increments time%it only after solve. Both PETSc passes
++  ! and a retry with a smaller dt have the same step number.
++  if (present(qs_step) .and. allocated(n%sigma_start)) then
++    if (qs_step /= n%qs_it) then
++      n%sigma_start = n%sigma
++      n%qs_it = qs_step
++    else
++      n%sigma = n%sigma_start
++    end if
++  end if
+ 
+   select case (n%kind)
+     case (0) ! cohesion

@@ -1,0 +1,38 @@
+--- a/SRC/bc_dynflt.F90
++++ b/SRC/bc_dynflt.F90
+@@ -1017,6 +1017,35 @@
+     dV  = rotate(bc,dV,1)      
+   endif
+   
++  ! Optional trace of unfiltered QS quantities at active split nodes,
++  ! after the solve and before the RSF update. Two rows per QS step.
++  if (ndof==2 .and. associated(bc%bc2)) then
++    block
++      character(8) :: trace
++      integer :: status, k, j, jmax
++      double precision :: gap, gmax, vmaxn, g2, tnmax
++      call get_environment_variable('SEM2D_QS_TRACE',trace,status=status)
++      if (status==0 .and. trim(trace)=='1' .and. size(bc%iactive)>0) then
++        gmax = -1d0
++        g2 = 0d0
++        jmax = bc%iactive(1)
++        do k=1,size(bc%iactive)
++          j = bc%iactive(k)
++          gap = dot_product(bc%n1(j,:),D(bc%node2(j),:)-D(bc%node1(j),:))
++          g2 = g2 + gap**2
++          if (abs(gap)>gmax) then
++            gmax = abs(gap)
++            jmax = j
++          end if
++        end do
++        vmaxn = maxval(abs(dV(bc%iactive,2)))
++        tnmax = maxval(T(bc%iactive,2)+bc%T0(bc%iactive,2))
++        write(*,'(a,1x,i0,6(1x,es24.15e3),1x,i0)') 'QS_GAP',time%it,time%time,time%dt, &
++            gmax,sqrt(g2/size(bc%iactive)),vmaxn,tnmax,jmax
++      end if
++    end block
++  end if
++
+   ! add plate rate to the fault slip
+   ! dV is near -vplate, the following operation gives zero dV
+   if (associated(bc%rsf)) then

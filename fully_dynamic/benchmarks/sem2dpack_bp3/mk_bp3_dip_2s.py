@@ -28,7 +28,10 @@ kv 0.2, Courant 0.43; h0 0.4 km with kv 0.2, Courant 0.2): when the rupture reac
 oscillate, open, and the friction solver divides by a sigma = 0. The fourth (h0 0.4 km, kv 0.2, Courant 0.43) survived with
 a false start and 8 % less slip. With Tpc 0.02 and 0.1 s (h0 0.4 km) the event is clean. Our own runs have no such delay, so
 check that the result does not depend on Tpc.
-usage: mk_bp3_dip_2s.py rundir dip_deg h0_km tend_yr eqmax [Lx_km Ly_km g hmax_km kv Tpc_s]   (400 400 1.15 20 0.2 0)"""
+dts > 0: settings for whole cycles (fd_2d_validation_matrix.md, points 13 and 14): dtScale = dts (0.3; the default quasi-static step of
+sem2dpack, 1, leaves grid-scale noise in the creeping part) and opening=.false., which keeps the fault closed in a build with
+01-closed-fault.patch. Use Lx = Ly = 1200 km there: 400 km makes the normal stress drift.
+usage: mk_bp3_dip_2s.py rundir dip_deg h0_km tend_yr eqmax [Lx_km Ly_km g hmax_km kv Tpc_s dts]   (400 400 1.15 20 0.2 0 0)"""
 import os
 import sys
 import numpy as np
@@ -44,6 +47,7 @@ g = float(sys.argv[8]) if len(sys.argv) > 8 else 1.15
 hmax = 1e3*float(sys.argv[9]) if len(sys.argv) > 9 else 20e3
 kv = float(sys.argv[10]) if len(sys.argv) > 10 else 0.2
 Tpc = float(sys.argv[11]) if len(sys.argv) > 11 else 0.0
+dts = float(sys.argv[12]) if len(sys.argv) > 12 else 0.0
 here = os.path.dirname(os.path.abspath(__file__))
 sd, cd = np.sin(np.radians(dip)), np.cos(np.radians(dip))
 Wf = 40e3
@@ -129,6 +133,10 @@ if kv > 0.0:
 if Tpc > 0.0:
     assert par.count("&TIME") == 1
     par = par.replace("&TIME", f"&BC_DYNFLT_NOR kind=2, T={Tpc}d0 /\n\n&TIME")
+if dts > 0.0:
+    assert par.count("&BC_DYNFLT friction=") == 1 and par.count("&BC_DYNFLT_RSF kind=2, Dc=") == 1
+    par = par.replace("&BC_DYNFLT friction=", "&BC_DYNFLT opening=.false., friction=")
+    par = par.replace("&BC_DYNFLT_RSF kind=2, Dc=", f"&BC_DYNFLT_RSF kind=2, dtScale={dts}d0, Dc=")
 ttot = f"{tend*3.15576e7:.6e}".replace("e", "d")
 par = par.replace("MESHFILE", "bp3_dip.mesh2d").replace("TTOTAL", ttot).replace("EQMAX", str(eqmax))
 par = par.replace("Courant=0.5d0", f"Courant={min(0.5, 0.5*sd):.3f}d0")   # skewed elements (sem_fsrup_dip.py)

@@ -51,7 +51,7 @@ of 0.02 to 0.03 at 50 MPa is about half of the QD stress drop. The estimate of 2
 
 Independent code: single ruptures at 60 and 30 degrees agree to 0.3 to 1.2 percent in potency, at 20 and 15 degrees to 0.2 to 1.2 percent
 (defaults, 100 m; fd_2d_validation.md). FD cycle on a dipping fault: first
-event of BP3-FD at 60 degrees within 0.6 percent of sem2dpack's (fd_2d_validation.md, 2026-12-23); later events and 30 degrees have no independent check.
+three events of BP3-FD at 60 degrees, thrust and normal, within about 1 percent in time of sem2dpack's (fd_2d_validation_matrix.md, point 14, 2026-12-26); at 30 degrees event 1 agrees, later events are not settled.
 
 ## 4. Before using these numbers
 

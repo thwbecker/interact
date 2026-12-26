@@ -118,10 +118,14 @@ sem2dpack (independent spectral-element code) unless stated.
 
 - Vertical faults: one-sided (antisymmetric) and two-sided models agree; dipping faults need the
   two-sided skewed mesh (sem_fsrup_dip.py, mk_bp3_dip_2s.py) with Courant min(0.5, 0.5 sin(dip)).
-- Cycles on dipping faults: sem2dpack's strength follows the normal stress at once, which is unstable at the grid scale on a dipping fault. Kelvin-Voigt rows and a small Courant number
-  do not cure it; a delay (BC_DYNFLT_NOR kind 2, last argument of mk_bp3_dip_2s.py) does for the first event at 60 degrees. Do not use its later
-  events: from event 1 on the normal stress grows rough from node to node, linearly in time and faster on finer meshes (fd_2d_validation.md); 30 degrees fails. Before using any code as reference,
-  plot its normal stress along the fault at the end of each interseismic period, not only the event list. Vary the delay. rsf_solve needs none in these cases.
+- Cycles on dipping faults (settings of the BP3 comparison of 2026-12-26, matrix points 13 and 14), all four needed or tested:
+  - the closed-gap patch (01-closed-fault.patch, `opening=.false.`): without it the normal stress grows rough after event 1 and event 2 at 60 degrees comes 23 yr early;
+  - `dtScale=0.3d0` in `&BC_DYNFLT_RSF`: with the default quasi-static step the deep creeping part is noisy at the grid scale at h0 0.2 and 0.1 km, and events move by years to decades; 0.15 gives the same event 1 as 0.3;
+  - a delay between normal stress and strength (BC_DYNFLT_NOR kind 2, 0.02 s; 0.06 s changes event 2 by 0.3 yr), Kelvin-Voigt rows, Courant min(0.5, 0.5 sin(dip)); rsf_solve needs none of them in these cases;
+  - a box of 1200 km: with 400 km the normal stress drifts by 1e-4 MPa per year, with opposite sign for thrust and normal faulting, which moves event 1 of the 60 degree normal fault by about 1 yr.
+  The response patch (02) changes little (60 degrees: event 2 by 0.4 yr, event 3 by 1.1 yr).
+- Before using any code as reference, plot its stress and slip rate along the whole fault between the events, the creeping part too, not only the event list; compare its normal stress with the exact statics of its own slip
+  (fd_checks/bp3_state/s60/statics_sem.py), but not within the first minute of an event: the waves still passing make 0.3 MPa at 15 s.
 - Kelvin-Voigt damping in sem2dpack is given in units of the global time step. If some elements of the mesh are narrower than those along the fault (between two faults of different dip), the step
   shrinks and with it the damping of the fault: scale the factor by the ratio of the steps (sem_fsrup_dip.py, last argument kv2). Refining does not show this error (it was the same at 200 and 100 m);
   the node-to-node noise of the normal stress and a run with one fault on the same mesh do.

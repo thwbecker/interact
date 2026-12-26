@@ -1,0 +1,63 @@
+--- a/SRC/bc_dynflt.F90
++++ b/SRC/bc_dynflt.F90
+@@ -1043,6 +1043,10 @@
+  ! compute new slip velocity
+ 
+   if (associated(bc%rsf)) then
++    if (ndof==2 .and. associated(bc%bc2) .and. .not.bc%allow_opening) then
++        if (.not.all(normal_getSigma(bc%normal)<0d0)) &
++            call IO_abort('Closed fault QS: noncompressive or invalid normal stress in RSF')
++    end if
+     allocate(dV_tmp(size(bc%iactive)))
+     dV_tmp = dV(bc%iactive,1)
+     call rsf_qs_solver(dV_tmp, T(bc%iactive,1), normal_getSigma(bc%normal), bc%rsf, time)
+@@ -1051,6 +1055,9 @@
+   else
+     call IO_abort('BC_DYNFLT_apply_quasi_static: only rsf is implemented!!') 
+   endif
++  ! The secant velocity includes any change in the numerical gap.
++  ! For closed contact only the tangential jump is a free rate.
++  if (ndof==2 .and. associated(bc%bc2) .and. .not.bc%allow_opening) dV(:,2) = 0d0
+   dV(bc%ilock, :) = 0d0
+ 
+   bc%V = dV
+@@ -1184,6 +1191,10 @@
+ 
+  !-- velocity and state dependent friction 
+   if (associated(bc%rsf)) then
++    if (ndof==2 .and. associated(bc%bc2) .and. .not.bc%allow_opening) then
++        if (.not.all(normal_getSigma(bc%normal)<0d0)) &
++            call IO_abort('Closed fault FD: noncompressive or invalid normal stress in RSF')
++    end if
+     dV_tmp = bc%V(bc%iactive,1)
+     call rsf_solver(dV_tmp, T(bc%iactive,1), normal_getSigma(bc%normal), bc%rsf, bc%Z(bc%iactive,1), time, isSetmaxV)
+     bc%V(bc%iactive,1) = dV_tmp
+@@ -1777,12 +1788,26 @@
+   double precision, dimension(:,:), intent(in) :: dpre, v
+   double precision, dimension(:,:) :: d
+   double precision, intent(in) :: dt 
+-  integer :: i
+-  
++  integer :: i, i1, i2
++  double precision :: n(2), corr(2)
++
+   d(bc%node1, :) = dpre(bc%node1, :) + dt * v(bc%node1, :)
+   if (associated(bc%bc2)) then
+ 	  ! two sided fault
+ 	  d(bc%node2, :) = dpre(bc%node2, :) + dt * v(bc%node2, :) 
++      ! Both Cartesian components of the half jump are Dirichlet data.
++      ! Project each trial before BC_trans. Preserve the mean and the
++      ! tangential back slip, including after the first dynamic event.
++      if (bc%ndof==2 .and. .not.bc%allow_opening) then
++          do i=1,bc%npoin
++              i1 = bc%node1(i)
++              i2 = bc%node2(i)
++              n = bc%n1(i,:)
++              corr = 0.5d0*n*dot_product(n,d(i2,:)-d(i1,:))/dot_product(n,n)
++              d(i1,:) = d(i1,:) + corr
++              d(i2,:) = d(i2,:) - corr
++          end do
++      end if
+   end if
+ 
+ end subroutine BC_DYNFLT_update_disp

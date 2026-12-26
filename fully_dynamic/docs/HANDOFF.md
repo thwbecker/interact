@@ -22,7 +22,8 @@ The one table of what is validated, failed or untested is `fd_2d_validation_matr
 - Cascadia, evolving normal stress, FD/QD in recurrence and slip: PD13 1.49 / 1.54, PD07 1.09 / 1.21, PD06 1.07 / 1.18 (500 m, several time steps; 250 m, one run each: PD13 1.48 / 1.51, PD07 1.09 / 1.23, PD06 first four events only).
 - In-plane default of -fd_cfl is 0.52 since 2026-12-25 (before 0.50); suite 83 of 83.
 - At 50 m the nucleation of BP3 events between ruptures (QD) is not converged, at 25 m it is (90 degrees event 3; matrix, point 10). At 30 degrees event 3 is at 368 or 390 yr at 25 m with -fd_cfl 0.50 or 0.52: single events from the second on are not converged there. Means are (50 m).
-- Not independently checked: a full FD cycle on a dipping fault as a whole (each link is: BP3-QD between events, ruptures of events 2 to 4 at 60 degrees and the stress they leave against sem2dpack; matrix, point 12), phases with elements at the normal-stress floor, slip law beyond the linear response, 3-D at steps other than 0.5; and the audit
+- Independent FD sequences on dipping faults (2026-12-26; matrix, point 14): sem2dpack with the closed-gap patch and dtScale 0.3 gives the same events as ours at 60 (thrust, normal) and 90 degrees within about 1 percent in time; at 30 degrees event 1 agrees, later events are not settled.
+- Not independently checked: phases with elements at the normal-stress floor, slip law beyond the linear response, 3-D at steps other than 0.5; and the audit
   items at the end of the matrix. sem2dpack slips 1.1 to 1.5 percent more than ours at 12.6 km in state A at 50 m, cause not found.
 
 ## 1. Goal
@@ -148,8 +149,7 @@ cycles from before that date have to be redone if they are used. Runs: fd_checks
 
 1. (done) sem2dpack at 20 and 15 degrees, single ruptures, thrust and normal (fd_checks/validation/s15): potency within 0.2 to 1.2 percent.
    sem2dpack itself still changes by 1.3 percent from 400 to 200 m (15 degrees, 2.4 km nucleation zone).
-2. An independent dipping cycle: done for event 1 at 60 degrees (fd_2d_validation.md, 2026-12-23). Event 2: ours is the same at 100 and 50 m (at the default time step only; at 30 degrees that agreement did not survive other steps, fd_2d_validation_matrix.md, assessment point 3; at 60 not tested); sem2dpack is no reference beyond event 1 (its normal stress grows rough). Open: 30 degrees
-   (sem2dpack's quasi-static steps are rough in the normal stress there; published BP3-FD results would be better).
+2. An independent dipping cycle: done at 60 degrees, thrust and normal, three events each (fd_2d_validation_matrix.md, point 14). Open: 30 degrees after event 1 (event 2 of the thrust is at the limit of reaching the surface; the normal fault is not converged in ours at 50 m).
 3. Close the gap between the validation and Cascadia. Done: planar faults down to 15 degrees and two parallel faults against sem2dpack, a very
    small kink against the straight fault. The Cascadia megathrust dips 3 to 25 degrees (median 9 in PD06 and PD07, 25 in PD13), is
    curved, and interacts with splays: dips below 15 degrees, real curvature and non-parallel splays are not checked independently.

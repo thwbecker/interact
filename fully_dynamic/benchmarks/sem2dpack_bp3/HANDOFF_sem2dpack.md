@@ -233,3 +233,13 @@ first event at fixed depths for BP3 (both sem2dpack models) and BP1.
   sort in read_linear_dist is never reached, and it extrapolates the end segments), Courant
   min(0.5, 0.5 sin(dip)). Run as run_sem_bp3_90.sh does (cycle branch, LU). Running at 60 and 30
   degrees, h0 0.2 km.
+
+## 2026-12-26: whole sequences on dipping faults
+
+- Patches (from Thor, for `cycle_TP_ndof2` at 9c11786, after sem2dpack_petsc_ge322.patch): `00-trace.patch` (prints the normal gap with
+  SEM2D_QS_TRACE=1), `01-closed-fault.patch` (removes the normal gap of the closed two-sided fault in each quasi-static solve; needed, active with
+  `opening=.false.`), `02-normal-response.patch` (time step of the normal-stress response; small effect).
+- `mk_bp3_dip_2s.py rundir dip 0.2 480 100 1200 1200 1.15 20 0.2 0.02 0.3`: the last argument sets dtScale and `opening=.false.`; without it
+  the output is as before. Normal faulting: change the sign of Tt, V and vplate in Par.inp.
+- `cmp_dip_sequences.py dip dir ..`: onset, mean slip 0 to 15 km and intervals of runs of both codes by one definition.
+- Results: fully_dynamic/docs/fd_2d_validation_matrix.md, points 12 to 14.
