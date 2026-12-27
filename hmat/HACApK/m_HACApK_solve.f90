@@ -2108,7 +2108,7 @@ end subroutine HACApK_adot_lattice_hyp_nopointer
   subroutine HACApK_adot_body_lfmtx_hyp_contiguous(zau,st_leafmtxp,st_ctl,zu,nd)
  type(st_HACApK_leafmtxp) :: st_leafmtxp
  type(st_HACApK_lcontrol) :: st_ctl
- real*8,dimension(:),contiguous :: zau(:),zu(:)
+ real*8,dimension(:) :: zau(:),zu(:) ! no contiguous: gfortran then copies zau per thread (not fixed in HBI 2026.10.0)
  real*8,dimension(:),allocatable :: zbut
  real*8,dimension(:),allocatable :: zaut
  integer*4,pointer :: lpmd(:),lnp(:),lsp(:),ltmp(:)

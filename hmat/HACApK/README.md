@@ -1,4 +1,4 @@
-# HACApK (v1.0.0) — H-matrix backend for `interact`
+# HACApK — H-matrix backend for `interact` (v1.0.0 used, v4 copy kept)
 
 This subdirectory is **not** original HACApK development. It contains a **copy of
 HACApK v1.0.0** together with a thin **C interface** (added for `interact`, T. W. Becker)
@@ -9,7 +9,7 @@ belongs to its original authors; only the C wrapper here is local work.
 ## Provenance — what this is and where it came from
 
 HACApK is the hierarchical-matrix library developed within the **ppOpen-HPC** project
-(Ida et al.). The sources here follow the **v1.0.0** release. HACApK is also the H-matrix
+(Ida et al.). The sources in `v.1.0.0/`, which `interact` uses, follow the **v1.0.0** release. HACApK is also the H-matrix
 engine used by **HBI** (So Ozawa and co-workers, <https://github.com/sozawa94/hbi>); the
 copy bundled here is consistent with the HACApK that HBI ships — in particular
 `HACApK_lib.f90`
@@ -17,7 +17,7 @@ copy bundled here is consistent with the HACApK that HBI ships — in particular
 uses as a reference point for the rate-and-state solver comparisons and for the
 thread-safe Okada validation.
 
-This is a *copy*, pinned to v1.0.0; a newer or differently configured HACApK release may
+The copy that `interact` uses is pinned to v1.0.0; a newer or differently configured HACApK release may
 behave differently from what is included here. The original attribution and citations are
 preserved verbatim in the `COPYRIGHT` file alongside this README.
 
@@ -30,8 +30,24 @@ preserved verbatim in the `COPYRIGHT` file alongside this README.
   `HACApK_lib.f90`, …), and a `Makefile`.
 - `v.1.0.0/fortran_interface/` — the original HACApK Fortran interface/test, kept for
   reference.
-- top level — the HACApK v1.0.0 Fortran sources, the upstream manual
-  (`manual_Hacapk_1.0.0.pdf`), and the original `COPYRIGHT`.
+- top level — the **HACApK v4** Fortran sources as shipped with HBI (`HACApK_lib.f90`,
+  `m_HACApK_base.f90`, `m_HACApK_solve.f90`, `m_HACApK_use.f90`), with a test kernel and two
+  test programs, the upstream manual (`manual_Hacapk_1.0.0.pdf`), and the original
+  `COPYRIGHT`. **Not used by `interact`**, which links only `v.1.0.0/C_interface/`.
+
+### State of the v4 copy (2026-12-27)
+
+Up to date with HBI 2026.10.0 (<https://github.com/sozawa94/hbi>, commit cb08d70), plus two
+fixes that HBI did not have then:
+
+- `m_HACApK_use.f90`: `lnmtx` allocated with 4 elements instead of 3 (four are written).
+- `m_HACApK_solve.f90`, `HACApK_adot_body_lfmtx_hyp_contiguous`: `contiguous` removed from the
+  result vector; with it gfortran gives each OpenMP thread its own copy and results change
+  from run to run with two or more threads.
+
+Local differences kept: `HACApK_gensolv` returns instead of stopping, a message at the end of
+`HACApK_generate`, and `m_HACApK_calc_entry_ij.f90` is a small test kernel, not the one of HBI.
+Details: `fully_dynamic/benchmarks/hbi_handover/hbi_report.md`. Neither error is in v1.0.0.
 
 The C interface exposes routines such as `cinit_hacapk_struct`,
 `cset_hacapk_struct_coord`, … to build an N×N H-matrix from a user-supplied kernel
