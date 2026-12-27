@@ -1,0 +1,35 @@
+diff --git a/m_HACApK_solve.f90 b/m_HACApK_solve.f90
+index a2983d2..878cee3 100644
+--- a/m_HACApK_solve.f90
++++ b/m_HACApK_solve.f90
+@@ -2108,7 +2108,7 @@ end subroutine HACApK_adot_lattice_hyp_nopointer
+   subroutine HACApK_adot_body_lfmtx_hyp_contiguous(zau,st_leafmtxp,st_ctl,zu,nd)
+  type(st_HACApK_leafmtxp) :: st_leafmtxp
+  type(st_HACApK_lcontrol) :: st_ctl
+- real*8,dimension(:),contiguous :: zau(:),zu(:)
++ real*8,dimension(:) :: zau(:),zu(:)
+  real*8,dimension(:),allocatable :: zbut
+  real*8,dimension(:),allocatable :: zaut
+  integer*4,pointer :: lpmd(:),lnp(:),lsp(:),ltmp(:)
+diff --git a/m_HACApK_use.f90 b/m_HACApK_use.f90
+index cfffd2c..f8e19c6 100644
+--- a/m_HACApK_use.f90
++++ b/m_HACApK_use.f90
+@@ -157,7 +157,7 @@ contains
+  if(st_ctl%param(1)>0 .and. mpinr==0) print*,'param:'
+  if(st_ctl%param(1)>0 .and. mpinr==0) write(*,10000) st_ctl%param(1:100)
+  10000 format(10(1pe10.3)/)
+- allocate(lnmtx(3))
++ allocate(lnmtx(4))
+  call MPI_Barrier( icomm, ierr )
+  st_s=MPI_Wtime()
+ 
+@@ -283,7 +283,7 @@ contains
+  mpilog=lpmd(4); nrank=lpmd(2); mpinrl=lpmd(37); mpinrt=lpmd(33)
+  icommt=lpmd(31); icomml=lpmd(35); icomm=lpmd(1)
+  st_ctl%param(71)=ztol
+- allocate(lnmtx(3))
++ allocate(lnmtx(4))
+  
+ !#!$omp master
+ ! print*,'HACApK_construct_LH; chck point 01'

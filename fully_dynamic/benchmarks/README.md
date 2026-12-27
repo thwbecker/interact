@@ -57,7 +57,8 @@ spacing next to the fault). Results: `../docs/fd_2d_validation_matrix.md`, point
 
 `hbi_handover/` (added 2026-12-26): the slow phase between events on a dipping fault with HBI
 (quasi-dynamic boundary elements), started from a state of an FD run; one thread, with
-`hbi_bounds.patch`. Result: matrix, point 15.
+`hbi_bounds.patch`. Result: matrix, point 15. `hbi_report.md` and
+`hbi_2026.10_fixes.patch`: the two errors in the current HBI version, for its authors.
 
 ## Orientation study: QD against FD for single faults
 
