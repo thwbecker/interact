@@ -311,6 +311,10 @@ endfunction
       lpmd(12)=ip-1; exit
     endif
   enddo
+  if(lpmd(5)<1 .or. lpmd(11)==0)then
+    print *,'ERROR!; HACApK: no matrix blocks for rank',mpinr,'of',nrank,', nd=',nd,': use fewer MPI ranks'
+    call MPI_Abort( icomm, 1, ierr )
+  endif
 !  write(*,1000) 'irank=',mpinr,' ndlf_s=',lpmd(11),', ndlf_e=',lpmd(12)
   st_leafmtxp%nlf=lpmd(12)-lpmd(11)+1
   allocate(st_leafmtxp%st_lf(st_leafmtxp%nlf)); st_leafmtxp%st_lf(1:st_leafmtxp%nlf)=st_leafmtx(lpmd(11):lpmd(12))
@@ -372,6 +376,7 @@ endfunction
      if(ip==nrank) exit
    endif
  enddo
+ if(ip<nrank) lhp(ip+1:nrank)=nd ! fewer cuts than ranks: the rest get no rows, caught by the caller
  if(st_ctl%param(1)>1 .and. mpinr==0) print*,'HACApK_generate_frame_leafmtx; HACApK_setcutrow end'
  end subroutine HACApK_setcutrow
 
@@ -385,7 +390,7 @@ endfunction
  nlf=st_leafmtxp%nlf
  nth1_mem=mem8/nthr
  if(st_ctl%param(1)>1) print*,'HACApK_setcutthread; nlf=',nlf,' mem8=',mem8,' nthr=',nthr
- lthr(0)=1; lthr(nthr)=nlf+1
+ lthr(0)=1; lthr(1:nthr)=nlf+1 ! threads beyond the last cut get no blocks
  imem=0; ith=1; kt=ktp
  do il=1,nlf
    ltmtx=st_leafmtxp%st_lf(il)%ltmtx

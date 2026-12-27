@@ -142,6 +142,7 @@ int main(int argc, char **argv)
   // Deallocate structure
   cdeallocate_hacapk_struct(par->hacapk_struct);
 
+  ierr = MPI_Finalize(); /* without it mpirun may kill the other ranks */
   return 0;
 }
 
