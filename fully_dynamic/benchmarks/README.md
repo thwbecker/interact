@@ -52,7 +52,12 @@ series from the platform.
 `sem2dpack_bp3/` (added 2026-12-08): set-up for BP3-FD at 90 degrees with the earthquake-cycle
 branch of sem2dpack (one-sided antisymmetric model, graded mesh, direct solver for the
 quasi-static phases), with build notes for PETSc with Fortran bindings; see
-`sem2dpack_bp3/HANDOFF_sem2dpack.md`. No comparison results yet.
+`sem2dpack_bp3/HANDOFF_sem2dpack.md`. Dipping faults: `mk_bp3_dip_2s.py` (use Wy 7.5 or 15, even
+spacing next to the fault). Results: `../docs/fd_2d_validation_matrix.md`, points 12 to 16.
+
+`hbi_handover/` (added 2026-12-26): the slow phase between events on a dipping fault with HBI
+(quasi-dynamic boundary elements), started from a state of an FD run; one thread, with
+`hbi_bounds.patch`. Result: matrix, point 15.
 
 ## Orientation study: QD against FD for single faults
 

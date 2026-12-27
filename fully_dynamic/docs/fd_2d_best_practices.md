@@ -124,12 +124,16 @@ sem2dpack (independent spectral-element code) unless stated.
   - `dtScale=0.3d0` in `&BC_DYNFLT_RSF`: with the default quasi-static step the deep creeping part is noisy at the grid scale at h0 0.2 and 0.1 km, and events move by years to decades; 0.15 gives the same event 1 as 0.3;
   - a delay between normal stress and strength (BC_DYNFLT_NOR kind 2, 0.02 s; 0.06 s changes event 2 by 0.3 yr), Kelvin-Voigt rows, Courant min(0.5, 0.5 sin(dip)); rsf_solve needs none of them in these cases;
   - a box of 1200 km: with 400 km the normal stress drifts by 1e-4 MPa per year, with opposite sign for thrust and normal faulting, which moves event 1 of the 60 degree normal fault by about 1 yr.
+  - even spacing for at least 7.5 km on each side of the fault before the elements grow (argument Wy of mk_bp3_dip_2s.py). Elements that grow by 15 percent per row from the fault on return waves of about 1 km to it after 3 s: the stress rings
+    by 0.1 to 0.5 MPa, the shallow fault slips 1 to 5 cm too far, and a finer h0 does not show it (validation matrix, point 16). Look at the stress for 3 to 7 s after the slip pulse.
   The response patch (02) changes little (60 degrees: event 2 by 0.4 yr, event 3 by 1.1 yr).
 - Before using any code as reference, plot its stress and slip rate along the whole fault between the events, the creeping part too, not only the event list; compare its normal stress with the exact statics of its own slip
   (fd_checks/bp3_state/s60/statics_sem.py), but not within the first minute of an event: the waves still passing make 0.3 MPa at 15 s.
 - Kelvin-Voigt damping in sem2dpack is given in units of the global time step. If some elements of the mesh are narrower than those along the fault (between two faults of different dip), the step
   shrinks and with it the damping of the fault: scale the factor by the ratio of the steps (sem_fsrup_dip.py, last argument kv2). Refining does not show this error (it was the same at 200 and 100 m);
   the node-to-node noise of the normal stress and a run with one fault on the same mesh do.
+- Comparing cycles of two codes: the time of an event after the first is no test, 0.01 MPa in the stress the event before left can move it by 10 to 20 yr (matrix, point 15). Compare one event from the same state shortly before it (hours at 90 degrees: neutral to 0.002 MPa),
+  the stress it leaves at the same time after it (afterslip moves 0.1 MPa at 12 to 15 km between 0.9 and 1.0 yr), the slow phase (benchmarks/hbi_handover) and the slip for the time waited.
 - Check sem2dpack's own convergence (two element sizes) before blaming rsf_solve: in BP3 its
   third event moved from 368 to 392 yr between h0 0.2 and 0.1 km (rsf_solve's also moves, section 3).
 
