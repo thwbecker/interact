@@ -40,11 +40,15 @@ One-to-one comparison with Fig. 2a of Cattania (2019), creeping part with a - b 
 - Her L_inf is 1.32 times ours for mu 30 GPa, i.e. it contains 40 GPa. With her W in m and mu 30 GPa (her W/L_inf times 4/3 in our units) the
   cycle times at a/b 0.75 agree with her Fig. S4 (W/L_inf 13: 2.38 yr, hers 2.29); with equal W/L_inf, for mu 30 or 40 GPa, they are 1.92 yr.
   That her simulations have 30 GPa and only L_inf has 40 is inferred from this, not stated by her.
-- Her W in m, 77 of 88 cases finished: same kind of sequence in 71 of 75 with events, the other four at the onset; earthquakes per cycle within
-  25 percent in 29 of 38 cases with partial ruptures in both, median ratio 1.01.
-- The number of earthquakes per cycle jumps from 2 to more in her size interval in 4 of 9 series, one step earlier in 2 (b 0.02), one step
-  later in 3 (b 0.01). Shear wave speeds of 3000 and 1732 m/s do not change this where tested; the cause is open.
-- Scripts: bench_mu.sh and bench_cattania.sh (runs), bench_cattania.py (bench_cattania.txt, .png), bench_mu.py (bench_mu.txt: modulus, wave speed
+- Her W in m, 86 of 88 cases finished: same kind of sequence in 80 of 84 with events, the other four at the onset; earthquakes per cycle within
+  25 percent in 35 of 47 cases with partial ruptures in both, median ratio 1.01.
+- The number of earthquakes per cycle jumps from 2 to more in her size interval in 5 of 11 series, one step earlier in 2 (b 0.02), one step
+  later in 4 (b 0.01). The cause is open.
+- Tests of the ten cases that differ, one change at a time (bench_test.py, bench_abshift.py, bench_early.py; Table in report/report.md): half the
+  cell size, time-step tolerance 1e-6, cells twice as large in the creeping part (as hers), dense in place of H-matrix, starting state, a/b +-0.015, damping 10 to 0.1 times ours and counting from the third full rupture do
+  not remove the differences. The a - b of the creeping part moves the transitions by about as much as the differences; no single value or
+  rule tried gives hers in all cases, and a/b 0.525, W/L_inf 46.1 (hers 4, here 2) is not reproduced by any change.
+- Scripts: runs/bench_test.sh, bench_creep.sh, bench_num.sh, bench_damp.sh, bench_sizes.sh (tests), bench_mu.sh and bench_cattania.sh (runs), bench_cattania.py (bench_cattania.txt, .png), bench_mu.py (bench_mu.txt: modulus, wave speed
   and cycle times). runs/bench_variants*.sh and bench_variants.py tested other settings before the length was understood (equal W/L_inf,
   mostly a - b 0.005 in the creeping part), so they are not her setup.
 
@@ -199,7 +203,7 @@ to 0.875 just below the onset, 0.93 to 0.99 of ln(r)^2/2; slip law 9 to 26, 0.97
 with depth above 0.6 W.
 
 **Checks with 30.8 cells and other starting states, a/b 0.2, W/L_inf 512** (2026-12-26). Slip law: partial ruptures from event 19 on,
-as with 15.4 cells (alternating since, run not finished), and from an alternating state (5 events). Two-state law: 120 full ruptures from the standard start,
+as with 15.4 cells (alternating, 82 events, 41 full, run finished), and from an alternating state (5 events). Two-state law: 120 full ruptures from the standard start,
 where 15.4 cells alternate from event 21 on; alternating for 5 cycles from an alternating state (refine_checkpoint.py
 continues a run on other cells). The two-state sequence there depends on the starting state (other_starts.txt).
 

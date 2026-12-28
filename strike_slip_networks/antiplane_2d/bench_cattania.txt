@@ -7,8 +7,8 @@
 0.150  0.02    37.2     1.99  |           2.00      56    28   0.90 |           2.00      44    22   0.84
 0.150  0.02    76.5     1.99  |           3.97     115    29   1.06 |           2.00      82    41   0.91
 0.150  0.02     150     3.53  |           3.51     193    55   1.10 |           4.00     168    42   1.09
-0.150  0.02     297     4.14  |              -       -     -      - |           4.96     278    56   0.96
-0.150  0.02     602     7.16  |              -       -     -      - |          10.03     582    58   1.28
+0.150  0.02     297     4.14  |           5.00     365    73   1.03 |           4.96     278    56   0.96
+0.150  0.02     602     7.16  |           9.52     752    79   1.33 |          10.03     582    58   1.28
 0.225  0.01    1.79     1.00  |           1.00      10    10   0.00 |           1.00      11    11   0.00
 0.225  0.01    3.75     1.00  |           1.00      11    11   0.00 |           1.00      10    10   0.00
 0.225  0.01    7.65     1.00  |           1.00      14    14   0.00 |           1.00      12    12   0.00
@@ -63,7 +63,7 @@
 0.675  0.01    22.2     1.99  |           1.95      37    19   0.57 |           2.07      31    15   0.50
 0.675  0.01    41.9     4.04  |           2.38      62    26   0.66 |           2.00      48    24   0.74
 0.675  0.01    85.5     4.04  |           3.00     114    38   0.84 |           2.97      86    29   0.69
-0.675  0.01     169     7.62  |              -       -     -      - |           6.51     228    35   1.05
+0.675  0.01     169     7.62  |           6.09     286    47   1.12 |           6.51     228    35   1.05
 0.750  0.02    0.77     1.00  |            nan       0     0    nan |            nan       0     0    nan
 0.750  0.02    1.58     1.00  |           1.00       9     9   0.00 |           1.00       9     9   0.00
 0.750  0.02    3.21     1.00  |           1.00      11    11   0.00 |           1.00      10    10   0.00
@@ -71,22 +71,22 @@
 0.750  0.02    12.9     1.99  |           2.00      26    13   0.47 |           2.00      24    12   0.38
 0.750  0.02    25.5     1.99  |           2.05      45    22   0.56 |           2.00      32    16   0.53
 0.750  0.02    52.4     3.08  |           3.00      72    24   0.65 |           2.00      64    32   0.69
-0.750  0.02     103     3.08  |              -       -     -      - |           2.97     110    37   0.83
-0.750  0.02     213     7.12  |              -       -     -      - |              -       -     -      -
+0.750  0.02     103     3.08  |           3.00     144    48   0.89 |           2.97     110    37   0.83
+0.750  0.02     213     7.12  |           6.96     313    45   1.16 |           6.53     248    38   1.06
 0.750  0.02     416     9.78  |              -       -     -      - |              -       -     -      -
 0.825  0.01    1.58     1.00  |           1.00       9     9   0.00 |           1.00       9     9   0.00
 0.825  0.01    3.11     1.00  |           1.00      10    10   0.00 |           1.00      10    10   0.00
 0.825  0.01    6.39     1.00  |           1.00      14    14   0.27 |           1.00      11    11   0.15
 0.825  0.01    11.9     1.55  |           1.92      25    13   0.44 |           1.46      19    13   0.08
 0.825  0.01      24     1.99  |           2.05      41    20   0.52 |           2.00      34    17   0.44
-0.825  0.01    47.7     4.02  |              -       -     -      - |           3.06      55    18   0.56
-0.825  0.01    97.3     4.04  |              -       -     -      - |           3.48     108    31   0.83
+0.825  0.01    47.7     4.02  |           2.15      71    33   0.77 |           3.06      55    18   0.56
+0.825  0.01    97.3     4.04  |           3.49     143    41   0.88 |           3.48     108    31   0.83
 0.900  0.02    1.02     1.00  |           1.00       9     9   0.00 |           1.00       7     7   0.00
 0.900  0.02    2.02     1.00  |           1.00       9     9   0.00 |           1.00       9     9   0.00
 0.900  0.02    4.09     1.00  |           1.00      11    11   0.00 |           1.00      10    10   0.00
 0.900  0.02    8.13     1.43  |           1.46      19    13   0.07 |           1.82      20    11   0.33
-0.900  0.02    16.6     2.40  |              -       -     -      - |           2.00      26    13   0.42
-0.900  0.02      33     4.14  |              -       -     -      - |           2.60      39    15   0.60
+0.900  0.02    16.6     2.40  |           2.00      32    16   0.40 |           2.00      26    13   0.42
+0.900  0.02      33     4.14  |           3.06      49    16   0.57 |           2.60      39    15   0.60
 0.900  0.02    66.7     7.12  |              -       -     -      - |              -       -     -      -
 
 # change from 2 to more earthquakes per cycle (more than 2.5), largest W/L_inf (hers) below and smallest above
@@ -99,8 +99,8 @@
 0.600  0.02  Cattania   33.0 to   66.7   len40   33.0 to   66.7   mirror   66.7 to  133.0
 0.675  0.01  Cattania   22.2 to   41.9   len40   41.9 to   85.5   mirror   41.9 to   85.5
 0.750  0.02  Cattania   25.5 to   52.4   len40   25.5 to   52.4   mirror   52.4 to  103.0
-0.825  0.01  Cattania   24.0 to   47.7   len40   24.0 to   None   mirror   24.0 to   47.7
-0.900  0.02  Cattania   16.6 to   33.0   len40   8.13 to   None   mirror   16.6 to   33.0
+0.825  0.01  Cattania   24.0 to   47.7   len40   47.7 to   97.3   mirror   24.0 to   47.7
+0.900  0.02  Cattania   16.6 to   33.0   len40   16.6 to   33.0   mirror   16.6 to   33.0
 
 # onset of partial ruptures (more than 1.05 earthquakes per cycle), largest W/L_inf (hers) below and smallest above
 0.150  0.02  Cattania   18.9 to   37.2   len40   9.17 to   18.9   mirror   9.17 to   18.9
@@ -116,13 +116,13 @@
 0.900  0.02  Cattania   4.09 to   8.13   len40   4.09 to   8.13   mirror   4.09 to   8.13
 
 # summary over all cases finished here
-bench_len40: 77 of 88 cases; no events here 2; same class (full only or partial) 71 of 75; with partial ruptures in both (38): N within 25 percent of hers 29, median ratio 1.01, range 0.50 to 1.99
+bench_len40: 86 of 88 cases; no events here 2; same class (full only or partial) 80 of 84; with partial ruptures in both (47): N within 25 percent of hers 35, median ratio 1.01, range 0.50 to 1.99
    other class: a/b 0.15 b 0.02 W/L_inf 18.9: Cattania 1.00, here 2.07
    other class: a/b 0.3 b 0.02 W/L_inf 12.5: Cattania 1.00, here 1.16
    other class: a/b 0.525 b 0.01 W/L_inf 11.6: Cattania 1.00, here 2.00
    other class: a/b 0.675 b 0.01 W/L_inf 10.7: Cattania 1.00, here 2.00
    no events: a/b 0.45 b 0.02 W/L_inf 0.898, a/b 0.75 b 0.02 W/L_inf 0.77
-bench_mirror: 85 of 88 cases; no events here 4; same class (full only or partial) 75 of 81; with partial ruptures in both (43): N within 25 percent of hers 30, median ratio 0.99, range 0.48 to 1.40
+bench_mirror: 86 of 88 cases; no events here 4; same class (full only or partial) 76 of 82; with partial ruptures in both (44): N within 25 percent of hers 31, median ratio 0.99, range 0.48 to 1.40
    other class: a/b 0.15 b 0.02 W/L_inf 18.9: Cattania 1.00, here 2.08
    other class: a/b 0.225 b 0.01 W/L_inf 15.1: Cattania 1.99, here 1.00
    other class: a/b 0.525 b 0.01 W/L_inf 11.6: Cattania 1.00, here 1.91
@@ -132,13 +132,13 @@ bench_mirror: 85 of 88 cases; no events here 4; same class (full only or partial
    no events: a/b 0.375 b 0.01 W/L_inf 1.15, a/b 0.45 b 0.02 W/L_inf 0.898, a/b 0.6 b 0.02 W/L_inf 0.992, a/b 0.75 b 0.02 W/L_inf 0.77
 
 # summary over cases finished in both sets
-bench_len40: 77 of 88 cases; no events here 2; same class (full only or partial) 71 of 75; with partial ruptures in both (38): N within 25 percent of hers 29, median ratio 1.01, range 0.50 to 1.99
+bench_len40: 86 of 88 cases; no events here 2; same class (full only or partial) 80 of 84; with partial ruptures in both (47): N within 25 percent of hers 35, median ratio 1.01, range 0.50 to 1.99
    other class: a/b 0.15 b 0.02 W/L_inf 18.9: Cattania 1.00, here 2.07
    other class: a/b 0.3 b 0.02 W/L_inf 12.5: Cattania 1.00, here 1.16
    other class: a/b 0.525 b 0.01 W/L_inf 11.6: Cattania 1.00, here 2.00
    other class: a/b 0.675 b 0.01 W/L_inf 10.7: Cattania 1.00, here 2.00
    no events: a/b 0.45 b 0.02 W/L_inf 0.898, a/b 0.75 b 0.02 W/L_inf 0.77
-bench_mirror: 77 of 88 cases; no events here 4; same class (full only or partial) 67 of 73; with partial ruptures in both (35): N within 25 percent of hers 24, median ratio 1.01, range 0.48 to 1.27
+bench_mirror: 86 of 88 cases; no events here 4; same class (full only or partial) 76 of 82; with partial ruptures in both (44): N within 25 percent of hers 31, median ratio 0.99, range 0.48 to 1.40
    other class: a/b 0.15 b 0.02 W/L_inf 18.9: Cattania 1.00, here 2.08
    other class: a/b 0.225 b 0.01 W/L_inf 15.1: Cattania 1.99, here 1.00
    other class: a/b 0.525 b 0.01 W/L_inf 11.6: Cattania 1.00, here 1.91

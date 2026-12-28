@@ -67,11 +67,14 @@ p.add_argument("--b", type=float, default=0.0,
 p.add_argument("--vs_ab", default="0.005",
                help="cattania: a - b of the creeping region (default 0.005, her value at a/b 0.75, b 0.02); mirror: "
                     "b - a of the velocity-weakening part")
-p.add_argument("--vs_b", type=float, default=0.0,
-               help="cattania: b of the creeping region (default: that of the velocity-weakening part)")
+p.add_argument("--vs_b", default="0",
+               help="swap: a of the velocity-weakening part (with --vs_ab mirror a and b are exchanged); or a value: cattania: b of the creeping region (default: that of the velocity-weakening part)")
 p.add_argument("--mu", type=float, default=30.0, help="shear modulus, GPa (default 30)")
 p.add_argument("--cs", type=float, default=3464.0, help="shear wave speed, m/s (default 3464)")
 p.add_argument("--vs_W", type=float, default=1.0, help="cattania: creeping-region extent / W")
+p.add_argument("--vs_cell", type=float, default=1.0,
+               help="cattania: cell size in the creeping region / that in the velocity-weakening part (default 1; she "
+                    "used 2)")
 p.add_argument("--depth_W", type=float, default=50.0, help="wuchen: burial depth of the fault top / W")
 p.add_argument("--seed", type=int, default=1, help="random seed of the initial velocity perturbation")
 p.add_argument("--ic_amp", type=float, default=1e-3,
@@ -98,6 +101,7 @@ else:
     bv, dc = (a.b if a.b > 0 else 0.02), 1e-4
     av = (a.a_over_b if a.a_over_b > 0 else 0.75) * bv
     a.vs_ab = bv - av if a.vs_ab == "mirror" else float(a.vs_ab)
+    a.vs_b = av if a.vs_b == "swap" else float(a.vs_b)
     if a.vs_b > 0 and a.law == "two":
         p.error("--vs_b is for one state variable")
     bvs = a.vs_b if a.vs_b > 0 else bv
@@ -137,7 +141,7 @@ if a.law == "two":
         ds = min(ds, G * dc1 / (b1 * sig) / a.c1min)
 nvw = max(2, int(math.ceil(W / ds)))
 ds = W / nvw
-nvs = 0 if a.model == "wuchen" else int(math.ceil(a.vs_W * W / ds))
+nvs = 0 if a.model == "wuchen" else int(math.ceil(a.vs_W * W / (ds * a.vs_cell)))
 eta = G / (2.0 * cs)
 rng = np.random.default_rng(a.seed)
 os.makedirs(a.out, exist_ok=True)
@@ -145,14 +149,18 @@ with open(os.path.join(a.out, "geom.in"), "w") as fg, \
      open(os.path.join(a.out, "rsf.dat"), "w") as fr, \
      open(os.path.join(a.out, "ic.in"), "w") as fi:
     for j in range(nvw + nvs):
+        dj = ds
         z = ztop + (j + 0.5) * ds
+        if a.vs_cell != 1.0 and j >= nvw:
+            dj = ds * a.vs_cell
+            z = ztop + W + (j - nvw + 0.5) * dj
         aa = av if j < nvw else avs
         bb = bv if j < nvw else bvs
         # steady state at a slightly perturbed plate rate (breaks the
         # unstable uniform equilibrium; 0.1 percent random by default)
         v = vpl * (1.0 + a.ic_amp * rng.uniform(-1, 1))
         tau = sig * aa * math.asinh(v / (2 * v0) * math.exp((f0 + bb * math.log(v0 / v)) / aa)) + eta * v
-        fg.write("0 %.8e 0 0 -90 %.8e 0 0\n" % (-z, ds / 2.0))
+        fg.write("0 %.8e 0 0 -90 %.8e 0 0\n" % (-z, dj / 2.0))
         fr.write("%.6f %.6f\n" % (aa, b1 if a.law == "two" else bb))
         fi.write("%.10e %.6e\n" % (tau, v))
 # stations for rsf_solve -rsf_stations (0-based cell indices): for
@@ -186,6 +194,8 @@ with open(os.path.join(a.out, "params.txt"), "w") as f:
         f.write("vs_ab %g\n" % a.vs_ab)
     if a.model == "cattania" and a.vs_b > 0:
         f.write("vs_b %g\n" % a.vs_b)
+    if a.vs_cell != 1.0:
+        f.write("vs_cell %g\n" % a.vs_cell)
     if a.mu != 30.0 or a.cs != 3464.0:
         f.write("mu_GPa %g cs %g\n" % (a.mu, a.cs))
 print("%s %s X %g: W %.1f m, %i VW + %i VS cells of %.3f m (L_b/%.1f), recurrence estimate %.3g yr"

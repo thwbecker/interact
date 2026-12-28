@@ -89,7 +89,7 @@ def table(m):
     for line in rows.split(r"\\"):
         if line.strip():
             c = [" ".join(q.split()) for q in line.split("&")]
-            c = sum([[re.sub(r"\\multicolumn\{\d\}\{\w+\}\{(.*)\}", r"\1", q)] + [""] * (int(re.search(r"\{(\d)\}", q).group(1)) - 1)
+            c = sum([[re.sub(r"\\multicolumn\{\d+\}\{\w+\}\{(.*)\}", r"\1", q)] + [""] * (int(re.search(r"\{(\d+)\}", q).group(1)) - 1)
                      if "multicolumn" in q else [q] for q in c], [])
             out.append("| " + " | ".join(c) + " |")
     out.insert(1, "|" + "---|" * (out[0].count(" | ") + 1))
