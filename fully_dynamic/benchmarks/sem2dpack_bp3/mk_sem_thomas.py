@@ -4,7 +4,8 @@
 x = position along the fault (friction 0 to 240 km, locked to the plate beyond), y = distance from it (fault plane y = 0). Graded mesh as
 mk_mesh_bp3_90.py: h0 from -5 to 245 km on the fault, growing by 1.15 per element to 20 km; box -L to 240 + L by L.
 Boundary tags: 5 fault plane, 2 right, 3 top, 4 left (Dirichlet in quasi-static, absorbing in dynamic phases).
-usage: mk_sem_thomas.py outdir h0_km mu_Pa theta0_s tend_yr [L_km 600] [cs 3300] [dc_m 0.008]
+Wy > 0: spacing h0 across the fault to Wy km before it grows (0: grows from the fault on and sends waves back, see mk_bp3_dip_2s.py).
+usage: mk_sem_thomas.py outdir h0_km mu_Pa theta0_s tend_yr [L_km 600] [cs 3300] [dc_m 0.008] [Wy_km 0]
 (the initial slip rates are those of theta0 with the state length 8 mm whatever dc, as in run_thomas2014.sh with '-dc' among its extra options)"""
 import sys, os, math
 import numpy as np
@@ -12,6 +13,7 @@ out, h0, mu, th0, tend = sys.argv[1], *map(float, sys.argv[2:6])
 L = float(sys.argv[6]) if len(sys.argv) > 6 else 600.
 cs = float(sys.argv[7]) if len(sys.argv) > 7 else 3300.
 dc = float(sys.argv[8]) if len(sys.argv) > 8 else 0.008
+Wy = float(sys.argv[9]) if len(sys.argv) > 9 else 0.
 os.makedirs(out, exist_ok=True)
 def tail(L):                                     # offsets growing from h0 to hmax, ending at L
     x, h = [0.], h0
@@ -20,7 +22,7 @@ def tail(L):                                     # offsets growing from h0 to hm
     return np.array(x)
 n = int(round(250/h0)); mid = -5 + h0*np.arange(n + 1)
 assert abs(mid[-1] - 245) < 1e-6 and min(abs(mid - 40)) < 1e-6 and min(abs(mid - 112.5)) < 1e-6, "h0 must divide 2.5 km"
-t = tail(L - 5); xs = np.r_[-5 - t[:0:-1], mid, 245 + t[1:]]; ys = tail(L)
+t = tail(L - 5); xs = np.r_[-5 - t[:0:-1], mid, 245 + t[1:]]; m = int(round(Wy/h0)); ys = np.r_[h0*np.arange(m), m*h0 + tail(L - m*h0)]
 nx, ny = len(xs) - 1, len(ys) - 1
 nid = lambda i, j: j*(nx + 1) + i + 1; eid = lambda i, j: j*nx + i + 1
 with open(out + "/mesh.mesh2d", "w") as f:

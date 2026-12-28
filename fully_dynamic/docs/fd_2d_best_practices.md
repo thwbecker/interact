@@ -105,8 +105,21 @@ sem2dpack (independent spectral-element code) unless stated.
   In a dipping half plane 800 cells of 50 m (BP3) peak at 39 GB while the tables are built and use 6.5 GB after (2026-12-26): count the builds that run at the same time on one machine; four at once on 125 GB lost two runs without a message in the log.
 - In cycles the history sums dominate, not the tables: PD13 at 250 m (2026-12-07) 570 s tables, 1032 s per phase, 758 s of it history.
 - Halving the element size costs 7 to 10 times the time and memory.
-- sem2dpack (one core) is not slower at equal accuracy for a single rupture; it has no threads, and its cycle branch
-  needs two patches and dtScale 0.3 on dipping faults (section 6, benchmarks/sem2dpack_bp3).
+- Dipping fault, one event with the year after it (BP3 60 degrees thrust, event 1, same state 3.2 h before it, `fd_checks/perf60`, maude, 2026-12-27). Slip rms (0 to 20 km, percent of the largest) and stress rms at 1 to 8 km, both 1 yr after, against sem2dpack with h0 0.133 km, and against our 50 m:
+
+  | run | slip, stress (MPa) to sem2dpack 0.133 km | to ours 50 m | wall | core time | peak memory |
+  |---|---|---|---|---|---|
+  | ours 200 m, 1 / 8 threads | 2.44, 0.076 | 2.23, 0.067 | 8.3 / 1.2 min | 0.14 / 0.16 h | 0.84 GB |
+  | ours 100 m, 1 / 8 threads | 0.57, 0.018 | 0.35, 0.010 | 66 / 9.5 min | 1.1 / 1.2 h | 5.9 GB |
+  | ours 100 m, 8 / 16 ranks | the same | the same | 10.2 / 6.4 min | 1.4 / 1.7 h | up to 6.5 / 7.0 GB in all |
+  | ours 50 m, 8 threads / 16 ranks | 0.22, 0.009 | | 109 / 61 min | 14.2 / 16.1 h | 38 / up to 47 GB in all |
+  | sem2dpack h0 0.8 km (nodes about 200 m), one core | 0.61, 0.063 | 0.83, 0.063 | 21 min | 0.35 h | 5.4 GB |
+  | sem2dpack h0 0.4 km (100 m), one core | 0.28, 0.011 | 0.50, 0.018 | 47 min | 0.77 h | 9.3 GB |
+  | sem2dpack h0 0.2 km (50 m), one core | 0.06, 0.001 | 0.28, 0.010 | 275 min | 4.5 h | 19 GB |
+
+  Each code looks better against its own finest run; a run of ours at 25 m is under way. sem2dpack needs less core time at equal accuracy (at 0.2 to 0.3 percent about 18 times less against its own reference) and, at that level, also less wall time than ours on 8 threads or 16 ranks; it has no threads.
+  At errors of 0.6 percent or more ours is the faster one to wait for with 8 or more cores. Threads and ranks cost the same at 8. Of the 109 min at 50 m the dynamic phase takes 76; the rest is mostly the tables, built once per run, so a cycle with many events pays them once.
+  sem2dpack's cycle branch needs two patches and dtScale 0.3 on dipping faults (section 6, benchmarks/sem2dpack_bp3).
 
 ## 5. Running checks on a shared machine
 
@@ -127,6 +140,10 @@ sem2dpack (independent spectral-element code) unless stated.
   - even spacing for at least 7.5 km on each side of the fault before the elements grow (argument Wy of mk_bp3_dip_2s.py). Elements that grow by 15 percent per row from the fault on return waves of about 1 km to it after 3 s: the stress rings
     by 0.1 to 0.5 MPa, the shallow fault slips 1 to 5 cm too far, and a finer h0 does not show it (validation matrix, point 16). Look at the stress for 3 to 7 s after the slip pulse.
   The response patch (02) changes little (60 degrees: event 2 by 0.4 yr, event 3 by 1.1 yr).
+- Box size, vertical antiplane fault: fixed sides leave the stress after an event too low, uniformly along the fault, falling with the box size squared: 0.123, 0.032, 0.008 MPa in boxes of 300, 600, 1200 km for 10 m mean slip on 240 km (matrix, point 9). A finer mesh does not show it;
+  the stress against the exact statics of the code's own slip does (fd_checks/ev_thomas/statics.py).
+- Damp the fault in antiplane runs too (one row of Kelvin-Voigt elements, eta 0.2 steps): without it sem2dpack's slip in the Thomas et al. event is 0.5 and 0.2 percent off at h0 0.5 and 0.25 km, with it 0.05 percent at both (matrix, point 9).
+- Resolution tests of one event need the same start state at every element size (fd_checks/ev_ours/mk.py): two cycles with different element sizes reach the event in different states, and that can hide a trend (BP3 90 degrees, event 2: matrix, point 16).
 - Before using any code as reference, plot its stress and slip rate along the whole fault between the events, the creeping part too, not only the event list; compare its normal stress with the exact statics of its own slip
   (fd_checks/bp3_state/s60/statics_sem.py), but not within the first minute of an event: the waves still passing make 0.3 MPa at 15 s.
 - Kelvin-Voigt damping in sem2dpack is given in units of the global time step. If some elements of the mesh are narrower than those along the fault (between two faults of different dip), the step
