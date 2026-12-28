@@ -30,7 +30,7 @@ The two hmmvp paths are structurally different:
   The in-memory functions are retained for the non-MPI build. The file also
   defines `OMPI_SKIP_MPICXX`/`MPICH_SKIP_MPICXX` before any MPI include (see
   build notes).
-- `petsc_interact.c`: `MatMult_hmmvp` now has an MPI path (gather `x` to the root
+- `src/petsc_matrix_operations.c`: `MatMult_hmmvp` now has an MPI path (gather `x` to the root
   with a `VecScatterToZero`, call the collective `MpiHmat` matvec into a
   full-length buffer, scatter `y` back) under `USE_HMMVP_MPI`, with the old
   in-memory path kept under `#else`. `calc_petsc_Isn_matrices` case 4 compresses

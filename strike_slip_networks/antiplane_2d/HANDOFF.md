@@ -72,3 +72,7 @@ creeping part changes it. 0.9@33 3.06 (hers 4.14), jump in her interval. 0.15@29
 13:00: vsW2 complete: 0.15@150 4.00 (hers 3.53, W 3.51), 0.375@164 4.00; fixes 0.225@62.8, 0.3@12.5, 0.525@11.6, loses partial ruptures at 0.45@15.6 and 0.6@8.2; class 65 of 69 (64 of 68). In report.
 21:20: bench_len40 0.75@213 done: 6.96 (hers 7.12), cycle 11.54 yr (hers 11.27 to 13.10): 86 of 88, class 80 of 84, N 35 of 47. Left: ab0.005 0.9@16.6 on knox (93 percent). Then the final report and the email.
 03:00: ab0.005 0.9@16.6 2.29 (hers 2.40, mirrored 2.00). Six new cases at b 0.02: 3 further, 1 equal, 2 closer. All benchmark runs done, final report built.
+2026-12-28: Gu et al. (1984) and Becker (2000) read, in papers/, cited. Becker eq. 10 lacks a plus sign before the root in print; gen_antiplane.py and ode_2sv_rsf have it right
+(checked against Gu eq. 12b and Table 1 and eigenvalues). All 114 two-state runs: critical stiffness and fracture energy equal to the one-state slip law.
+SEAS paper (Erickson et al., 2020) in papers/, cited. BP1-QD over 3000 yr 78.34 yr (the 78.2 quoted before was the second interval of a short run); BP2-QD 21 events as
+Cattania's code (bench_seas.txt). READMEs of the repository updated, rsf_solve_help.txt regenerated; fully_dynamic/docs left to the session working there.

@@ -1,0 +1,11 @@
+# bp1, Erickson et al. (2020): interevent times 78.3 to 78.8 yr over 3000 yr in all codes; 13 events in 1200 yr (BICyclE, 50 m)
+# cells_m  rtol  end_yr  events  in_1200_yr  large  median_yr  min_yr  max_yr (between large ones, first two left out)
+    25     1e-5   3000.0     36     13     36      78.34    78.28    78.34
+    50     1e-5   3000.2     36     13     36      78.33    78.27    78.33
+# bp2, Erickson et al. (2020): events in 1200 yr (BICyclE/FDRA of Cattania): 25 m 21/21, 50 m 21/21, 100 m 21/23, 200 m 119/82
+# cells_m  rtol  end_yr  events  in_1200_yr  large  median_yr  min_yr  max_yr (between large ones, first two left out)
+    25     1e-5   1200.0     21     21     10     103.48   103.46   103.48
+    50     1e-5   1200.1     21     21     10     103.32   103.30   103.32
+    50     1e-6   1199.9     21     21     10     103.32   103.31   103.32
+   100     1e-5   1200.2     21     21     10     102.01   102.00   102.01
+   200     1e-5   1200.0    241    241      1        nan      nan      nan

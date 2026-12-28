@@ -7,9 +7,10 @@ figures:
 
     ./run_cycles2d profile ds_km D_km nfault spacing_km tM_yr H_km stop_yr outdir [extra rsf_solve options]
 
-profile bp1 is the SEAS BP1-QD benchmark friction (community-anchored:
-our recurrence 78.2 yr at fine resolution matches Erickson et al., SRL
-2020); profile bp5 is the BP5-flavored depth profile (VS cap 0-4 km,
+profile bp1 is the SEAS BP1-QD benchmark friction (second
+interval 78.2 yr at fine resolution, 78.3 yr over 3000 yr; the codes
+compared by Erickson et al., SRL 2020, gave about 78.3 to 78.8 yr); profile
+bp2 is BP2-QD, the same with half the critical slip distance; profile bp5 is the BP5-flavored depth profile (VS cap 0-4 km,
 VW core, VS below; nucleation-seeded).  tM_yr = 0 runs elastic; tM_yr
 > 0 adds a Maxwell half-space below an elastic plate of thickness H_km
 (-ve_mode 2; keep the fault bottom D_km comfortably above H_km, see

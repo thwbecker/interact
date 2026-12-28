@@ -7,8 +7,8 @@
 # Gates:
 #  (1) SEAS BP1-QD community anchor (Erickson et al., SRL 2020), coarse
 #      200-m cells: second recurrence interval within [75.7, 78.7] yr
-#      (community-converged value 78.2; our series 77.88/78.21/78.24/
-#      78.19 at 200/100/50/25 m)
+#      (our series 77.88/78.21/78.24/78.19 at 200/100/50/25 m; the codes
+#      in that paper gave about 78.3 to 78.8 yr over 3000 yr)
 #  (2) resolution convergence: 100-m vs 200-m second interval within
 #      1 percent (the RSF discretization criteria are satisfied with
 #      margin: BP1 Lb/3 = 114 m, and even 200 m is only 0.45 percent
@@ -36,7 +36,7 @@ i2a=`grep -v '^#' tmp_bp1a/rsf_catalog.g000.dat | awk '$6>3{if(t)print $2-t; t=$
 i2b=`grep -v '^#' tmp_bp1b/rsf_catalog.g000.dat | awk '$6>3{if(t)print $2-t; t=$2}' | sed -n 2p`
 ok=`echo $i2a | awk '{print ($1>75.7 && $1<78.7)?1:0}'`
 if [ "$ok" = "1" ];then
-    echo "$0: (1) BP1-QD anchor (200 m): interval $i2a yr (SEAS converged 78.2): PASS"
+    echo "$0: (1) BP1-QD anchor (200 m): interval $i2a yr (ours at 25 m 78.2, SEAS codes 78.3 to 78.8): PASS"
 else
     echo "$0: (1) BP1-QD anchor (200 m): interval '$i2a' yr outside [75.7,78.7]: FAIL"; fail=1
 fi

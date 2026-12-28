@@ -32,7 +32,7 @@ of this comparison once stated.
 Fault: 30 degree thrust, surface breaking, 30 km down-dip (bottom at
 15 km = 0.5 H), uniform slip of 1 m, applied as a step at t = 0.  This
 is the geometry of Rundle (1982) Figures 2 and 3 and of
-`inplane_ve_proto/rundle82_compare.py`.
+`../inplane_ve_proto/rundle82_compare.py`.
 
 Gravity: PSGRN's gravity factor 0 or 1 (0 switches all gravitational
 terms off; 1 is its full treatment with pre-stress advection and the
@@ -59,7 +59,7 @@ towards the hanging wall = -U_north; uplift = -U_down.
 
 Fault lengths: L = 200 km is Rundle's fault (half-length 10 H / 3,
 2L = 6.7 H); L = 600 km is the length used in the older
-`inplane_ve_proto/psgrn_compare.py`; L = 2000 km (67 H) is treated as
+`../inplane_ve_proto/psgrn_compare.py`; L = 2000 km (67 H) is treated as
 the 2-D limit.  The L = 600 and 2000 km profiles differ by 0.5
 percent at 90 tau_M and 0.1 percent at 10 tau_M, so 2000 km is 2-D to
 better than that.
@@ -83,7 +83,7 @@ and 3 (reading error about 2 units), listed in the script.
 
 ## 3. Numerical parameters of PSGRN/PSCMP and what they changed
 
-The templates inherited from `inplane_ve_proto/psgrn_inputs` had 126
+The templates inherited from `../inplane_ve_proto/psgrn_inputs` had 126
 distances from 0 to 500 km, integration accuracy 0.05, and 8 source
 depths from 1 to 15 km.  Variants were run on the L = 2000 km,
 no-gravity case (run_psgrn_convergence.sh; basin depths x 1e-2 slip,
@@ -120,7 +120,7 @@ zero crossings within 0.01 H), and the sign of the residual has
 changed, so what remains is a different and smaller term that none of
 the tested parameters touch.  The psgrn_inputs templates were
 corrected to the 29-depth grid on 2026-10-06; the older
-`inplane_ve_proto/psgrn_compare.png` was made with the 8-depth grid
+`../inplane_ve_proto/psgrn_compare.png` was made with the 8-depth grid
 and its 1 to 3 percent residuals are mostly this.  The default in
 run_psgrn_rundle.sh is now the 29-depth grid as well, so a fresh run
 of it gives the corrected numbers; comp.log in this directory is from
@@ -155,7 +155,7 @@ and 1.3 percent shallower at 90 tau_M (-24.7 vs -23.6 and -43.7 vs
 the 10 tau_M basin by 1.3 units and the buoyancy rows by 2.5, so the
 buoyancy-row formulation overstates the early-time gravity effect by
 about a factor two while the two agree on the late-time (isostatic)
-effect; the same signature appears in `inplane_ve_proto/
+effect; the same signature appears in `../inplane_ve_proto/
 rundle82_fig3_compare.py` (9 percent rms at 5 tau_a, 1.3 percent at
 45 tau_a).  At Rundle's fault length PSCMP gives -42.6 against his
 Figure 3 value of -45.  The gravity suppression of the late-time

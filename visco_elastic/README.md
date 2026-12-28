@@ -195,8 +195,8 @@ visco_elastic/ve_cycle_demos (README_ve_cycle_demos.md).
 |---|---|---|---|---|---|
 | demo | `./run_bp3ve_demo [dir] [tmlist] [stop] [sigma] [ds] ...` | runs the elastic reference and VE cases end to end and plots recurrence | none (demo) | 2 km, tM 45 and 200, 1500 yr: completes, 27 s | re-run 2026-12-15 (smoke test only; 2 km is far from converged) |
 | sweep | `./run_many_bp3ve_demo ...` then `bp3ve_analyze.py` | settled attractor and recurrence change vs tM for three coupling cases, both branches, dips 60 and 30 | none (science result) | README_ve_cycle_demos.md section 2 | not re-run (25 m, 15000 yr) |
-| restart fidelity | `./test_restart_ve.sh` (check_restart.py) | continuous vs checkpoint-extended catalog | same event count, no duplicates, onsets within tol (0.05 yr) | 100 m, tM 50: identical to printed precision (2026-10-04) | not re-run |
-| coarse-state resolution | `./run_res_test.sh` (bp3ve_compare.py) | 50 m vs 25 m: period, members within 3 yr, recurrence change within 2 points and same sign, comparable run length | exit 0 if all tags agree | agree for tM 50 and 250, both branches (2026-10-05) | not re-run |
+| restart fidelity | `ve_cycle_demos/test_restart_ve.sh` (check_restart.py) | continuous vs checkpoint-extended catalog | same event count, no duplicates, onsets within tol (0.05 yr) | 100 m, tM 50: identical to printed precision (2026-10-04) | not re-run |
+| coarse-state resolution | `ve_cycle_demos/run_res_test.sh` (bp3ve_compare.py) | 50 m vs 25 m: period, members within 3 yr, recurrence change within 2 points and same sign, comparable run length | exit 0 if all tags agree | agree for tM 50 and 250, both branches (2026-10-05) | not re-run |
 | hereditary integration vs kernel file | recorded in working notes (2026-09-16), not in the repository | locked-fault response of rsf_solve vs the analytic ramp response of the kernel file, both families | none | four digits at 100, 300, 600 yr | no script in the repository |
 
 bp3ve_compare.py reads every catalog row as an event and has no

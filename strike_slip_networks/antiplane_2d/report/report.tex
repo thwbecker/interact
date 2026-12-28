@@ -52,7 +52,11 @@ event threshold & 0.1 m/s \\
 \end{tabular}
 \end{table}
 
-For two state variables with the slip law the state term is the sum of two, with $b_1+b_2=b$ and $d_{c1}/d_{c2}=0.2$. The ratio $b_2/b_1$ and $d_{c1}$ are chosen so that both the critical stiffness and the fracture energy are those of the slip law with one state variable. This is possible only for $a/b$ between about 0.17 and 0.83.
+For two state variables with the slip law \citep{gu1984} the state term is the sum of two, with $b_1+b_2=b$ and $d_{c1}/d_{c2}=0.2$. The ratio $b_2/b_1$ and $d_{c1}$ are chosen so that both the critical stiffness and the fracture energy are those of the slip law with one state variable. The critical stiffness of a spring slider with this law is, from eq.~12b of \citet{gu1984} in the scaling of \citet{becker2000},
+\begin{equation}\label{eq:kcr2}
+\frac{k_{cr}d_{c1}}{a\sigma}=\frac{\beta_1-1+\rho\left[2\beta_1+(\beta_2-1)(2+\rho)\right]+\left\{4\rho^2(\beta_1+\beta_2-1)+\left[\beta_1-1+\rho^2(\beta_2-1)\right]^2\right\}^{1/2}}{2(1+\rho)},
+\end{equation}
+with $\beta_i=b_i/a$ and $\rho=d_{c1}/d_{c2}$. In eq.~10 of \citet{becker2000} the plus sign before the square root is missing in print; the value given there, 0.08028 for $\beta_1=1$, $\beta_2=0.84$, $\rho=0.048$, is that of eq.~\ref{eq:kcr2}. The eigenvalues of the linearised slider equations give the same critical stiffness for all runs used here. The matching is possible only for $a/b$ between about 0.17 and 0.83.
 
 \subsection{Lengths}
 
@@ -64,7 +68,7 @@ We use $L_b=\mu d_c/(b\sigma)$ and the nucleation half-length for the aging law 
 
 \subsection{Numerical method and definitions}
 
-The runs use \texttt{rsf\_solve} of the \texttt{interact} package, a boundary element code with adaptive Runge-Kutta time steps. For larger faults the interaction matrix is compressed (relative tolerance $10^{-3}$); dense and compressed matrices gave the same sequences where both were tried. In an independent test, the community benchmark BP1-QD, the recurrence time converges to 78.2 years. Fully dynamic (FD) runs compute the same fault with inertia and wave propagation during ruptures.
+The runs use \texttt{rsf\_solve} of the \texttt{interact} package, a boundary element code with adaptive Runge-Kutta time steps. For larger faults the interaction matrix is compressed (relative tolerance $10^{-3}$); dense and compressed matrices gave the same sequences where both were tried. Two community benchmarks for this geometry were computed with the published parameters \citep{erickson2020}. In BP1-QD, with full ruptures only, the time between earthquakes over 3000 years is 78.3 years for cells of 25 and 50 m; the codes compared there gave about 78.3 to 78.8 years. In BP2-QD, with alternating partial and full ruptures, there are 21 earthquakes in 1200 years for cells of 25, 50 and 100 m, and 103.5 years between the large ones at 25 m. Two of the codes compared there, one of them that of \citet{cattania2019}, gave 21 at 25 and 50 m, and 21 and 23 at 100 m. Fully dynamic (FD) runs compute the same fault with inertia and wave propagation during ruptures.
 
 Cells are at most $\min(\Li,L_b)/7.7$ for the aging law, the rule of Cattania, and half of that for the slip law. The slip law needs the finer cells: with the coarser ones partial ruptures appeared one step in size too early at $a/b$ 0.5 and 0.625. The smallest sizes with partial ruptures were then repeated with cells half as large again. This moved two onsets: at $a/b$ 0.75 the partial ruptures of the slip law at $W/\Li=90$ were numerical, and at $a/b$ 0.2 those of the two-state law at 512 did not occur from the standard start.
 
@@ -142,7 +146,7 @@ $a/b$ & aging QD & slip QD & two-state QD & aging FD \\
 
 \textbf{Which length.} No single length collapses the onset (Fig.~\ref{fig:compare}). For the aging law it varies by a factor of about 5 in $W/\Li$, and is nearly constant, 12 to 17, in $W/L_b$ for $a/b\le0.5$. $W/L_{nuc}$ does best, 5.7 to 12.5 for all $a/b$, as expected if the two nucleation regimes of \citet{rubin2005} apply. For the slip law no length was found that gives one value.
 
-\textbf{Two state variables.} Once matched in critical stiffness and fracture energy, the second state variable makes no difference to the onset at the resolution of the grid for $a/b$ of 0.3 to 0.625. At $a/b=0.2$ the slip law has partial ruptures at $W/\Li=512$ and the two-state law, from the same start and with the finest cells, does not; from an alternating state it does.
+\textbf{Two state variables.} Once matched in critical stiffness and fracture energy, the second state variable makes no difference to the onset at the resolution of the grid for $a/b$ of 0.3 to 0.625. At $a/b=0.2$ the slip law has partial ruptures at $W/\Li=512$ and the two-state law, from the same start and with the finest cells, does not; from an alternating state it does. A single quasi-static slider behaves differently with the two laws: with one state variable, sustained oscillations exist only at the critical stiffness, while with two they exist over a range below it, with period doubling and irregular motion near its lower end, about 0.85 of the critical value for $\beta_1=1$, $\beta_2=0.84$, $\rho=0.048$ \citep{gu1984,becker2000}. In chains of sliders with the two-state law \citet{becker2000} found the pattern of slip to be set by the interaction of the sliders rather than by the friction law, and expected the same for faults. That the second state variable leaves the onset where it is agrees with this, but our $\beta_i$ and $\rho$ differ from those of the slider studies, and we have not computed the slider with ours.
 
 \textbf{Dependence on $b$.} For the slip law with $b=0.01$ the onset is at 181 to 256 for $a/b=0.3$ and 128 to 181 for $a/b=0.5$, one step below that for $b=0.02$. With $a-b$ of the creeping part fixed at 0.005, its ratio to $b$ also changes.
 

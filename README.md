@@ -81,8 +81,21 @@ Benchmark and viscoelastic test directories:
 - `seas_bp_tests/` SCEC SEAS benchmarks: bp3 (2-D in-plane dipping
   fault, quasi-dynamic; also the station time-series output), bp4,
   bp5, bp_thrust.  The 2-D ANTIPLANE benchmark BP1-QD is part of the
-  antiplane cycle suite, `visco_elastic/anti_plane_cycles/` (recurrence
-  77.9-78.2 yr at 200-25 m cells against the community 78.2 yr).
+  antiplane cycle suite, `visco_elastic/anti_plane_cycles/` (BP1-QD
+  over 3000 yr: 78.3 yr between events at 25 and 50 m cells; the codes
+  compared by Erickson et al., SRL 2020, gave about 78.3 to 78.8 yr).
+- `strike_slip_networks/` earthquake sequences on networks of strike-slip
+  faults, and studies of single faults: `antiplane_2d/` compares the
+  aging, slip and two-state slip laws on a 2-D antiplane fault, with a
+  benchmark against Cattania (2019) and a report
+  (`antiplane_2d/report/report.md`).
+- `fully_dynamic/` tests, benchmarks and notes of the fully dynamic
+  coseismic phases of rsf_solve (`-fd_mode`; manual: `rsf_solve_fd.md`).
+- `test_hmatrix/` accuracy and speed of the H-matrix packages, with rules
+  for choosing one.
+- `test_slider/` and `ode_2sv_rsf/` spring sliders: state evolution laws
+  and solvers on a single patch, and the nondimensional slider with two
+  state variables (Gu et al., 1984; Becker, 2000).
 - `visco_elastic/` all visco-elastic tests, benchmarks, literature
   comparisons and cycle runs (2-D antiplane, 2-D in-plane with
   gravity, 3-D uniform Maxwell against PSGRN/PSCMP), with one index,
@@ -101,17 +114,21 @@ interaction and static-kinematic, Coulomb-type cycle computations) and
 Their top-level drivers (`interact_main.c`, `rsf_solve.c`) and the code
 SHARED by both (geometry and fault input, Green's function evaluation
 wrappers, interaction-matrix assembly and compression, stress
-utilities) sit directly in `src/`, together with the rsf_solve modules
-(`rsf_*.c`) and the PETSc interface layer (`petsc_*.c`).  The
-subdirectories hold:
+utilities) sit directly in `src/`, together with the PETSc matrix layer
+(`petsc_matrix_operations.c`).  The subdirectories hold:
 
     src/interact/    the interact solver internals (activation and
                      rupture logic, boundary conditions, time stepping,
                      input/output, help text)
+    src/rsf_solve/   the rsf_solve modules: setup and options, friction
+                     and state evolution, IMEX, output, visco-elastic
+                     (rsf_ve.c) and fully dynamic parts (rsf_fd.c, fd*.c)
     src/green/       elastic Green's functions (Okada dc3d, triangular
                      and segment elements, TGF interfaces)
-    src/la_and_geo/  linear algebra and geometry helpers (SVD, NNLS,
-                     sparse solvers, projections; bundled SLATEC parts)
+    src/linear_algebra/  linear algebra (SVD, NNLS, sparse solvers;
+                     bundled SLATEC parts), H-matrix shims
+    src/geometry/    geometry helpers and projections
+    src/relax/       visco-elastic relaxation tools and their notes
     src/block/       the geodetic block-model (blockinvert) code
     src/util/        standalone utility programs built alongside the
                      main binaries

@@ -95,10 +95,10 @@ cycle cases in seas_bp_tests/bp3/ and visco_elastic/ve_cycle_demos/.
 
 6. SEAS BP1-QD community anchor (visco_elastic/anti_plane_cycles,
    run_cycles2d_test): the elastic antiplane benchmark of Erickson et
-   al. (SRL 2020) reproduces with zero tuning; recurrence 77.88 /
-   78.21 / 78.24 / 78.19 yr at 200 / 100 / 50 / 25 m cells against the
-   community-converged 78.2 yr, demonstrating RSF resolution
-   convergence explicitly (the suggested criterion ds < Lb/3 holds
+   al. (SRL 2020) reproduces with zero tuning; second recurrence interval 77.88 /
+   78.21 / 78.24 / 78.19 yr at 200 / 100 / 50 / 25 m cells (over
+   3000 yr 78.3 yr, the codes in that paper about 78.3 to 78.8), demonstrating
+   RSF resolution convergence explicitly (the suggested criterion ds < Lb/3 holds
    with margin).
 
 7. Experiment suite (visco_elastic/anti_plane_cycles, README_cycles2d.md):

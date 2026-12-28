@@ -147,8 +147,8 @@ from the generator matrix and finite-difference calibration.
    by tens of percent, found via exact-Erlang-chain cross-checks); the
    2-D antiplane cycle applications include the Savage-Prescott
    benchmark, BP5-style cycles, the Kato (2002) and Miyake & Noda
-   (2019) replications, and the SEAS BP1-QD elastic anchor (78.2 yr
-   community value reproduced).  Entry point:
+   (2019) replications, and the SEAS BP1-QD elastic anchor (78.3 yr
+   over 3000 yr; the codes of Erickson et al., 2020: about 78.3 to 78.8 yr).  Entry point:
    visco_elastic/anti_plane/README_ve_antiplane.md.  Items 1 (|M| = 1
    interior stresses plus sxx/syy/sxy) and 3 (-ve_prony_file) remain
    the open 3-D front; in-state h (step 4 proper) remains the

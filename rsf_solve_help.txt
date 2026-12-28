@@ -47,6 +47,11 @@ normal-stress evolution and limiter (for dip slip / nonplanar faults)
   -limit_sigma <bool>     clamp sigma to [min,max], as HBI limitsigma (default 0)
   -min_sigma <Pa>         limiter floor (default 1e6)
   -max_sigma <Pa>         limiter ceiling (default 300e6)
+  -rsf_debug_domain       print the elements that fail the state domain check (diagnosis)
+  -sigma_floor <Pa>       with -calc_sigma_dot: sigma does not decrease below this (QD and fully
+                          2-D dynamic phases; opening is not modelled; 3-D dynamic phases clip at 0
+                          instead); a cell that starts lower keeps its value; elements at the floor are
+                          counted and reported (default 1e6, 0 switches it off)
 
 state evolution
   -state_law n            state evolution law: 1 aging (default), 2 slip, 3 PRZ,
@@ -184,60 +189,111 @@ visco-elastic medium (rudimentary; details in src/rsf_solve/rsf_ve.c)
                           Not combined with -fd_mode; checkpoints are not
                           interchangeable between elastic and VE runs
 
-fully dynamic coseismic phases (first version; see rsf_solve_fd.md)
-  -fd_mode <0|1|-1>       1: march coseismic phases with inertia and wave propagation
-                          (space-time boundary integral, hereditary correction to the
-                          static operators), QD in between; -1: only report the switch
-                          crossings; 0: off (default, bit-identical QD runs)
-                          Restrictions: one MPI rank, no -ve_mode, aging law, 2-D
-                          elements forming straight, parallel runs of equal elements
-                          (full plane in-plane, full or half plane antiplane)
-  -fd_vsw <m/s>           switch QD to FD at this max slip rate (default 1e-3)
-  -fd_vback <m/s>         back to QD after max slip rate below this for one
-                          window (default 1e-4)
-  -fd_back_eps <f>        > 0 (3-D default 0.05): instead, back to QD once all slip rates change by less
-                          than this fraction over one window (default 0 = off)
-  -fd_back_vmax <m/s>     max slip rate allowed at that hand-back (default vsw/2)
-  -fd_tol <f>             history window tolerance (default 1e-2)
-  -fd_lmax <n>            cap on the window in fine time steps (default 0 = none)
-  -fd_cfl <f>             c_s dt / dx of the fine step (default 0.5)
+fully dynamic coseismic phases (details in rsf_solve_fd.md; defaults are the recommended settings)
+  -fd_mode <0|1|-1>       1: coseismic phases with inertia and waves (space-time boundary integral:
+                          static operators plus a hereditary correction), QD in between; -1: only
+                          report the switch crossings; 0: off (default; QD runs bit-identical)
+                          2-D: in-plane or antiplane, whole or half plane (in-plane half plane by
+                          exact reflected-wave tables), straight or polyline segments; 3-D: planar
+                          faults of squares, several planes, free surface by mirror, opening layer or
+                          virtual surface. Aging law, 2-D also slip law; not with -ve_mode or -rsf_two_state.
+                          MPI ranks and OpenMP threads (tables and history products)
+ switching between QD and FD
+  -fd_vsw <m/s>           switch QD -> FD when the max slip rate exceeds this (default 1e-3)
+  -fd_vback <m/s>         FD -> QD after the max slip rate stayed below this for one window (1e-4)
+  -fd_back_eps <f>        > 0: FD -> QD instead once every slip rate changed by less than this
+                          fraction over one window (quasi-steady; 0 = off, recommended 0.05 in 3-D)
+  -fd_back_vmax <m/s>     largest slip rate allowed at that hand-back (default vsw/2)
+  -fd_back_dyn <Pa>       3-D: FD -> QD once the FD traction equals the QD one to within this for
+                          -fd_back_nwin steps (default 10) and max v < vsw (3-D default 1e4, 2-D off)
+  -fd_reentry <f>         after a phase, the next opens only above f vsw until the peak rate has
+                          fallen below -fd_vback (3-D default 10, 2-D 1)
+  -fd_dt_restart <s>      first QD step after a phase (default 1e-2 in 3-D; 2-D: the step before the phase
+                          unless this is given)
+ time marching
+  -fd_cfl <f>             c_s dt / dx of the fine step (default 0.52 in-plane, 0.5 otherwise)
+  -fd_nl <0|1>            1: second-order marching (Noda, Sato and Kurihara 2020; default);
+                          0: the earlier first-order scheme
   -fd_xi <f>              variable step dt <= xi D_c / max v (default 0.25)
-  -fd_kmax <n>            largest step in fine steps, power of two (default 64)
-  -fd_et <f>              collocation offset in steps (default 1, end of step)
-  -fd_conv <0|1|2>        history convolution: 0 direct, 1 partitioned FFT,
-                          2 hybrid (default; about 3x the memory of 0)
-  -fd_conv_block <n>      partition length, power of two (default 0 = automatic)
-  -fd_nl <0|1>            1 (default): second-order time marching (Noda, Sato and Kurihara
-                          2020); 0: the earlier first-order scheme. See rsf_solve_fd.md
-  -fd_kmax3 <0|1>         3-D: 1 allows steps of several substeps (experimental, default 0);
-                          for 3-D speed use -fd_back_eps (quasi-steady hand-back)
-  -fd_layer <n>           3-D half space (vertical strike-slip fault reaching the surface):
-                          > 0 completes the mirror image with a layer of opening elements on
-                          the surface, +-n fault elements across the trace (default 0: off)
-  -fd_layer_m <m>         layer elements of dx/m (default 2); -fd_layer_margin <n> beyond the
-                          fault ends (default: as -fd_layer)
-  -fd_back_dyn <Pa>       3-D: hand back to QD once the fully dynamic traction equals the
-                          quasi-dynamic one to within this everywhere (and max V < vsw)
-                          for -fd_back_nwin steps (default 10); 3-D default 1e4, 2-D off
-  -fd_hs_static <0|1>     3-D half space, any fault geometry: whole-space elastodynamics with the
-                          exact half-space statics (no free-surface reflections; fd_plan.md G4)
-  -fd_reentry <f>         after a phase, open the next one only above f vsw until the peak
-                          rate has fallen below -fd_vback (3-D default 10, 2-D 1)
-  -fd_surface <0|1>       3-D half space: a planar fault of any dip (or 1 also for a vertical
-                          strike-slip fault) uses a full virtual free surface (three unknowns
-                          per surface element); -fd_surface_m (default 4: elements of dx/4),
-                          -fd_surface_ext (margin in fault elements, default the fault width);
-                          normal-stress changes need -calc_sigma_dot (exact static In);
-                          -fd_surface_grade <0|1> rows graded by distance to the fault (default 1);
-                          -fd_surface_extend <n> rows continuing the plane above the surface
-  -fd_coarse <0|1>        long steps (kmax substeps) start at multiples of kmax and,
-                          once a window holds only such steps, the history is summed
-                          over aligned blocks (exact, kmax times cheaper; default 1)
-  -fd_stations i,j,...    patch indices written during phases to fd_phase_<n>_st<i>.dat
-  -fd_gate_tol <f>        tolerance of the static check against Is/In (default 0.05)
+  -fd_kmax <n>            longest step in fine steps, a power of two (default 64)
+  -fd_coarse <0|1>        long steps start at multiples of kmax and the history over aligned blocks
+                          is summed with block kernels (exact, kmax times cheaper; default 1)
+  -fd_kmax3 <0|1>         3-D: allow steps of several substeps (experimental; default 0)
+ history window and 2-D tables
+  -fd_tol <f>             window tolerance: an entry's window ends where its lag increments stay
+                          below f times its static envelope (default 1e-2; in-plane half plane 1e-3;
+                          in-plane whole plane, pairs not parallel, e.g. curved: 1e-4)
+  -fd_hp_keep <0|1>       in-plane half plane: keep every lag of the reflected window whatever
+                          -fd_tol (default 1; 0 cuts them, too much slip on dipping faults)
+  -fd_tail <0|1>          in-plane dense tables: the increments beyond each window, with the
+                          large-time series to infinity, are added to its last kept lag (default 1;
+                          0 drops them, which made half-plane events 10 to 20 percent too small)
+  -fd_lmax <n>            cap on the window in fine steps (default 0 = none; in-plane with -fd_tail 1 not below
+                          10 S times over the largest distance on the faults)
+  -fd_ctol <f>            compression tolerance of the dense tables, relative to each entry's
+                          envelope (default 1e-5 fd_tol, 1e-7 without -fd_tol; 0 = no compression)
+  -fd_conv <0|2>          history convolution: 0 direct sum, 2 hybrid partitioned FFT (default;
+                          about 3x the memory of 0, results the same to roundoff)
+  -fd_conv_block <n>      partition length of -fd_conv 2, a power of two (default 0 = automatic)
+  -fd_gate_tol <f>        tolerance of the tables' statics against Is/In (default 0.05; abort at 5x)
   -fd_length_scale <m>    geometry unit in metres (default 1)
+  -fd_no_poly             2-D: keep straight runs; do not join short runs into polylines
+ free surface, 2-D in-plane half plane (reflected-wave tables)
+  -fd_hp_method <cdh|dwn> Cagniard-de Hoop (default, exact samples) or discrete wavenumbers
+  -fd_hpdwn_win <f>       reflected window in S times along the longest image path (default 1.5)
+  -fd_hp_mem <bytes>      memory for one block of receiver rows' reflected series (0: a quarter
+                          of the physical memory)
+ free surface, 3-D half space
+  -fd_layer <n>           vertical strike-slip fault reaching the surface: complete the mirror image
+                          with opening elements on the surface, +-n fault elements across the trace
+                          (default 0: mirror only); -fd_layer_m <m> elements of dx/m (2);
+                          -fd_layer_margin <n> beyond the fault ends (default: as -fd_layer)
+  -fd_surface <0|1>       a planar fault of any dip (1 also for a vertical strike-slip fault): full
+                          virtual free surface, three unknowns per surface element; normal-stress
+                          changes need -calc_sigma_dot. -fd_surface_m <m> elements of dx/m (4),
+                          -fd_surface_ext <n> margin in fault elements (the fault width),
+                          -fd_surface_grade <0|1> rows graded by distance (1), -fd_surface_extend <n>
+                          rows continuing the plane above the surface, -fd_surface_band <m> width
+                          of the surface across the strike (the plane's depth extent)
+  -fd_hs_static <0|1>     any geometry: whole-space dynamics with the exact half-space statics (no
+                          reflected waves; default 0)
+ output and safeguards
+  -fd_stations i,j,...    patch indices written during each phase to fd_phase_<n>_st<i>.dat
+                          (t, slip, slip rate, shear stress, max slip rate, substeps); the final
+                          slip of each phase goes to fd_phase_<n>_slip.dat
+  -fd_vmax_abort <m/s>    stop a 2-D phase when a slip rate is non-finite or above this (1e3)
   -fd_max_steps <n>       abort a phase after this many steps (default 2e6)
-  -fd_dt_restart <s>      first QD step after a phase (default 1e-2)
+
+fully dynamic phases: development, checks and diagnostics (not needed for production runs)
+  -fd_profile <0|1>       time the history, static, solve and push parts of each phase
+  -fd_verbose <0|1>       table set-up details (DWN blocks and frequencies)
+  -fd_et <f>              collocation offset in steps (default 1, end of step; first-order scheme)
+  -fd_reorder <0|1>       reverse Cuthill-McKee order of the band of the step operators (default 1)
+  -fd_force_dense <0|1>   dense tables also for parallel straight pairs (default 0)
+  -fd_poly_full <0|1>     dense pairs computed over the full window before compression (default 0)
+  -fd_ct_explicit <n>     lags kept explicit in the compressed tables (default: the code's choice)
+  -fd_hpcdh_every <0|1>   Cagniard-de Hoop: every lag evaluated, no anchors (default 0)
+  -fd_hpcdh_nohead <0|1>  Cagniard-de Hoop: leave out the S-P-S head wave (default 0; a check)
+  -fd_sig_maxit <n>       2-D: most friction solves per step until the normal stress agrees with
+                          its slip rates to 1e-4 (default 12; 1: once, as before 2026-12-23)
+  -fd_hpdwn_q <n>         DWN: time refinement (4); -fd_hpdwn_eva <f> evanescent cutoff (25);
+                          -fd_hpdwn_wit <f> omega_I T (18); -fd_hpdwn_mem <bytes> block memory
+  -fd_mpi_allrows         every MPI rank builds all table rows (a check of the row split)
+  -fd_table_hash          print a hash of all 2-D tables (the same on any number of ranks)
+  -fd_table_statics <0|1> 3-D: the tables' own statics instead of Is (experiments)
+  -fd_dump_mode <m/s>     write all slip rates once when one first exceeds this
+  -fd_debug               state and step diagnostics of the phases
+  -fd_debug_reentry       check the state handed back to QD
+  -fd_nk <0|1>            3-D long steps by Newton-Krylov (experimental)
+  -fd_strips <0|1>        3-D: surface strips also for planes with a shared strike
+  -fd_force_msurf         3-D: the several-fault surface path even where not needed
+  -fd_surf_trim <m>       3-D: virtual surface only within this distance of the traces
+  3-D solver internals: -fd3d_kdamp <f> (0.5), -fd3d_active <0|1> (1), -fd3d_dp <0|1> (1),
+       -fd3d_dp_tol <f> (1e-10), -fd3d_corners <0|1> (1), -fd_strips_solver <lu|circ|bj> (by size),
+       -fd_strips_trim <0|1> (1), -fd_surf_jacobi <0|1> (0), -fd_surf_aa <0|1> (1),
+       -fd_msurf_cut <m>, -fd_msurf_taper <m>; diagnostics -fd3d_debug, -fd_debug_iters,
+       -fd_strips_diag, -fd3d_dp_diag <0|1>, -fd3d_dump <file>
+  test drivers only (fd3d_test): -fd3d_nk, -fd3d_h6_junction, -fd3d_h6_gap
 
 interaction-matrix backend
   -use_hmatrix <0..5>     0 dense (default) 1 HTOOL 2 H2OPUS 3 HACApK 4 hmmvp 5 BigWham
@@ -285,15 +341,15 @@ output files (change filename in includes/filenames.h)
 
 examples
   strike-slip BP5 at 2 km, dense, with an event catalog:
-    bin/rsf_solve -geom_file geom_bp5_2km.in -rsf_file rsf_bp5_2km.dat \
+    rsf_solve -geom_file geom_bp5_2km.in -rsf_file rsf_bp5_2km.dat \
        -rsf_ic_file ic_bp5_2km.in -rsf_dc_file dc_bp5_2km.in \
        -sigma_init 25e6 -dc 0.14 -stop_time_yr 240 -rsf_catalog
   dip-slip thrust with evolving normal stress, hmmvp backend:
-    bin/rsf_solve -geom_file geom_thrust.in -rsf_file rsf_thrust.dat -rsf_ic_file ic_thrust.in \
+    rsf_solve -geom_file geom_thrust.in -rsf_file rsf_thrust.dat -rsf_ic_file ic_thrust.in \
        -sigma_init 58e6 -dc 0.02 -rsf_slip_mode 1 -calc_sigma_dot -limit_sigma \
        -use_hmatrix 4 -hmmvp_tol 1e-4 -rsf_catalog
   SEAS BP1 (2-D antiplane half plane) with fully dynamic coseismic phases:
-    bin/rsf_solve -geom_file geom_bp1.in -rsf_file rsf_bp1.dat -rsf_ic_file ic_bp1.in \
+    rsf_solve -geom_file geom_bp1.in -rsf_file rsf_bp1.dat -rsf_ic_file ic_bp1.in \
        -dc 0.008 -sigma_init 50e6 -vpl 1e-9 -stop_time_yr 520 -fd_mode 1 -fd_lmax 6000
-       (inputs and the full option set: fully_dynamic/c_port/run_bp1_fd.sh)
+       (inputs and the full option set: fully_dynamic/benchmarks/run_bp1_fd.sh)
 

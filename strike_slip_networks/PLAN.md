@@ -658,7 +658,8 @@ of Cattania 2019); slip law, one and two state variables, periodic full
 ruptures up to W/h* 32 and 16. W/h* 64 and two-state runs above 16 to
 do.
 
-2-D antiplane checks (antiplane_2d/README.md): Wu & Chen's centre- to
+2-D antiplane checks (first results; superseded by antiplane_2d/README.md
+and antiplane_2d/report/report.md): Wu & Chen's centre- to
 side-origin transition and Cattania's two-ruptures-per-cycle regime at
 W/L_inf 13 are reproduced with the aging law; partial ruptures appear
 at a smaller W/hc than in Wu & Chen; with the slip law both the move of

@@ -230,11 +230,11 @@ sizes.
   this smooth Okada operator, so a loose ztol already gives high accuracy.
 
 These recommendations are now the defaults in `set_hmat_defaults_and_options`
-(`src/petsc_interact.c`), shared by `compress_interaction_matrix`, the PETSc
+(`src/petsc_matrix_operations.c`), shared by `compress_interaction_matrix`, the PETSc
 matvec path, and `rsf_solve` (via `rsf_init`): hmmvp `inorm=1` (block-local) at
 `tol=1e-3`, `eta=3`; HTOOL `eta=3` (previously 100) at `epsilon=1e-4`; HACApK
 `inorm=3` at `ztol=1e-4`, `eta=2`. Any of these can still be overridden on the
-command line. `bp5/run_new_tests` applies the same per-package modes for cycle
+command line. `seas_bp_tests/bp5/run_new_tests` applies the same per-package modes for cycle
 comparisons (it now uses HACApK `inorm=3` rather than the absolute mode 1).
 
 ## How to reproduce

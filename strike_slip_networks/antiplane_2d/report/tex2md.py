@@ -9,7 +9,8 @@ s = open("report.tex").read()
 s = re.sub(r"\\input\{(\w+)\}", lambda m: open(m.group(1) + ".tex").read(), s)
 s = re.sub(r"(?m)^%.*\n", "", s)
 bib = {}
-for m in re.finditer(r"@\w+\{(\w+), author=\{(.*?)\}, title=\{(.*?)\}, journal=\{(.*?)\}, volume=\{(.*?)\}, pages=\{(.*?)\}, "
+for m in re.finditer(r"@\w+\{(\w+), author=\{(.*?)\}, title=\{(.*?)\}, (?:journal|booktitle)=\{(.*?)\}, "
+                     r"(?:series=\{.*?\}, )?volume=\{(.*?)\}, pages=\{(.*?)\}, (?:publisher=\{.*?\}, )?(?:address=\{.*?\}, )?"
                      r"year=\{(\d+)\}, doi=\{(.*?)\}\}", open("refs.bib").read()):
     k, au, ti, jo, vo, pa, yr, doi = m.groups()
     last = [q.split(",")[0].strip() for q in au.split(" and ")]

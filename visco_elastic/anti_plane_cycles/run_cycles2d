@@ -7,7 +7,7 @@
 # usage:
 #   run_cycles2d profile ds_km D_km nfault spacing_km tM_yr H_km stop_yr outdir [extra rsf_solve options]
 #
-#   profile     bp1 (SEAS BP1-QD friction) or bp5 (BP5-flavored, seeded)
+#   profile     bp1 (SEAS BP1-QD friction), bp2 (BP2-QD, half the dc) or bp5 (BP5-flavored, seeded)
 #   ds_km       cell size [km] (bp1: <= 0.1 recommended; bp5: <= 0.5)
 #   D_km        fault depth extent [km]
 #   nfault      number of parallel faults
@@ -46,7 +46,7 @@ sdir=`pwd`
 # frame cadence: the bp5 profile runs ~6 accepted steps/yr interseismically,
 # bp1 (dc = 8 mm) runs orders of magnitude more; scale the default so both
 # give a few-year interseismic sampling that densifies through events
-if [ "$profile" = "bp1" ];then deffint=400; else deffint=20; fi
+if [ "$profile" = "bp1" -o "$profile" = "bp2" ];then deffint=400; else deffint=20; fi
 fint=${FIELD_INT-$deffint}
 rtol=${RTOL-1e-4}
 

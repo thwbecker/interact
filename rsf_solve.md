@@ -188,10 +188,10 @@ rsf state is global.
 | file | role | key routines |
 |----|----|----|
 | `src/rsf_solve.c` | driver | `main`; `rsf_solve_run` (geometry, interaction matrices, backslip loading, initial conditions, TS setup, solve, teardown); `rsf_event_function` (slip-rate threshold crossing for event onset/arrest) |
-| `src/rsf_init.c` | setup | `init_medium_rsf` (allocate `medium->rsf`, set `dim`); `rsf_get_settings` (all option parsing, unit conversions, defaults, H-matrix backend selection) |
-| `src/rsf_engine.c` | physics | `vel_from_rsf` (invert the regularized friction law for slip rate); `rsf_state_rate` (the state evolution rate for all five laws, with optional analytic partial derivatives; the single place a new law is added, shared by both integrator paths); `rsf_compute_vel_and_stressing` (fill the slip-rate vector from the state and apply the `Is` and, if enabled, `In` matvecs; shared by both paths); `rsf_ODE_RHSFunction` (the monolithic quasi-dynamic RHS used by the default explicit integrator, where the backslip `sinc` loading enters); `rsf_domain_check` (per-step validity gate) |
-| `src/rsf_imex.c` | IMEX variant (`-imex`) | `rsf_IMEX_RHSFunction` (explicit part: matvec stressing rates and the non-stiff local terms); `rsf_IMEX_IFunction` (implicit part: state evolution and the radiation-damping correction, purely local, no matvec); `rsf_IMEX_IJacobian` (exact analytic per-cell block Jacobian); `rsf_IMEX_setup` (switch a TS to ARKIMEX with these functions, create the block-diagonal Jacobian matrix, set the `imex_` options prefix and stage-solver defaults); `rsf_IMEX_set_stage_solver` (assert the exact block stage solve after the options pass) |
-| `src/rsf_output.c` | output | `rsf_init_monitor_and_event` and `rsf_finalize_monitor_and_event` (set up and tear down the TS monitor, event detector, gather, and output files); `rsf_TS_Monitor` (state-change logging to `rsf_monitor.dat`, per-frame field output and its `rsf_vel.times` index, optional per-group GMT slip-rate fields); `rsf_post_event`; and the field-output group helpers (`rsf_build_groups`, `rsf_group_coords`, `rsf_write_group_geometry`, `rsf_free_groups`, `rsf_dcmp`) |
+| `src/rsf_solve/rsf_init.c` | setup | `init_medium_rsf` (allocate `medium->rsf`, set `dim`); `rsf_get_settings` (all option parsing, unit conversions, defaults, H-matrix backend selection) |
+| `src/rsf_solve/rsf_engine.c` | physics | `vel_from_rsf` (invert the regularized friction law for slip rate); `rsf_state_rate` (the state evolution rate for all five laws, with optional analytic partial derivatives; the single place a new law is added, shared by both integrator paths); `rsf_compute_vel_and_stressing` (fill the slip-rate vector from the state and apply the `Is` and, if enabled, `In` matvecs; shared by both paths); `rsf_ODE_RHSFunction` (the monolithic quasi-dynamic RHS used by the default explicit integrator, where the backslip `sinc` loading enters); `rsf_domain_check` (per-step validity gate) |
+| `src/rsf_solve/rsf_imex.c` | IMEX variant (`-imex`) | `rsf_IMEX_RHSFunction` (explicit part: matvec stressing rates and the non-stiff local terms); `rsf_IMEX_IFunction` (implicit part: state evolution and the radiation-damping correction, purely local, no matvec); `rsf_IMEX_IJacobian` (exact analytic per-cell block Jacobian); `rsf_IMEX_setup` (switch a TS to ARKIMEX with these functions, create the block-diagonal Jacobian matrix, set the `imex_` options prefix and stage-solver defaults); `rsf_IMEX_set_stage_solver` (assert the exact block stage solve after the options pass) |
+| `src/rsf_solve/rsf_output.c` | output | `rsf_init_monitor_and_event` and `rsf_finalize_monitor_and_event` (set up and tear down the TS monitor, event detector, gather, and output files); `rsf_TS_Monitor` (state-change logging to `rsf_monitor.dat`, per-frame field output and its `rsf_vel.times` index, optional per-group GMT slip-rate fields); `rsf_post_event`; and the field-output group helpers (`rsf_build_groups`, `rsf_group_coords`, `rsf_write_group_geometry`, `rsf_free_groups`, `rsf_dcmp`) |
 | `src/includes/rsf.h` | header | the output/grid/settings structs (`rsf_out_ctx`, `rsf_group_grid`, `rsf_solve_settings`), the rsf prototypes, and the single shared `rsf_par_static` (the geometry pointer the domain check reads) |
 
 The build links all four objects via `RSF_SOLVE_OBJS` in the makefile:
@@ -248,21 +248,23 @@ The groups, in the order `-h` prints them, are:
 - normal-stress evolution and limiter: `-calc_sigma_dot`,
   `-sigma_dot_interact` (0: normal stress from the loading rates only,
   without the change from slip on the faults), `-limit_sigma`,
-  `-min_sigma`, `-max_sigma`.
+  `-min_sigma`, `-max_sigma`, `-sigma_floor` (with `-calc_sigma_dot`: lower bound of the
+  normal stress, default 1 MPa, 0 switches it off).
 - state evolution: `-state_law` (1 aging, the default; 2 slip; 3 PRZ; 4 Sato;
   5 Kato and Tullis; see the law notes at the end of this file),
   `-vmin_state`, and the optional second state variable `-rsf_two_state`,
   `-rsf_b2`, `-rsf_dc2` (see below).  The gated-law parameters (sato_beta, kt_vc) currently have
   compile-time defaults only (1e-2 and 1e-2 v0) and are not yet runtime
   options.
-- time stepping: `-rtol`, `-atol_slip`, `-dt_init`, `-dt_max`, `-stop_time_yr`,
+- time stepping: `-rtol`, `-atol_slip`, `-atol_psi` (loosen only with `-imex`), `-dt_init`, `-dt_max`, `-stop_time_yr`,
   `-imex` to switch from the default explicit Runge-Kutta to the IMEX
   (ARKIMEX) formulation (see the IMEX section below; its stage solvers are
   tunable under the `imex_` options prefix, e.g. `-imex_ksp_type`), and
   `-domain_check_max_reject` (abort after that many CONSECUTIVE
   out-of-domain trial steps, default 5000, `<= 0` disables; such rejection
   storms bypass the PETSc rejection limits and previously could grind a run
-  indefinitely).  One solver caution from the slider benchmark, specific to
+  indefinitely), and `-domain_check_vmax` (> 0: also reject trial states with a
+  slip rate above this; default off).  One solver caution from the slider benchmark, specific to
   the configurations tested there: the 5dp method showed a failure band at
   loose tolerances (rtol 1e-4 to 1e-5), dying at nucleation in exactly such
   storms, and generally runs at a much higher rejection rate than 3bs, which
@@ -273,6 +275,7 @@ The groups, in the order `-h` prints them, are:
   `-vel_event`, `-vel_event_hyst`, `-event_tmin_yr`.
 - optional outputs (all default off): `-rsf_catalog`, `-rsf_rupture_time`,
   `-slip_budget`, `-rupture_vth`, `-field_step_interval`, `-field_tmin_yr`,
+  `-field_stress` and `-field_slip` (stress and slip frames with the slip-rate frames),
   `-slip_line_dt_yr`, `-rsf_monitor_by_group`, the per-station series
   `-rsf_stations` and the all-cell binary series `-rsf_series_file` with
   its sampling options (`-rsf_series_dt_yr`, `-rsf_series_vdense`,
@@ -282,7 +285,9 @@ The groups, in the order `-h` prints them, are:
   sampling).
 - interaction-matrix backend: `-use_hmatrix` (0 dense, 1 HTOOL, 2 H2OPUS,
   3 HACApK, 4 hmmvp, 5 BigWham) and the per-backend tolerance and admissibility
-  knobs (`-hacapk_ztol`, `-hmmvp_tol`, and so on).
+  knobs (`-hacapk_ztol`, `-hacapk_eta`, `-hacapk_inorm`; `-hmmvp_tol`, `-hmmvp_eta`,
+  `-hmmvp_inorm`, `-hmmvp_nthreads`; `-bigwham_eps_aca`, `-bigwham_eta`, `-bigwham_leaf`,
+  `-bigwham_nthreads`; H2OPUS: `-eta`, `-leafsize`, `-basisord`).
 
 Relevant PETSc options include `-ts_rk_type`, `-ts_adapt_type`, `-ts_max_steps`,
 `-ts_monitor`, `-log_view`, `-mat_htool_compressor`, and `-options_file`. The
@@ -295,7 +300,7 @@ is in `rsf_solve_help.txt`.
 
 The state is carried in the regularized variable `psi`, with
 `v = 2 v0 exp(-psi/a) sinh(tau/(sigma a))`. Five evolution laws are available,
-all implemented in one place, `rsf_state_rate` in `src/rsf_engine.c` (together
+all implemented in one place, `rsf_state_rate` in `src/rsf_solve/rsf_engine.c` (together
 with their analytic partial derivatives, which the IMEX path uses), so both
 integrator paths see identical formulas. Throughout, `Omega = |v| theta/dc`
 with `theta = (dc/v0) exp((psi-f0)/b)`, so `Omega = 1` is the classical steady
@@ -354,7 +359,10 @@ five entries per patch: the total `psi` (so that all output and event code
 reads the friction state unchanged), `tau`, `sigma`, slip, and
 `psi2 = f0 + phi2` (stored with the `f0` offset so that the relative error
 control sees a value of order `f0`); the second variable starts at steady
-state for the initial velocity. The law code is `rsf_state_rate_bd()` in
+state for the initial velocity. The critical stiffness of a spring slider
+with this law and the slip law is eq. 12b of Gu et al. (1984); in eq. 10 of
+Becker (2000) the plus sign before the square root is missing in print, and
+the codes here have the correct form. The law code is `rsf_state_rate_bd()` in
 `rsf_engine.c`, called with `(b, dc)` for the first and `(b2, dc2)` for the
 second variable. Not implemented with `-imex` or `-fd_mode` (stops with an
 error). The all-cell series then carries `log10 theta2` as a sixth field and
@@ -381,7 +389,7 @@ system-event onset in `rsf_events.dat` and the slip-rate trace in
 The split matches the predecessor to about 1e-4 yr over a 234 yr interval, which
 is time-step accumulation at the ULP level rather than a physics difference, and
 tracks HBI to within roughly 0.14 yr (about 0.06 percent), the same agreement
-documented for the pre-split code (`seas_bp_tests/bp5/README.md`, `bp5_physics_crosscheck.md`).
+documented for the pre-split code (`seas_bp_tests/bp5/README.md`).
 The slip-rate traces overlay across the seeded event near t = 0, the interseismic
 plateau at the plate rate (log10 of max slip rate near -9), and the first
 spontaneous event near 234 yr (`bp5_rsf_vs_hbi_split.png`). This is specific to
@@ -430,7 +438,7 @@ HACApK `ztol` 1e-4, HTOOL `epsilon` 1e-4 and hmmvp `tol` 1e-3 with
 `src/petsc_matrix_operations.c` and `test_hmatrix/hmat_backend_evaluation.md`,
 which also has timings for 2-D antiplane faults.)
 
-The HACApK and HTOOL tolerance defaults in `petsc_interact.c` were loosened to the
+The HACApK and HTOOL tolerance defaults (now in `src/petsc_matrix_operations.c`) were loosened to the
 matched ~1e-6 accuracy band:
 
 ```
@@ -550,7 +558,7 @@ not be read as universal.
 
 ## Parallel scaling (MPI)
 
-Measured with `scripts/bench_hmatrix.sh` on a 24-core node (np=48 uses
+Measured with `seas_bp_tests/bp5/bench_hmatrix.sh` on a 24-core node (np=48 uses
 hyperthreads), BP5 1 km / 4000 cells, short timing run (~357 steps, no event).
 `step` is the matvec-bound time-stepping cost; `total` includes assembly.
 
@@ -729,7 +737,7 @@ way, measure for your actual workload:
 So treat HACApK as the starting point, but for a single large model on a many-core
 or multi-node allocation, especially a long one, benchmark dense and HTOOL(ACA)
 at the target size, rank count, *and* representative step count with
-`scripts/bench_hmatrix.sh` rather than assuming. It is also worth trying the
+`seas_bp_tests/bp5/bench_hmatrix.sh` rather than assuming. It is also worth trying the
 MPI+OpenMP hybrid: HACApK's matvec is OpenMP-threaded, and the rank counts where it
 flattened are exactly where threads-per-rank may help.
 
@@ -844,8 +852,8 @@ unaffected.
 ### Verification
 
 On the BP5 2 km dense test to a few years (long enough for the seeded event 1 to
-arrest), the standalone reducer unit test (`test_hmatrix/catalog_unit_test.c`,
-compiled and run outside the interact build) reproduces the catalog arithmetic
+arrest), a standalone unit test of the reducer (compiled outside the interact build,
+not in the repository) reproduces the catalog arithmetic
 (mean/max coseismic slip, signed stress drop, ruptured area, `M0`/`Mw`, peak slip
 rate, and the initiation-referenced rupture time) against hand-computed values,
 including the degenerate no-rupture case. The end-to-end run produces a coherent
@@ -886,7 +894,7 @@ BP5 2 km is byte-identical in `rsf_events.dat` and the event catalog).
 
 ### Thrust test and validation
 
-`thrust/make_thrust.py` generates a surface-breaking, listric thrust in the
+`seas_bp_tests/bp_thrust/make_thrust.py` generates a surface-breaking, listric thrust in the
 spirit of Ozawa et al. (2023): about 50 km along strike and 20 km down the
 (curved) dip path, with the dip tapering from 30 degrees at the surface to 10
 degrees at depth, following the `calc_quad_base_vecs` convention (for strike 0
@@ -902,7 +910,7 @@ dip runs 30 to 10 degrees, and the along-strike extent is 50 km centred on the
 origin.
 
 The normal-stress path was validated as an on/off contrast on the 2 km thrust
-with `-rsf_slip_mode 1` (`thrust/test_thrust.sh`): with `-calc_sigma_dot` the
+with `-rsf_slip_mode 1` (`seas_bp_tests/bp_thrust/test_thrust.sh`): with `-calc_sigma_dot` the
 `In` matrix is built and the normal stress moves away from the uniform 58 MPa as
 the seed slips (a spread of about 1.2 MPa on this coarse mesh, with both clamping
 and unclamping, consistent with dip slip on a bending, surface-breaking fault);
@@ -1074,9 +1082,9 @@ analytic state update outside the TS framework.
 
 ### File and interface notes
 
-The IMEX code lives in `src/rsf_imex.c` (see the source layout table above);
+The IMEX code lives in `src/rsf_solve/rsf_imex.c` (see the source layout table above);
 the state laws themselves are in the shared `rsf_state_rate` in
-`src/rsf_engine.c`, together with their analytic partial derivatives, so a new
+`src/rsf_solve/rsf_engine.c`, together with their analytic partial derivatives, so a new
 evolution law is added in exactly one place and both integrator paths pick it
 up.  The `use_imex` flag lives in `rsf_solve_settings`, the per-run fields
 (`imex_cap_efolds`, reserved for the parked stage-solver work) in

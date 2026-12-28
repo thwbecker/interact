@@ -39,19 +39,23 @@ regularised at low slip rate, with the aging law $\dot\theta=1-v\theta/d_c$ or t
 | $v_{pl}=v_0$, $f_0$ | $10^{-9}$ m/s, 0.6 |
 | event threshold | 0.1 m/s |
 
-For two state variables with the slip law the state term is the sum of two, with $b_1+b_2=b$ and $d_{c1}/d_{c2}=0.2$. The ratio $b_2/b_1$ and $d_{c1}$ are chosen so that both the critical stiffness and the fracture energy are those of the slip law with one state variable. This is possible only for $a/b$ between about 0.17 and 0.83.
+For two state variables with the slip law (Gu et al., 1984) the state term is the sum of two, with $b_1+b_2=b$ and $d_{c1}/d_{c2}=0.2$. The ratio $b_2/b_1$ and $d_{c1}$ are chosen so that both the critical stiffness and the fracture energy are those of the slip law with one state variable. The critical stiffness of a spring slider with this law is, from eq. 12b of Gu et al. (1984) in the scaling of Becker (2000),
+
+$$\frac{k_{cr}d_{c1}}{a\sigma}=\frac{\beta_1-1+\rho\left[2\beta_1+(\beta_2-1)(2+\rho)\right]+\left\{4\rho^2(\beta_1+\beta_2-1)+\left[\beta_1-1+\rho^2(\beta_2-1)\right]^2\right\}^{1/2}}{2(1+\rho)},\qquad(2)$$
+
+with $\beta_i=b_i/a$ and $\rho=d_{c1}/d_{c2}$. In eq. 10 of Becker (2000) the plus sign before the square root is missing in print; the value given there, 0.08028 for $\beta_1=1$, $\beta_2=0.84$, $\rho=0.048$, is that of eq. 2. The eigenvalues of the linearised slider equations give the same critical stiffness for all runs used here. The matching is possible only for $a/b$ between about 0.17 and 0.83.
 
 ### 2.2 Lengths
 
 We use $L_b=\mu d_c/(b\sigma)$ and the nucleation half-length for the aging law at $a/b$ above about 0.5 (Rubin and Ampuero, 2005),
 
-$$L_\infty=\frac{L_b}{\pi(1-a/b)^2}.\qquad(2)$$
+$$L_\infty=\frac{L_b}{\pi(1-a/b)^2}.\qquad(3)$$
 
 Rubin and Ampuero (2005) find two regimes. For $a/b<0.3781$ the state variable has no time to heal or to reach steady state while slip runs away ($v\theta/d_c\gg1$); slip then accelerates on a patch of fixed half-length $1.3774\,L_b$, whatever the value of $a$. For larger $a/b$ the patch expands towards $L_\infty$, which is a good approximation above about 0.5. For small $a/b$, $L_\infty$ is shorter than $1.3774\,L_b$ and is not the nucleation length. We call the larger of the two $L_{nuc}$; it changes from one to the other at $a/b=0.52$, which is a simplification of the transition. For the slip law these are reference lengths only: its nucleation zone is smaller and shrinks as slip accelerates (Ampuero and Rubin, 2008).
 
 ### 2.3 Numerical method and definitions
 
-The runs use `rsf_solve` of the `interact` package, a boundary element code with adaptive Runge-Kutta time steps. For larger faults the interaction matrix is compressed (relative tolerance $10^{-3}$); dense and compressed matrices gave the same sequences where both were tried. In an independent test, the community benchmark BP1-QD, the recurrence time converges to 78.2 years. Fully dynamic (FD) runs compute the same fault with inertia and wave propagation during ruptures.
+The runs use `rsf_solve` of the `interact` package, a boundary element code with adaptive Runge-Kutta time steps. For larger faults the interaction matrix is compressed (relative tolerance $10^{-3}$); dense and compressed matrices gave the same sequences where both were tried. Two community benchmarks for this geometry were computed with the published parameters (Erickson et al., 2020). In BP1-QD, with full ruptures only, the time between earthquakes over 3000 years is 78.3 years for cells of 25 and 50 m; the codes compared there gave about 78.3 to 78.8 years. In BP2-QD, with alternating partial and full ruptures, there are 21 earthquakes in 1200 years for cells of 25, 50 and 100 m, and 103.5 years between the large ones at 25 m. Two of the codes compared there, one of them that of Cattania (2019), gave 21 at 25 and 50 m, and 21 and 23 at 100 m. Fully dynamic (FD) runs compute the same fault with inertia and wave propagation during ruptures.
 
 Cells are at most $\min(L_\infty,L_b)/7.7$ for the aging law, the rule of Cattania, and half of that for the slip law. The slip law needs the finer cells: with the coarser ones partial ruptures appeared one step in size too early at $a/b$ 0.5 and 0.625. The smallest sizes with partial ruptures were then repeated with cells half as large again. This moved two onsets: at $a/b$ 0.75 the partial ruptures of the slip law at $W/L_\infty=90$ were numerical, and at $a/b$ 0.2 those of the two-state law at 512 did not occur from the standard start.
 
@@ -65,7 +69,7 @@ Fig. 2a of Cattania (2019) shows the number of earthquakes per cycle for all her
 
 In all her simulations $a-b$ of the creeping part equals $b-a$ of the locked part (section 6 of her supporting information), and it does so in all runs of this section. The maps of section 4 have $a-b=0.005$ in the creeping part instead. The two are the same only at $a/b=0.75$, $b=0.02$, so that the maps are a comparison with her Fig. 2a only there.
 
-**Which length.** Her $L_\infty$ is larger than ours. For $a/b=0.75$, $b=0.02$ it is 20.5 m from her Fig. 1 and the sizes in her text, and the values in her Fig. S2 are 1.31 to 1.34 times those of eq. 2 with $\mu=30$ GPa. This corresponds to a modulus of 40 GPa, which she does not state. We therefore ran two sets. In the first the faults have her width in metres and $\mu=30$ GPa, so that $W/L_\infty$ in our units is $4/3$ of hers. In the second $W/L_\infty$ in our units equals hers. In a third, smaller set the modulus was 40 GPa in the simulations as well; it gives almost the same sequences as the second (Table 3).
+**Which length.** Her $L_\infty$ is larger than ours. For $a/b=0.75$, $b=0.02$ it is 20.5 m from her Fig. 1 and the sizes in her text, and the values in her Fig. S2 are 1.31 to 1.34 times those of eq. 3 with $\mu=30$ GPa. This corresponds to a modulus of 40 GPa, which she does not state. We therefore ran two sets. In the first the faults have her width in metres and $\mu=30$ GPa, so that $W/L_\infty$ in our units is $4/3$ of hers. In the second $W/L_\infty$ in our units equals hers. In a third, smaller set the modulus was 40 GPa in the simulations as well; it gives almost the same sequences as the second (Table 3).
 
 The time between full ruptures distinguishes them (Table 2): with her width in metres it agrees with her Fig. S4 at all seven sizes, and in the other two sets it is 16 to 20 percent too short at $W/L_\infty$ of 3.2 and 13. The simplest reading is that her simulations have an antiplane modulus of 30 GPa and that 40 GPa is used only in $L_\infty$. A plane strain modulus $\mu/(1-\nu)$ with $\nu=0.25$ would be 40 GPa. This is our inference and needs to be confirmed. Below, $W/L_\infty$ is as she gives it.
 
@@ -145,6 +149,8 @@ The time between full ruptures distinguishes them (Table 2): with her width in m
 
 **Creeping part.** The friction of the creeping part has the strongest effect. At $b=0.02$ a value of $a-b=0.005$ in all cases, in place of the mirrored one, gives hers in all four cases that differ; at $b=0.01$ a value of 0.02 does so in four of six. At $a/b=0.825$, $W/L_\infty=47.7$, where the mirrored value is only 0.00175, all three values tried (0.005, 0.01 and 0.02) give about her 4 earthquakes per cycle. A creeping part with one value of $a$ (0.025) for all simulations would have $a-b$ of 0.005 and 0.015 for the two $b$. We tested this on further cases, chosen before they were computed. At $b=0.02$ it is further from hers than the mirrored value at $a/b=0.15$, $W/L_\infty=150$ (2.97, hers 3.53, mirrored 3.51) and at $a/b=0.9$, $W/L_\infty=8.13$ (1.20, 1.43, 1.46), and at $a/b=0.6$, $W/L_\infty=133$ (3.00, 3.91, 3.46), equal at $a/b=0.3$, $W/L_\infty=204$, and closer at $a/b=0.15$, $W/L_\infty=297$ (3.96, 4.14, 5.00) and at $a/b=0.9$, $W/L_\infty=16.6$ (2.29, 2.40, 2.00), so these six cases do not favour either. At $b=0.01$ it gives 7.85 at $a/b=0.375$, $W/L_\infty=164$ (hers 4.02, mirrored 4.00), and over all cases of this $b$ the numbers agree no better: 9 of 14 within 25 percent, against 10 of 14. We therefore do not take it as the explanation. It would also contradict her statement that $a-b$ is mirrored in all simulations. The single value 0.005 for both $b$ agrees better with hers than the mirrored one over the cases computed with both (31 against 28 of 36 within 25 percent, 72 of 74 against 69 of 73 in the same class), but at $b=0.01$ it gives hers in only one of the six cases that differ, and most of these cases had been seen before it was considered. A creeping part twice as long, with the mirrored $a-b$, gives hers in three of the nine cases ($a/b=0.225$, $W/L_\infty=62.8$; 0.3 at 12.5; 0.525 at 11.6), but takes away the partial ruptures at $a/b=0.45$, $W/L_\infty=15.6$ and at 0.6, 8.2, where both studies had them. Over all cases computed with both, the agreement is no better: 65 of 69 in the same class against 64 of 68, and 23 of 29 within 25 percent against 24 of 31. Her 4 earthquakes per cycle at $a/b=0.525$, $W/L_\infty=46.1$ and at $a/b=0.675$, $W/L_\infty=41.9$ are not reproduced by any of the changes; the most we find is 2 and 3.
 
+**Another test of the two codes.** In the community benchmark BP2-QD (Erickson et al., 2020), with $a/b=0.67$, both codes give the same alternation of partial and full ruptures and the same number of earthquakes. There the creeping part, the modulus and the wave speed are prescribed. This speaks against a general difference between the codes. It does not test where the number of earthquakes per cycle jumps: its size is about 23 in $W/L_\infty$ of Cattania, and at $a/b=0.675$ both studies have two earthquakes per cycle at 22.
+
 **Summary of the benchmark.** The two codes agree in the kind of sequence, in how the number of earthquakes per cycle grows with $W/L_\infty$, and in the time between full ruptures. The exact size of a transition agrees to within a factor of two but not better for some series, and the reason is not known. Changes of the creeping part that leave the locked part as it is move the transitions by a similar amount.
 
 ![bench_cattania.png](../bench_cattania.png)
@@ -195,7 +201,7 @@ The antiplane faults of Barbot (2019) are loaded from both ends, so that half th
 
 **Which length.** No single length collapses the onset (Fig. 3). For the aging law it varies by a factor of about 5 in $W/L_\infty$, and is nearly constant, 12 to 17, in $W/L_b$ for $a/b\le0.5$. $W/L_{nuc}$ does best, 5.7 to 12.5 for all $a/b$, as expected if the two nucleation regimes of Rubin and Ampuero (2005) apply. For the slip law no length was found that gives one value.
 
-**Two state variables.** Once matched in critical stiffness and fracture energy, the second state variable makes no difference to the onset at the resolution of the grid for $a/b$ of 0.3 to 0.625. At $a/b=0.2$ the slip law has partial ruptures at $W/L_\infty=512$ and the two-state law, from the same start and with the finest cells, does not; from an alternating state it does.
+**Two state variables.** Once matched in critical stiffness and fracture energy, the second state variable makes no difference to the onset at the resolution of the grid for $a/b$ of 0.3 to 0.625. At $a/b=0.2$ the slip law has partial ruptures at $W/L_\infty=512$ and the two-state law, from the same start and with the finest cells, does not; from an alternating state it does. A single quasi-static slider behaves differently with the two laws: with one state variable, sustained oscillations exist only at the critical stiffness, while with two they exist over a range below it, with period doubling and irregular motion near its lower end, about 0.85 of the critical value for $\beta_1=1$, $\beta_2=0.84$, $\rho=0.048$ (Gu et al., 1984; Becker, 2000). In chains of sliders with the two-state law Becker (2000) found the pattern of slip to be set by the interaction of the sliders rather than by the friction law, and expected the same for faults. That the second state variable leaves the onset where it is agrees with this, but our $\beta_i$ and $\rho$ differ from those of the slider studies, and we have not computed the slider with ours.
 
 **Dependence on $b$.** For the slip law with $b=0.01$ the onset is at 181 to 256 for $a/b=0.3$ and 128 to 181 for $a/b=0.5$, one step below that for $b=0.02$. With $a-b$ of the creeping part fixed at 0.005, its ratio to $b$ also changes.
 
@@ -233,11 +239,11 @@ It means that $W/L_\infty$ and $a/b$ are not sufficient to predict the behaviour
 
 For a stress-free crack from depth $W$ up to depth $EW$ below a free surface, with slip $S$ imposed at and below $W$, the stress intensity at the upper tip is (Cattania, 2019, eq. 12 of the supporting information of)
 
-$$K_L=\frac{\mu S}{\sqrt{\pi W}}\,\frac{\pi}{2\sqrt{E}\,k\,F(k)},\qquad k^2=1-E^2,\qquad(3)$$
+$$K_L=\frac{\mu S}{\sqrt{\pi W}}\,\frac{\pi}{2\sqrt{E}\,k\,F(k)},\qquad k^2=1-E^2,\qquad(4)$$
 
 where $F$ is the complete elliptic integral of the first kind with modulus $k$. It is smallest at a crack length of $0.66W$, where it is 1.61 times the value for a crack of length $W$ without free surface. With fracture energy $G_c=g\,b\sigma d_c$ and $K_c=(2\mu G_c)^{1/2}$, a rupture can reach the surface if $S$ exceeds
 
-$$\frac{S_c}{d_c}=\phi\left(4\pi g\,\frac{W}{L_b}\right)^{1/2}=0.876\left(2\pi g\,\frac{W}{L_b}\right)^{1/2},\qquad\phi=1/1.61=0.62.\qquad(4)$$
+$$\frac{S_c}{d_c}=\phi\left(4\pi g\,\frac{W}{L_b}\right)^{1/2}=0.876\left(2\pi g\,\frac{W}{L_b}\right)^{1/2},\qquad\phi=1/1.61=0.62.\qquad(5)$$
 
 Cattania (2019) gives a smallest ratio of 1.4 at $0.65W$ and $\phi=0.71$. We obtain 1.43 at $0.64W$ if $k$ is used in place of $k^2$ as the parameter of the elliptic integral. The curve in her Fig. S3 is reproduced in this way within 0.02 at eleven crack lengths from $0.1W$ to $0.95W$; for short cracks it lies below the one without free surface, which the correct expression does not. With $\phi=0.62$ her estimate $\alpha=0.45\,(W/L_\infty)^{1/2}$ becomes $0.39\,(W/L_\infty)^{1/2}$, and the predicted onset moves from 5 to 6.5.
 
@@ -245,15 +251,15 @@ Cattania (2019) gives a smallest ratio of 1.4 at $0.65W$ and $\phi=0.71$. We obt
 
 Nucleation needs the slip (Cattania, 2019, eq. 2)
 
-$$\frac{S_n}{d_c}=\pi\left(1-\frac{a}{b}\right)\Lambda\,\frac{L_n}{L_b},\qquad\Lambda=\ln\frac{v_{co}}{v_{pl}},\qquad(5)$$
+$$\frac{S_n}{d_c}=\pi\left(1-\frac{a}{b}\right)\Lambda\,\frac{L_n}{L_b},\qquad\Lambda=\ln\frac{v_{co}}{v_{pl}},\qquad(6)$$
 
 where $L_n$ is the depth to which creep has entered the locked part when the earthquake starts and $v_{co}=1$ m/s. Setting $S_n=\beta S_c$ gives
 
-$$\frac{W}{L_b}=\frac{1}{2\pi g}\left(\frac{S_n/d_c}{0.876\,\beta}\right)^2 .\qquad(6)$$
+$$\frac{W}{L_b}=\frac{1}{2\pi g}\left(\frac{S_n/d_c}{0.876\,\beta}\right)^2 .\qquad(7)$$
 
 The law enters through $g$ and $L_n$. Both were measured: $g$ of the largest run below the onset, and $L_n$ in runs on small faults. In these $L_n$ is nearly the same for both laws, while $g$ is about 365 to 390 for the aging law and 10 to 26 for the slip law. The measured $g$ follow $\ln^2(r)/2$ and $\ln r$, $r=v\theta_i/d_c$, the forms expected for the two laws (Ampuero and Rubin, 2008).
 
-**Table 9.** Onset $W/L_\infty$ predicted from eq. (6) with measured $L_n$ and $g$, and onset in the runs.
+**Table 9.** Onset $W/L_\infty$ predicted from eq. (7) with measured $L_n$ and $g$, and onset in the runs.
 
 | law | $a/b$ | $L_n/L_b$ | $g$ | predicted, $\beta=1$ | runs |
 |---|---|---|---|---|---|
@@ -270,7 +276,7 @@ The law enters through $g$ and $L_n$. Both were measured: $g$ of the largest run
 | slip | 0.75 | 16 | 24 | 117 | 90 to 128 |
 | slip | 0.875 | 48 | 26 | 59 | none to 23 |
 
-Without a fitted constant, eq. (6) gives the onset within a factor of about two for both laws (Table 9), and with it the factor of 10 to 20 between them: it is mainly the ratio of the fracture energies. This was worked out after the runs. The slip law at $a/b=0.875$, with 59 predicted and no run beyond 23, is a test that has not been made.
+Without a fitted constant, eq. (7) gives the onset within a factor of about two for both laws (Table 9), and with it the factor of 10 to 20 between them: it is mainly the ratio of the fracture energies. This was worked out after the runs. The slip law at $a/b=0.875$, with 59 predicted and no run beyond 23, is a test that has not been made.
 
 The agreement must not be read as proof. The equation contains no property of the creeping part, although the onset depends on it. And for the slip law $\beta=1$ contradicts the measured threshold below; with $\beta=1.5$ the predicted sizes are smaller by a factor of 2.25 and mostly too small. The slip at which earthquakes nucleate must then be larger than $S_n$ as well, and the two errors partly cancel.
 
@@ -341,9 +347,15 @@ Ampuero, J.-P., Rubin, A. M. (2008), Earthquake nucleation on rate and state fau
 
 Barbot, S. (2019), Slow-slip, slow earthquakes, period-two cycles, full and partial ruptures, and deterministic chaos in a single asperity fault, *Tectonophysics*, 768, 228171, doi:10.1016/j.tecto.2019.228171.
 
+Becker, T. W. (2000), Deterministic chaos in two state-variable friction sliders and the effect of elastic interactions, *GeoComplexity and the Physics of Earthquakes*, 120, 5-26, doi:10.1029/GM120p0005.
+
 Cattania, C. (2019), Complex earthquake sequences on simple faults, *Geophys. Res. Lett.*, 46, 10384-10393, doi:10.1029/2019GL083628.
 
 Cattania, C., Segall, P. (2019), Crack models of repeating earthquakes predict observed moment-recurrence scaling, *J. Geophys. Res. Solid Earth*, 124, 476-503, doi:10.1029/2018JB016056.
+
+Erickson, B. A., Jiang, J., Barall, M., Lapusta, N., Dunham, E. M., Harris, R., Abrahams, L. S., Allison, K. L., Ampuero, J.-P., Barbot, S., Cattania, C., Elbanna, A., Fialko, Y., Idini, B., Kozdon, J. E., Lambert, V., Liu, Y., Luo, Y., Ma, X., Best McKay, M., Segall, P., Shi, P., van den Ende, M., Wei, M. (2020), The community code verification exercise for simulating sequences of earthquakes and aseismic slip (SEAS), *Seismol. Res. Lett.*, 91, 874-890, doi:10.1785/0220190248.
+
+Gu, J.-C., Rice, J. R., Ruina, A. L., Tse, S. T. (1984), Slip motion and stability of a single degree of freedom elastic system with rate and state dependent friction, *J. Mech. Phys. Solids*, 32, 167-196, doi:10.1016/0022-5096(84)90007-3.
 
 Hawthorne, J. C., Rubin, A. M. (2013), Laterally propagating slow slip events in a rate and state friction model with a velocity-weakening to velocity-strengthening transition, *J. Geophys. Res. Solid Earth*, 118, 3785-3808, doi:10.1002/jgrb.50261.
 

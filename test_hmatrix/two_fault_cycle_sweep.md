@@ -17,7 +17,7 @@ three Okada-fed backends.
    km apart, with their nucleation patches on opposite along-strike ends so the
    two systems couple through elastic stress transfer rather than rupturing in
    lockstep. The per-fault friction/medium/initial-condition recipe is copied
-   unchanged from `bp5/make_bp5.py`.
+   unchanged from `seas_bp_tests/bp5/make_bp5.py`.
 2. Runs a DENSE reference once (`-use_hmatrix 0`), then runs HTOOLS, HACAPK, and
    HMMVP each across a range of its accuracy tolerance.
 3. Scores every run on accuracy versus the dense solve and on speed, and writes

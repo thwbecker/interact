@@ -26,7 +26,7 @@ unchanged.
   `apt-get install libopenblas-dev liblapacke-dev`; TACC/MKL:
   `IL_MATH_VENDOR=MKL_sequential ./compile_for_interact.sh`).
 
-- `src/la_and_geo/bigwham_shim.cc`  -> the `extern "C"` wrapper around
+- `src/linear_algebra/bigwham_shim.cc`  -> the `extern "C"` wrapper around
   `BigWhamIO`, living next to `hmmvp_c_shim.cpp`. Unlike the hmmvp shim (which
   compresses interact's own Okada kernel via the `ckernel_func` callback),
   BigWham owns its kernel, so the shim takes a mesh `(coor, conn)` + elastic

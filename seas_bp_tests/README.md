@@ -23,8 +23,12 @@ no environment-variable indirection.
 antiplane cycle suite, `../visco_elastic/anti_plane_cycles/`, because
 that directory is also the general multi-fault antiplane experiment
 machinery and shares its generator (`gen_cycles2d.py profile bp1`).
-Community anchor there: recurrence 78.2 yr at fine resolution
-against Erickson et al. (SRL 2020).
+BP2-QD (half the critical slip distance, alternating large and small events)
+is profile `bp2` of the same generator. Over the full length, BP1 has 78.3 yr
+between events (codes compared by Erickson et al., SRL 2020: about 78.3 to
+78.8 yr) and BP2 has 21 events in 1200 yr at 25, 50 and 100 m cells (there
+21, 21, and 21 or 23). Runs and comparison: `../strike_slip_networks/antiplane_2d`
+(`runs/bench_seas.sh`, `bench_seas.py`).
 
 ## Quick start
 

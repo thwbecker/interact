@@ -22,6 +22,10 @@ Two friction profiles:
         events at fine resolution), ~3 m surface slip per event,
         nucleation near 12-13 km, arrest near 18 km.
 
+  bp2   the SEAS benchmark BP2-QD: as bp1 with Dc = 4 mm, which gives
+        alternating large and small events (Erickson et al., SRL 2020:
+        21 in 1200 yr at 25 and 50 m cells, as here)
+
   bp5   the BP5-flavored profile of gen_bp2d.py (VS cap to 4 km,
         2-km transitions, VW core, VS below; a 0.004/0.04, b 0.03,
         sigma 25 MPa, Dc 0.14 m default -> pass -dc; G = 32.04 GPa),
@@ -54,11 +58,12 @@ D       = float(sys.argv[3])   # fault depth extent [km]
 nfault  = int(sys.argv[4])
 spacing = float(sys.argv[5])   # fault spacing [km]
 prefix  = sys.argv[6] if len(sys.argv) > 6 else "cyc"
-assert profile in ("bp1", "bp5")
+assert profile in ("bp1", "bp2", "bp5")
 
-if profile == "bp1":
+if profile in ("bp1", "bp2"):
     G, cs = 32.04e9, 3464.0
-    sig0, f0, V0, Vp, dc = 50.0e6, 0.6, 1e-6, 1e-9, 0.008
+    sig0, f0, V0, Vp = 50.0e6, 0.6, 1e-6, 1e-9
+    dc = 0.008 if profile == "bp1" else 0.004
     a0, amax, b0 = 0.010, 0.025, 0.015
     H_vw, h_tr = 15.0, 3.0
     Vinit = 1e-9
@@ -75,14 +80,14 @@ fg = open(f"{prefix}_geom.in", "w")
 fr = open(f"{prefix}_rsf.dat", "w")
 fi = open(f"{prefix}_ic.in", "w")
 
-if profile == "bp1":
+if profile in ("bp1", "bp2"):
     # BP1 exact IC: uniform prestress at the amax steady state of Vinit
     tau0 = sig0*amax*np.arcsinh(Vinit/(2*V0)*np.exp((f0 + b0*np.log(V0/Vinit))/amax)) + eta*Vinit
 for kf in range(nfault):
     x = kf*spacing*1e3
     for j in range(nz):
         z = (j+0.5)*ds
-        if profile == "bp1":
+        if profile in ("bp1", "bp2"):
             if z < H_vw:            a = a0
             elif z < H_vw + h_tr:   a = a0 + (amax-a0)*(z-H_vw)/h_tr
             else:                   a = amax

@@ -14,3 +14,4 @@
 *.out
 /check.txt
 __pycache__/
+bench_seas/

@@ -48,6 +48,9 @@ One-to-one comparison with Fig. 2a of Cattania (2019), creeping part with a - b 
   cell size, time-step tolerance 1e-6, cells twice as large in the creeping part (as hers), dense in place of H-matrix, starting state, a/b +-0.015, damping 10 to 0.1 times ours and counting from the third full rupture do
   not remove the differences. The a - b of the creeping part moves the transitions by about as much as the differences; no single value or
   rule tried gives hers in all cases, and a/b 0.525, W/L_inf 46.1 (hers 4, here 2) is not reproduced by any change.
+- SEAS BP1-QD and BP2-QD (Erickson et al., 2020; runs/bench_seas.sh, bench_seas.py, bench_seas.txt): BP1 78.3 yr between events (there 78.3 to
+  78.8), BP2 21 events in 1200 yr at 25, 50 and 100 m cells (Cattania's code there 21, 21, 23). BP2 has two events per
+  cycle, so it does not test the jump to more.
 - Scripts: runs/bench_test.sh, bench_creep.sh, bench_num.sh, bench_damp.sh, bench_sizes.sh (tests), bench_mu.sh and bench_cattania.sh (runs), bench_cattania.py (bench_cattania.txt, .png), bench_mu.py (bench_mu.txt: modulus, wave speed
   and cycle times). runs/bench_variants*.sh and bench_variants.py tested other settings before the length was understood (equal W/L_inf,
   mostly a - b 0.005 in the creeping part), so they are not her setup.
