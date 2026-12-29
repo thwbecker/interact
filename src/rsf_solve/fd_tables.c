@@ -68,7 +68,7 @@ struct fd_pair *fd_pair_build(const struct fd_segment *src, const struct fd_segm
   if(errmsg)
     errmsg[0] = 0;
   /* dense pairs: entry by entry and compressed at once when compression is on (polylines always;
-     the full-window builder below holds np x lmax values and is kept for FD_CT_OFF and the tests) */
+     the full-window builder below holds np x lmax values and is kept for -fd_ctol 0 and the tests) */
   if(src->pc || rcv->pc || (g_hp && mode == FD_MODE_INPLANE))      /* polylines; the half plane (no Toeplitz pairs) */
     return fd_pair_build_poly(src, rcv, mode, dt, et, alpha, beta, rho, tol, lmax, M, errmsg);
   if((!fd_segments_parallel(src, rcv) || src->kind != FD_SEG_FAULT || rcv->kind != FD_SEG_FAULT || fd_opt.force_dense)
@@ -370,7 +370,7 @@ static int hp_reflected(const struct fd_segment *src, const struct fd_segment *r
     rtz[i] = -t[1];
   }
   rc = 0;
-  /* FD_HP_METHOD: cdh (Cagniard-de Hoop, fd_hpcdh.c, fd_plan.md M11; the default since 2026-11-22:
+  /* -fd_hp_method: cdh (Cagniard-de Hoop, fd_hpcdh.c, fd_plan.md M11; the default since 2026-11-22:
      exact samples of the response, set-up cost entries times lags) or dwn (the discrete wavenumber
      tables of fd_hpdwn.c, band-limited, the earlier default; kept as the reference) */
   cdh = (fd_opt.hp_method == FD_HP_CDH);
@@ -462,7 +462,7 @@ static int hp_last(const double *os, const double *on, const double *ks, const d
    rotated closed-form kernels), with the half-plane reflected part added (hp_reflected) and the lag
    increments compressed (ct_compress_pair); only the rows r0 .. r1 of this MPI rank are filled */
 /* bytes for the reflected series of one block of receiver rows: a quarter of the physical memory
-   (at least 1e9), FD_HP_MEM to override */
+   (at least 1e9); rsf_solve divides it by the ranks on the machine (rsf_fd.c), -fd_hp_mem overrides */
 static double hp_block_bytes(void)
 {
   double m;
@@ -556,7 +556,7 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
         if(hypot(Xr[0] - Xs[0], Xr[1] + Xs[1]) + as > dimg)
           dimg = hypot(Xr[0] - Xs[0], Xr[1] + Xs[1]) + as;
       }
-    /* FD_HPDWN_WIN times the S time along the longest image path (default 1.5, formerly 3); the
+    /* -fd_hpdwn_win times the S time along the longest image path (default 1.5, formerly 3); the
        cost of the reflected tables grows with the square of this window (frequencies times
        wavenumbers). 1.5 changed the half-plane ruptures of run_tests.sh by at most 6 mm and PD13
        at 2 km not at all (fd_plan.md M10, 2026-11-17) */
@@ -564,7 +564,7 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
     if(ntr > lmax)
       lmax = ntr;
     /* the reflected series of a block of receiver rows at a time (below), the block sized so that
-       its two series take at most hp_block_bytes (a quarter of the physical memory, FD_HP_MEM
+       its two series take at most hp_block_bytes (a quarter of the physical memory, -fd_hp_mem
        bytes to override): all rows at once took rows x sources x window x 16 bytes, 5 GB for a
        518-element section at 500 m and tens of GB at 250 m. Each entry's series does not depend
        on the block, so the tables do not either */
@@ -998,7 +998,7 @@ void fd_tables_set_rows(int off, int rank, int nrank)
 }
 
 
-static int g_cexp = 1;                          /* lags 1..g_cexp stay explicit (FD_CT_EXPLICIT) */
+static int g_cexp = 1;                          /* lags 1..g_cexp stay explicit (-fd_ct_explicit) */
 
 /* compression tolerance of the dense lag tables (relative to the static envelope; 0: none) */
 void fd_tables_set_compress(double ctol)
@@ -1008,16 +1008,10 @@ void fd_tables_set_compress(double ctol)
     g_cexp = fd_opt.ct_explicit;
 }
 
-/* lags 1..nexp of every entry stay explicit (FD_CT_EXPLICIT overrides) */
+/* lags 1..nexp of every entry stay explicit (-fd_ct_explicit overrides) */
 void fd_tables_set_compress_explicit(int nexp)
 {
   g_cexp = (fd_opt.ct_explicit >= 0) ? fd_opt.ct_explicit : nexp;
-}
-
-/* the current compression tolerance */
-double fd_tables_get_compress(void)
-{
-  return fd_opt.ctol;
 }
 
 /* least-squares quadratic through w[a..b] (index l is lag l + 1) in a local basis, converted to

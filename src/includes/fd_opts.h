@@ -13,7 +13,8 @@
 struct fd_opts {
   /* reflected half-plane tables (fd_tables.c, fd_hpcdh.c, fd_hpdwn.c) */
   int hp_method;          /* -fd_hp_method cdh|dwn: Cagniard-de Hoop (default) or DWN */
-  double hp_mem;          /* -fd_hp_mem: bytes for a block of receiver rows' series (0: a quarter of the memory) */
+  double hp_mem;          /* -fd_hp_mem: bytes per rank for a block of receiver rows' series (0: a quarter of the memory, in rsf_solve
+                             divided by the ranks on the machine) */
   int hpcdh_every;        /* -fd_hpcdh_every: evaluate every lag (no anchors and interpolation; a check) */
   int hpdwn_q;            /* -fd_hpdwn_q: DWN time refinement (default 4) */
   double hpdwn_win;       /* -fd_hpdwn_win: reflected window in S times along the longest image path (1.5) */

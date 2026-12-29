@@ -42,7 +42,6 @@ struct fd_vars {
   int mpi_rank, mpi_size;        /* 2-D dense tables split by receiver rows (fd_plan.md M8) */
   PetscReal dump_mode;          /* diagnostic: rate above which the rates are written once (-fd_dump_mode) */
   int dump_done;
-  int nsurf;
   PetscReal mu,nu,rho,alpha,beta,dt_min;
   PetscInt  max_steps;		/* abort a phase beyond this many steps */
   PetscInt  conv,conv_block;	/* history convolution: 1 partitioned (M6), 0 direct; partition length */
@@ -102,10 +101,8 @@ struct fd_vars {
   /* state */
   PetscInt  nphase;		/* dynamic phases run so far */
   PetscInt  nflag;		/* accepted steps above vsw seen by the monitor */
-  PetscReal t_last_flag;	/* time of the last one [s] */
   /* 2-D, for the event catalog and the rupture times: of the last dynamic phase, by global element index (NULL: not asked for) */
   PetscReal ph_vth;		/* rupture-front slip rate [m/s] */
   PetscReal *ph_vpk,*ph_t0,*ph_t1;	/* peak slip rate [m/s], first and last time at or above ph_vth [s] (-1: never) */
-  PetscBool restart_done;	/* mode -1: the TSRestartStep exercise has been run */
 };
 #endif

@@ -175,6 +175,7 @@ struct rsf_vars{
      gets init in init_medium_rsf
   */
   PetscReal *dc_vec;
+  PetscInt *law_vec;		/* state evolution law per patch (-state_law_file), NULL: state_law for all */
   /* optional per-cell initial normal stress sigma0 [Pa] (geometry order);
      NULL => use uniform sigma_init.  Read in the driver where s[NORMAL] is
      set, analogous to dc_vec.  Companion to the calc_sigma_dot path: lets the

@@ -892,7 +892,7 @@ void fd_sys_static(struct fd_sys *s, const double *delta, double *ts, double *tn
    neighbour on another fault can be hundreds of indices apart and the band of K_k spans almost the
    whole matrix (PD13 at 250 m: half band 824 of 904). Reverse Cuthill-McKee of the pattern of K_k
    (the coupling is local in space) gives a narrow band; the band storage and its solves use that
-   order, everything else the original one. FD_REORDER=0 keeps the original order. */
+   order, everything else the original one. -fd_reorder 0 keeps the original order. */
 
 /* reverse Cuthill-McKee of the symmetric pattern of the dense N x N matrix A (A_ij or A_ji
    nonzero): pm[new] = old; each component from a node of least degree, neighbours by increasing
@@ -963,7 +963,7 @@ static void rcm_order(int N, const double *A, int *pm)
   free(tmp);
 }
 
-/* the band of op->Ks: reordered if that narrows it by at least a quarter (and FD_REORDER is not 0),
+/* the band of op->Ks: reordered if that narrows it by at least a quarter (and -fd_reorder is not 0),
    else in the original order */
 static void op_band(struct fd_sys *s, struct fd_ops *op)
 {
@@ -1393,14 +1393,19 @@ static void sigma_apply_floor(struct fd_state *st)
   if(st->sigma_floor <= 0.0)
     return;
   n = 0;
+  st->floor_def_end = 0.0;
   for(i = 0; i < st->N; i++){
     fl = sigma_floor_of(st, i);
     if(st->sigma[i] < fl){
+      if(fl - st->sigma[i] > st->floor_def_end)
+        st->floor_def_end = fl - st->sigma[i];
       st->sigma[i] = fl;
       n++;
     }
   }
   st->nfloor = n;
+  if(st->floor_def_end > st->floor_def)
+    st->floor_def = st->floor_def_end;
   if(n > st->nfloor_max)
     st->nfloor_max = n;
 }
@@ -1480,7 +1485,7 @@ static int fd_step_slipweak_nl(struct fd_sys *s, struct fd_state *st, struct fd_
   d1 = (double *)calloc((size_t)N, sizeof(double));      /* calloc: silences -Wmaybe-uninitialized */
   memcpy(Vold, st->V, sizeof(double) * N);
   fd_sys_static(s, st->delta, st->H, st->Hn);
-  fd_sys_history(s, k + 1, st->hs, st->hn);
+  fd_sys_history(s, k + 1, st->hs, st->normal_coupling ? st->hn : NULL);    /* st->hn stays 0 without coupling */
   dense_mult(op, N, op->Cs, Vold, st->work);
   for(i = 0; i < N; i++){
     st->H[i] += st->tau0[i] + st->taudot[i] * t1 + st->hs[i] + st->work[i];
@@ -1523,7 +1528,7 @@ int fd_step_slipweak(struct fd_sys *s, struct fd_state *st, struct fd_slipweak *
     return -1;
   /* known parts: static + loading + history beyond the current step */
   fd_sys_static(s, st->delta, st->H, st->Hn);
-  fd_sys_history(s, k + 1, st->hs, st->hn);
+  fd_sys_history(s, k + 1, st->hs, st->normal_coupling ? st->hn : NULL);    /* st->hn stays 0 without coupling */
   for(i = 0; i < N; i++){
     st->H[i] += st->tau0[i] + st->taudot[i] * t1 + st->hs[i];
     st->Hn[i] += st->Hn_dot[i] * t1 + st->hn[i];
@@ -1852,7 +1857,7 @@ static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd
   tp1 = fd_now();
   fd_prof[1] += tp1 - tp0;
   tp0 = tp1;
-  fd_sys_history(s, k + 1, st->hs, st->hn);
+  fd_sys_history(s, k + 1, st->hs, st->normal_coupling ? st->hn : NULL);    /* st->hn stays 0 without coupling */
   tp1 = fd_now();
   fd_prof[0] += tp1 - tp0;
   tp0 = tp1;
@@ -1930,7 +1935,7 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
   tp1 = fd_now();
   fd_prof[1] += tp1 - tp0;
   tp0 = tp1;
-  fd_sys_history(s, k + 1, st->hs, st->hn);
+  fd_sys_history(s, k + 1, st->hs, st->normal_coupling ? st->hn : NULL);    /* st->hn stays 0 without coupling */
   tp1 = fd_now();
   fd_prof[0] += tp1 - tp0;
   tp0 = tp1;

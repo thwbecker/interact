@@ -1024,6 +1024,9 @@ PetscErrorCode rsf_write_checkpoint(TS ts, Vec X, struct rsf_out_ctx *uc)
      every checkpoint written before that family existed, so old
      checkpoints keep loading unchanged */
   PetscCall(VecSetValue(meta,11,(PetscScalar)((uc->par->medium->rsf->ve_normal)?(1):(0)),INSERT_VALUES));
+  /* slot 12: dynamic phases so far (-fd_mode), so that a restarted run goes on with the numbers of
+     the fd_phase_* files instead of overwriting them; 0 in older checkpoints */
+  PetscCall(VecSetValue(meta,12,(PetscScalar)((uc->par->medium->rsf->fd)?(((struct fd_vars *)uc->par->medium->rsf->fd)->nphase):(0)),INSERT_VALUES));
   PetscCall(VecAssemblyBegin(meta));
   PetscCall(VecAssemblyEnd(meta));
   snprintf(tmpf,sizeof(tmpf),"%s.tmp",uc->ckpt_file);
@@ -1111,6 +1114,8 @@ PetscErrorCode rsf_read_checkpoint(const char *file, Vec X, struct rsf_out_ctx *
 		(cnrm)?("has"):("has no"),(rnrm)?("has"):("has no"));
     }
   }
+  if(medium->rsf->fd)
+    ((struct fd_vars *)medium->rsf->fd)->nphase = (PetscInt)mv[12];
   PetscCall(VecRestoreArrayRead(mseq,&mv));
   PetscCall(VecScatterDestroy(&scat));
   PetscCall(VecDestroy(&mseq));

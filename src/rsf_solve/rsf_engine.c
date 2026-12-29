@@ -51,14 +51,14 @@ PetscReal rsf_state_rate(PetscInt i, PetscReal psi, PetscReal vin,
   b = par->fault[i].mu_db;
   /* fixed or variable D_c? */
   D = (rsf->dc_vec)?(rsf->dc_vec[i]):(rsf->dc);
-  return rsf_state_rate_bd(psi,vin,b,D,rsf,dSdpsi,dSdvabs);
+  return rsf_state_rate_bd(psi,vin,b,D,(rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law),rsf,dSdpsi,dSdvabs);
 }
 /*
    the state laws for a state contribution psi = f0 + b ln(v0 theta/D)
-   with given b and D; used for the (first) state variable through
+   with given b, D and evolution law; used for the (first) state variable through
    rsf_state_rate above and for the second state variable with b2, dc2
 */
-PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal D,
+PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal D, PetscInt law,
 			    struct rsf_vars *rsf, PetscReal *dSdpsi, PetscReal *dSdvabs)
 {
   PetscReal S,vabs,psi_ss,epsi,omega,gate,lomega;
@@ -70,7 +70,7 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
       *dSdvabs = 0.0;
     return 0.0;
   }
-  switch(rsf->state_law){
+  switch(law){
   case RSF_AGING_LAW:			/* Dieterich aging  law */
     epsi = exp((rsf->f0 - psi)/b); /* exp((f0-psi)/b), NOT the epsi above */
     S = (b/D) * (rsf->v0 * epsi - fabs(vin));
@@ -108,7 +108,7 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
     }
     epsi  = exp((psi - rsf->f0)/b);       /* exp((psi-f0)/b)   */
     omega = (vabs/rsf->v0) * epsi;		   /* Omega = |v| th/dc */
-    gate  = (rsf->state_law == RSF_SATO_LAW)?
+    gate  = (law == RSF_SATO_LAW)?
       (exp(-omega/rsf->sato_beta)):
       (exp(-vabs/rsf->kt_vc));
     lomega = PetscLogReal(vabs/rsf->v0) + (psi - rsf->f0)/b;  /* ln Omega */
@@ -117,7 +117,7 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
       /* d/dpsi[(v0/epsi) gate] = (v0/epsi)(dgate/dpsi - gate/b);
 	 Sato: dgate/dpsi = -gate omega/(b sato_beta); KT: 0 */
       *dSdpsi = (b/D) * ((rsf->v0/epsi) *
-			 (((rsf->state_law == RSF_SATO_LAW)?
+			 (((law == RSF_SATO_LAW)?
 			   (-gate*omega/(b*rsf->sato_beta)):(0.0)) - gate/b)
 			 - vabs/b);
     }
@@ -126,7 +126,7 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
 	*dSdvabs = 0.0;
       else
 	*dSdvabs = (b/D) * ((rsf->v0/epsi) *
-			    ((rsf->state_law == RSF_SATO_LAW)?
+			    ((law == RSF_SATO_LAW)?
 			     (-gate*epsi/(rsf->v0*rsf->sato_beta)):
 			     (-gate/rsf->kt_vc))
 			    - lomega - 1.0);
@@ -135,7 +135,7 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
    
 
   default:
-    fprintf(stderr,"rsf_state_rate: state law %i undefined\n",rsf->state_law );
+    fprintf(stderr,"rsf_state_rate: state law %i undefined\n",(int)law);
     exit(-1);
   }
 
@@ -275,7 +275,7 @@ PetscErrorCode rsf_ODE_RHSFunction(TS ts,PetscReal time,Vec X,Vec F,void *ptr)
        rsf_state_rate (shared with the IMEX path) */
     if(rsf->two_state){
       /* psi = psi1 + psi2 - f0, psi1 with b, dc and psi2 = x[j+4] with b2, dc2 */
-      f[j+4] = rsf_state_rate_bd(x[j+4],velr[k],rsf->b2,rsf->dc2,rsf,NULL,NULL);
+      f[j+4] = rsf_state_rate_bd(x[j+4],velr[k],rsf->b2,rsf->dc2,rsf->state_law,rsf,NULL,NULL);
       f[j] = rsf_state_rate(i,x[j] - x[j+4] + rsf->f0,velr[k],par,NULL,NULL) + f[j+4];
     }else{
       f[j] = rsf_state_rate(i,x[j],velr[k],par,NULL,NULL);
@@ -354,7 +354,7 @@ PetscErrorCode rsf_domain_check(TS ts,PetscReal time,Vec X,PetscBool *accept)
     if(fabs(x[j]/fault[i].mu_sa) > arg_max){lok = 0;break;}		  /* exp(-psi/a) */
     /* the exp(+-(f0-psi)/b) overflow test applies to the aging law and to PRZ,
        both of which exponentiate (psi-f0)/b; the slip law has no such term */
-    if((rsf->state_law != RSF_SLIP_LAW) && ( fault[i].mu_db != 0.0) &&
+    if((((rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law)) != RSF_SLIP_LAW) && ( fault[i].mu_db != 0.0) &&
        (fabs((rsf->f0 - x[j])/ fault[i].mu_db) > arg_max)){lok = 0;break;} /* aging/PRZ exp */
     if(rsf->domain_check_vmax > 0.0){
       /* slip rate 2 v0 exp(-psi/a) sinh(|tau|/(sigma a)), in logs (no overflow) */
@@ -387,7 +387,7 @@ PetscErrorCode rsf_domain_check(TS ts,PetscReal time,Vec X,PetscBool *accept)
         else if(PetscIsInfOrNanReal(x[j]) || PetscIsInfOrNanReal(x[j+1]) || PetscIsInfOrNanReal(x[j+3])) why = 2;
         else if(fabs(x[j+1]/(x[j+2]*fault[i].mu_sa)) > arg_max) why = 3;
         else if(fabs(x[j]/fault[i].mu_sa) > arg_max) why = 4;
-        else if((rsf->state_law != RSF_SLIP_LAW) && (fault[i].mu_db != 0.0) && (fabs((rsf->f0 - x[j])/fault[i].mu_db) > arg_max)) why = 5;
+        else if((((rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law)) != RSF_SLIP_LAW) && (fault[i].mu_db != 0.0) && (fabs((rsf->f0 - x[j])/fault[i].mu_db) > arg_max)) why = 5;
         if(why) PetscCall(PetscPrintf(PETSC_COMM_SELF,"rsf_domain_check (reject %d): patch %d reason %d: psi %g tau %g sigma %g slip %g a %g b %g\n",
                                        (int)rsf->domain_check_nreject,(int)i,why,(double)x[j],(double)x[j+1],(double)x[j+2],(double)x[j+3],(double)fault[i].mu_sa,(double)fault[i].mu_db));
       }

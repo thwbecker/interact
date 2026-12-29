@@ -36,6 +36,11 @@ def one(d,c,k,e,t0):
     ck(d+': arrest time',len(e)>0 and e[-1,2]==-1 and abs(c[2]-e[-1,1])*3.15576e7<1e-1 and (t0 or abs(c[1]-e[0,1])*3.15576e7<1e-1),'%.8f'%c[2])
 r,_=run('a','-rsf_ic_file','../ic.in','-stop_time_yr','90'); ck('a: run',r==0); compare('a',False,2)
 r,_=run('seeded','-rsf_ic_file','../ic2.in','-stop_time_yr','1'); ck('seeded: run',r==0); compare('seeded',True,1)
-for o,w in (('-rd_fac 0.5','-rd_fac'),('-limit_sigma 1 -calc_sigma_dot 1','-limit_sigma'),('-fd_lmax 100','-fd_lmax')):
+# stop between the events and restart: the phase files go on with the next number (checkpoint, slot 12), the first phase's stay
+r,_=run('restart','-rsf_ic_file','../ic.in','-stop_time_yr','40','-rsf_checkpoint','100000'); ck('restart: first part',r==0); f1=open('restart/fd_phase_1_slip.dat').read()
+q=subprocess.run(mpi+[exe]+B+'-rsf_ic_file ../ic.in -stop_time_yr 90 -rsf_restart rsf_checkpoint.bin'.split(),cwd='restart',capture_output=True,text=True); open('restart/run2.log','w').write(q.stdout+q.stderr)
+ck('restart: second part',q.returncode==0); ck('restart: files of phase 1 kept',open('restart/fd_phase_1_slip.dat').read()==f1); u,v=[np.loadtxt(k+'/fd_phase_2_slip.dat')[:,2] if os.path.exists(k+'/fd_phase_2_slip.dat') else np.zeros(n) for k in ('a','restart')]
+ck('restart: phase 2 as without the stop',abs(v).max()>.1 and abs(u-v).max()<1e-2*abs(u).max(),'largest difference %.1e of %.3f m'%(abs(u-v).max(),abs(u).max()))
+for o,w in (('-rd_fac 0.5','-rd_fac'),('-limit_sigma 1 -calc_sigma_dot 1','-limit_sigma'),('-fd_lmax 100','-fd_lmax'),('-use_hmatrix 4','-use_hmatrix'),('-fd_stations 150','-fd_stations')):
     r,s=run('refused','-rsf_ic_file','../ic.in','-stop_time_yr','1',*o.split()); ck('refused: '+o,r!=0 and any(w in l and 'ERROR' in l for l in s.split('\n')))
 print('test_fd_catalog: '+('PASS' if not bad else 'FAIL (%d)'%bad)); sys.exit(bad>0)

@@ -121,7 +121,6 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
 void fd_tables_set_compress(double ctol);
 /* lags 1..nexp of every entry stay explicit (default 1) */
 void fd_tables_set_compress_explicit(int nexp);
-double fd_tables_get_compress(void);
 /* increment of a compressed table at lag l (1-based) for entry e */
 double fd_ctab_value(const struct fd_ctab *c, size_t e, int l);
 /* bytes of the lag data of a dense pair (compressed or not) and of its full windows */

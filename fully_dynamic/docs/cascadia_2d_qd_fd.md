@@ -93,7 +93,7 @@ event up to twice as large, then a small one). ba, sg: factor on b - a, on sigma
 
 PD06 and PD07: redone at 500 m, PD06 also at 250 m, PD07 at 250 m stuck in event 1 (section 6). Every resampled run before 2026-12-22 20:00 had their splays turned by 180 degrees: coarsen_2d.py followed the file order, and their elements are
 listed against their own direction, so the initial shear stress on the splays had the wrong sign and the first element of each was 50 m short. QD and FD alike. Fixed (the tool now
-follows the tangents and stops on gaps); PD13 is listed the other way and comes out bit for bit as before. The faulty runs are fd_checks/cascadia/flipped_splays_*; do not use them.
+follows the tangents and stops on gaps); PD13 is listed the other way and comes out bit for bit as before. The faulty runs (flipped_splays_*) were deleted 2026-12-29.
 
 Reading so far:
 - FD events are larger and rarer in every case. On PD13 by 30 to 70 percent in slip for a factor of four in b - a and in sigma, without a trend: the ratio is not set by

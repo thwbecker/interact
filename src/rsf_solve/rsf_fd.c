@@ -35,7 +35,7 @@
     -fd_gate_tol <f>    static gate tolerance (default 0.05; abort at 5x)
     -fd_length_scale    geometry unit in metres (default 1.0)
     -fd_max_steps <n>   abort a dynamic phase beyond this many steps (default 2e6)
-    -fd_dt_restart <s>  TS step after a phase (default 1e-2)
+    -fd_dt_restart <s>  TS step after a phase (3-D default 1e-2; 2-D: only if given)
     -fd_conv <0|2>      history convolution: 0 direct sum, 2 hybrid: partitioned FFT for
                         short substeps, direct for long ones (about three times the memory;
                         default); the partitioned-only mode 1 was removed (2026-11-21)
@@ -56,11 +56,13 @@
 
   geometry restrictions of this version (refused with a message): 2-D
   elements (types 30 to 33) that form straight runs of equal, collinear
-  elements with one common element size; full plane for in-plane, full
-  plane or half plane with vertical segments for antiplane; aging or slip law
+  elements with one common element size, or curved polylines (sizes within
+  25 percent); full or half plane, antiplane half plane with vertical
+  segments only; no H-matrices (-use_hmatrix); aging or slip law
   (3-D: aging law);
   any number of MPI ranks (dense tables split by receiver rows, fd_plan.md M8); no -ve_mode.
 */
+#include <unistd.h>
 #include "fd_opts.h"
 #ifdef _OPENMP
 #include <omp.h>
@@ -87,6 +89,8 @@ static PetscErrorCode fd_read_opts(struct fd_vars *fd)
   PetscBool set;
   int k, r;
   const char *name;
+  MPI_Comm node;
+  PetscMPIInt nnode;
   PetscFunctionBeginUser;
   /* every setting of fd_opts.h under its own name (a switch without a value counts as 1) */
   for(k = 0; (name = fd_opts_name(k)) != NULL; k++){
@@ -96,6 +100,12 @@ static PetscErrorCode fd_read_opts(struct fd_vars *fd)
       continue;
     r = fd_opts_set(name, val);
     PetscCheck(r > 0,PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,"%s: bad value '%s'",name,val);
+  }
+  if(fd_opt.hp_mem <= 0.0){		/* a quarter of the machine's memory, shared by its ranks */
+    PetscCallMPI(MPI_Comm_split_type(PETSC_COMM_WORLD,MPI_COMM_TYPE_SHARED,0,MPI_INFO_NULL,&node));
+    PetscCallMPI(MPI_Comm_size(node,&nnode));
+    PetscCallMPI(MPI_Comm_free(&node));
+    fd_opt.hp_mem = PetscMax(0.25*(double)sysconf(_SC_PHYS_PAGES)*(double)sysconf(_SC_PAGESIZE)/nnode,1e9);
   }
   fd->debug = PETSC_FALSE;
   fd->debug_reentry = PETSC_FALSE;
@@ -262,9 +272,14 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   PetscCall(PetscOptionsGetIntArray(NULL,NULL,"-fd_stations",fd->stat,&fd->nstat,&set));
   if(!set)
     fd->nstat = 0;
+  for(i = 0;i < fd->nstat;i++)
+    PetscCheck((fd->stat[i] >= 0) && (fd->stat[i] < medium->nrflt),PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,
+	       "-fd_stations: no element %ld (0 to %ld)",(long)fd->stat[i],(long)medium->nrflt - 1);
   PetscCheck(fd->vback < fd->vsw,PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,"-fd_vback must be below -fd_vsw");
   /* settings of the quasi-dynamic part that a dynamic phase does not follow: refused, not ignored */
   if(fd->mode == 1){
+    PetscCheck(medium->use_hmatrix == 0,PETSC_COMM_WORLD,PETSC_ERR_SUP,
+	       "-use_hmatrix %d with -fd_mode 1: the static check of the dynamic tables reads the rows of a dense Is (and In); leave -use_hmatrix out",(int)medium->use_hmatrix);
     PetscCheck(fabs(rsf->shear_mod_over_2cs_si_for_damping*2.0*s_wave_speed_si/shear_modulus_si - 1.0) < 1e-10,PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
 	       "-rd_fac other than 1 with -fd_mode 1: the dynamic phases radiate with G/(2 cs), so the two parts would not fit together");
     PetscCheck(!(rsf->limit_sigma && rsf->calc_sigma_dot),PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
@@ -345,8 +360,6 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   fd->alpha = fd->beta*sqrt(2.0*(1.0 - fd->nu)/(1.0 - 2.0*fd->nu));
   fd->nphase = 0;
   fd->nflag = 0;
-  fd->t_last_flag = -1.0;
-  fd->restart_done = PETSC_FALSE;
   rsf->fd = fd;
   PetscCall(fd_build_tables(par,fd));
   PetscCall(fd_gate_static(par,fd));
@@ -3117,8 +3130,7 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
    compare the static limit of the tables with the assembled operators.
    rsf_solve assembles Is in SI with the stress-from-slip sign (positive
    slip reduces the shear traction on the slipping patch, negative
-   diagonal), so Is must equal +Ks of the tables; In is assembled
-   compression positive, so In must equal -Kn (in-plane only). Near-
+   diagonal), so Is must equal +Ks of the tables; In is compared with +Kn (in-plane only). Near-
    diagonal entries of the same segment are skipped, as in the VE gate.
    A pure sign error gives a relative deviation of 2.
 */
@@ -3330,7 +3342,8 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   /* seed the fine-grid history from the accepted-step record */
   fd_sys_reset_history(sy);
   for(l = sy->L;l >= 1;l--){
-    fd_record_interp(fd,t - l*sy->dt,vtmp);
+    /* second order: a slice is the rate at the middle of its lag (fd_sys_push_lin), first order: at its end */
+    fd_record_interp(fd,t - (l - ((fd->nl)?(0.5):(0.0)))*sy->dt,vtmp);
     fd_sys_push(sy,vtmp);
   }
   st->t = 0.0;			/* marcher time is relative to the switch (loading = taudot * (t - t_switch)) */
@@ -3460,6 +3473,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
     sprintf(fn_2,"fd_phase_%ld_slip.dat",(long)fd->nphase + 1);
     if(fd->mpi_rank == 0){
       fp = fopen(fn_2,"w");
+      PetscCheck(fp,PETSC_COMM_SELF,PETSC_ERR_FILE_OPEN,"rsf_fd: cannot write %s",fn_2);
       for(i = 0;i < N;i++)
         fprintf(fp,"%d %ld %.10e %.6e %.6e %.6e %.8e\n",i,(long)fd->g_of_s[i],st->delta[i],st->V[i],st->psi[i],vpk[i],tpk[i]);
       fclose(fp);
@@ -3491,8 +3505,8 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   if(st->nfallback > 0)
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd: WARNING: phase %ld: %ld corrector friction solves needed the elementwise iteration\n",(long)fd->nphase + 1,st->nfallback));
   if(st->nfloor_max > 0){
-    PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd: WARNING: phase %ld: normal stress at the floor (-sigma_floor %g MPa) on up to %d elements, %d at the end\n",
-        (long)fd->nphase + 1,(double)(rsf->sigma_floor/1e6),st->nfloor_max,st->nfloor));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd: WARNING: phase %ld: normal stress at the floor (-sigma_floor %g MPa) on up to %d elements, %d at the end; held up by at most %.3g MPa, %.3g at the end\n",
+        (long)fd->nphase + 1,(double)(rsf->sigma_floor/1e6),st->nfloor_max,st->nfloor,st->floor_def/1e6,st->floor_def_end/1e6));
     if(st->nfloor_max > rsf->nfloor_fd)
       rsf->nfloor_fd = st->nfloor_max;
   }

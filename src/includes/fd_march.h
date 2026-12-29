@@ -134,7 +134,6 @@ void fd_sys_static(struct fd_sys *s, const double *delta, double *ts, double *tn
    solve with dgbsv on a copy of the band */
 int  fd_band_width(int N, const double *A, double thr);
 void fd_band_from_dense(int N, int bw, const double *A, double *ab);  /* ab: (3 bw + 1) x N */
-int  fd_band_solve(int N, int bw, const double *ab, const double *rhs, double *x);
 int  fd_band_solve_inplace(int N, int bw, double *ab, const double *rhs, double *x);   /* ab destroyed */
 void fd_band_mult(int N, int bw, const double *ab, const double *x, double *y); /* y = A x from the band */
 
@@ -185,6 +184,7 @@ struct fd_state {
      its starting value as floor); nfloor elements were at it after the last step, nfloor_max at most */
   double sigma_floor;
   int nfloor, nfloor_max;
+  double floor_def, floor_def_end;   /* largest amount by which the floor held sigma up, in the phase and after the last step */
   long nfallback, nsigit;       /* friction solves of the corrector that used the elementwise iteration (Newton failed or kept changing sign); solves for the normal stress (rsf_correct) */
   double sigres;                /* largest relative normal-stress mismatch left by a step */
 };

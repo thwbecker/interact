@@ -281,14 +281,14 @@ struct rsf_solve_settings{
   PetscReal field_tmin;				    /* [s] field output time floor */
   PetscBool field_enable;
   PetscBool monitor_by_group;	/* -rsf_monitor_by_group: per group monitor files */
-  PetscBool have_ic,have_dc,have_sigma;
+  PetscBool have_ic,have_dc,have_sigma,have_law;
   PetscBool use_imex;		/* -imex: ARKIMEX with implicit local state terms (rsf_imex.c) */
   /* Task 1 outputs (all default off) */
   PetscBool cat_enable;		/* -rsf_catalog */
   PetscBool rup_enable;		/* -rsf_rupture_time */
   PetscBool budget_enable;	/* -slip_budget */
   PetscReal rupture_vth;	/* -rupture_vth [m/s]; <=0 means use vel_event */
-  char geom_file[STRLEN],rsf_file[STRLEN],rsf_ic_file[STRLEN],rsf_dc_file[STRLEN],rsf_sigma_file[STRLEN];
+  char geom_file[STRLEN],rsf_file[STRLEN],rsf_ic_file[STRLEN],rsf_dc_file[STRLEN],rsf_sigma_file[STRLEN],rsf_law_file[STRLEN];
 };
 
 

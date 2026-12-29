@@ -707,8 +707,10 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
       snprintf(hmmvp_tmp,sizeof(hmmvp_tmp),"%s_%d",hmmvp_fn,mrank);
       remove(hmmvp_tmp);
     }
-    /* the file is fully read into the distributed MpiHmat at load, so
-       the root can remove it now */
+    /* every rank reads its blocks from the file in chmmvp_mpi_load, which does not wait for the
+       others: the root may remove it only when all have done so (without the barrier runs on 2 and
+       more ranks stopped now and then with "hmmvp MPI load failed") */
+    PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
     if(mrank == 0)
       remove(hmmvp_fn);
   

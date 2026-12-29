@@ -31,6 +31,7 @@ void init_medium_rsf(struct med *medium)
    rsf->dc.  Used for the BP5 nucleation patch (reduced D_RS) and
    read in the RHS, so it lives at file scope alongside the statics above */
   rsf->dc_vec = NULL;
+  rsf->law_vec = NULL;		/* evolution law per patch, NULL: state_law */
   /* optional per-cell initial normal stress sigma0 [Pa] (geometry order);
      NULL => uniform sigma_init.  Read in the driver alongside dc_vec */
   rsf->sigma_vec = NULL;
@@ -114,6 +115,8 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -rsf_file <file>        per-cell a b friction parameters (default %s)\n",RSF_PAR_FILE);
   fprintf(stderr,"  -rsf_ic_file <file>     per-cell initial tau[Pa] vel[m/s]; overrides uniform IC\n");
   fprintf(stderr,"  -rsf_dc_file <file>     per-cell D_c[m]; overrides uniform -dc\n");
+  fprintf(stderr,"  -state_law_file <file>  per-cell state evolution law (integers as for -state_law, which it overrides);\n");
+  fprintf(stderr,"                          not with -rsf_two_state or -fd_mode\n");
   fprintf(stderr,"  -rsf_sigma_file <file>  per-cell initial sigma0[Pa]; overrides uniform -sigma_init\n");
   
   fprintf(stderr,"  -rsf_vpl_file <f>       per-patch plate rate [m/s], one value per patch, replacing\n");
@@ -336,8 +339,8 @@ void rsf_print_help(const char *prog)
   fprintf(stderr," free surface, 2-D in-plane half plane (reflected-wave tables)\n");
   fprintf(stderr,"  -fd_hp_method <cdh|dwn> Cagniard-de Hoop (default, exact samples) or discrete wavenumbers\n");
   fprintf(stderr,"  -fd_hpdwn_win <f>       reflected window in S times along the longest image path (default 1.5)\n");
-  fprintf(stderr,"  -fd_hp_mem <bytes>      memory for one block of receiver rows' reflected series (0: a quarter\n");
-  fprintf(stderr,"                          of the physical memory)\n");
+  fprintf(stderr,"  -fd_hp_mem <bytes>      memory for one block of receiver rows' reflected series, per rank\n");
+  fprintf(stderr,"                          (0: a quarter of the memory divided by the ranks on the machine)\n");
   fprintf(stderr," free surface, 3-D half space\n");
   fprintf(stderr,"  -fd_layer <n>           vertical strike-slip fault reaching the surface: complete the mirror image\n");
   fprintf(stderr,"                          with opening elements on the surface, +-n fault elements across the trace\n");
@@ -472,8 +475,8 @@ PetscErrorCode rsf_get_settings(int argc,char **argv,struct interact_ctx *par,
   PetscReal dt_monitor,rdx_monitor,adx_monitor,monitor_tmin,vel_event,vel_event_hyst,event_tmin;
   PetscBool track_events;
   char geom_file[STRLEN]=GEOMETRY_FILE,rsf_file[STRLEN]=RSF_PAR_FILE,
-    rsf_ic_file[STRLEN]="",rsf_dc_file[STRLEN]="",rsf_sigma_file[STRLEN]="";
-  PetscBool have_ic=PETSC_FALSE,have_dc=PETSC_FALSE,have_sigma=PETSC_FALSE;
+    rsf_ic_file[STRLEN]="",rsf_dc_file[STRLEN]="",rsf_sigma_file[STRLEN]="",rsf_law_file[STRLEN]="";
+  PetscBool have_ic=PETSC_FALSE,have_dc=PETSC_FALSE,have_sigma=PETSC_FALSE,have_law=PETSC_FALSE;
   PetscBool read_value;
   struct rsf_vars *rsf;
   PetscInt field_step_interval=0;PetscReal field_tmin_yr=0.0;PetscBool fset=PETSC_FALSE;
@@ -626,6 +629,8 @@ PetscErrorCode rsf_get_settings(int argc,char **argv,struct interact_ctx *par,
      overrides the uniform -dc per cell, e.g. the reduced D_RS in the
      SEAS BP5 nucleation patch */
   PetscCall(PetscOptionsGetString(NULL,NULL,"-rsf_dc_file",rsf_dc_file,STRLEN,&have_dc));
+  /* optional per-cell state evolution law (one integer per patch, geometry order) */
+  PetscCall(PetscOptionsGetString(NULL,NULL,"-state_law_file",rsf_law_file,STRLEN,&have_law));
   /* optional per-cell initial normal stress file (one sigma0[Pa] per patch,
      geometry order); overrides uniform -sigma_init per cell.  Natural companion
      to -calc_sigma_dot for a dipping or nonplanar fault where sigma0 varies */
@@ -807,11 +812,13 @@ PetscErrorCode rsf_get_settings(int argc,char **argv,struct interact_ctx *par,
   set->track_events   = track_events;
   set->have_ic = have_ic;
   set->have_dc = have_dc;
+  set->have_law = have_law;
   set->have_sigma = have_sigma;
   strncpy(set->geom_file,  geom_file,  STRLEN);
   strncpy(set->rsf_file,   rsf_file,   STRLEN);
   strncpy(set->rsf_ic_file,rsf_ic_file,STRLEN);
   strncpy(set->rsf_dc_file,rsf_dc_file,STRLEN);
+  strncpy(set->rsf_law_file,rsf_law_file,STRLEN);
   strncpy(set->rsf_sigma_file,rsf_sigma_file,STRLEN);
   PetscFunctionReturn(PETSC_SUCCESS);
 }

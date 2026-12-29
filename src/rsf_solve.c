@@ -120,6 +120,7 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
   PetscReal restart_t,restart_dt;
   FILE *iin;
   PetscInt ii;
+  int law;
   PetscReal *ic_tau=NULL,*ic_vel=NULL;
   PetscBool warned = PETSC_FALSE,flg;
   /* per-group field output (rank 0); built and owned here, freed in finalize */
@@ -199,6 +200,27 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
     fclose(iin);
     HEADNODE
       fprintf(stderr,"%s: read per-cell D_c from %s\n",argv[0],rsf_dc_file);
+  }
+  /* optional per-cell state evolution law, e.g. aging and slip law on parts of a fault */
+  if(set->have_law){
+    PetscCheck((!rsf->two_state)&&(!rsf->fd),PETSC_COMM_WORLD,PETSC_ERR_SUP,"-state_law_file: not with -rsf_two_state or -fd_mode");
+    rsf->law_vec=(PetscInt *)malloc((size_t)n*sizeof(PetscInt));
+    if(!rsf->law_vec){
+      fprintf(stderr,"%s: per-cell state law alloc failed\n",argv[0]);
+      exit(-1);
+    }
+    iin=myopen(set->rsf_law_file,"r");
+    for(ii=0;ii < n;ii++){
+      if((fscanf(iin,"%i",&law)!=1)||(law < RSF_AGING_LAW)||(law > RSF_KT_LAW)){
+	fprintf(stderr,"%s: error reading state law for patch %i from %s\n",
+		argv[0],ii,set->rsf_law_file);
+	exit(-1);
+      }
+      rsf->law_vec[ii] = law;
+    }
+    fclose(iin);
+    HEADNODE
+      fprintf(stderr,"%s: read per-cell state evolution law from %s\n",argv[0],set->rsf_law_file);
   }
   /* optional per-cell initial normal stress sigma0 [Pa] (e.g. depth-dependent
      sigma on a dipping thrust); companion to -calc_sigma_dot */
