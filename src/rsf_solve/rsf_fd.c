@@ -212,7 +212,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_gate_tol",&fd->gate_tol,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_length_scale",&fd->length_scale,NULL));
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_max_steps",&fd->max_steps,NULL));
-  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_dt_restart",&fd->dt_restart,NULL));
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_dt_restart",&fd->dt_restart,&fd->dt_restart_set));
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_conv",&fd->conv,NULL));
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_conv_block",&fd->conv_block,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-fd_back_eps",&fd->back_eps,NULL));
@@ -263,6 +263,13 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   if(!set)
     fd->nstat = 0;
   PetscCheck(fd->vback < fd->vsw,PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,"-fd_vback must be below -fd_vsw");
+  /* settings of the quasi-dynamic part that a dynamic phase does not follow: refused, not ignored */
+  if(fd->mode == 1){
+    PetscCheck(fabs(rsf->shear_mod_over_2cs_si_for_damping*2.0*s_wave_speed_si/shear_modulus_si - 1.0) < 1e-10,PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
+	       "-rd_fac other than 1 with -fd_mode 1: the dynamic phases radiate with G/(2 cs), so the two parts would not fit together");
+    PetscCheck(!(rsf->limit_sigma && rsf->calc_sigma_dot),PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
+	       "-limit_sigma is not applied in the dynamic phases (-fd_mode 1); use -sigma_floor for a lower limit");
+  }
   PetscCheck(fd->kmax >= 1 && fd->kmax <= 32768 && (fd->kmax & (fd->kmax - 1)) == 0,PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,"-fd_kmax must be a power of two up to 32768");
   if(n3d > 0){
     PetscCheck(rsf->state_law == RSF_AGING_LAW,PETSC_COMM_WORLD,PETSC_ERR_SUP,"-fd_mode: 3-D faults with the aging law only (-state_law 1) in this version");
@@ -330,6 +337,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
     fd->tol_dense = 1e-4;
   fd_tables_set_halfplane(fd->hpdwn ? 1 : 0);
   PetscCheck((rsf->state_law == RSF_AGING_LAW) || (rsf->state_law == RSF_SLIP_LAW),PETSC_COMM_WORLD,PETSC_ERR_SUP,"-fd_mode: aging law (-state_law 1) or slip law (-state_law 2) only in this version");
+  PetscCheck(!fd->hpdwn || (fd->et == 1.0),PETSC_COMM_WORLD,PETSC_ERR_SUP,"-fd_et: the waves reflected at the surface (in-plane half plane) are for -fd_et 1 only");
   fd->mu = shear_modulus_si;
   fd->beta = s_wave_speed_si;
   fd->nu = medium->elastic.poisson;
@@ -2921,6 +2929,7 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
   double dbytes;
   double dwin;
   double w1;
+  double dmax;
   double dxmax;
   double hlen;
   struct fd_segment *g0;
@@ -2994,6 +3003,20 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
       fd->src_of[fd->segs->nseg + k] = (int)k;
       fd->src_rev[fd->segs->nseg + k] = 1;
     }
+  }
+  /* the sum of the lags beyond a window (-fd_tail) comes from the large-time series, good from about 10 S times over the distance of the two
+     elements on: a cap below that puts a wrong sum on the last lag */
+  if((fd->lmax > 0) && (fd->mode2d == FD_MODE_INPLANE) && fd_opt.tail){
+    dmax = 0.0;
+    for(i = 0;i < n;i++)
+      for(k = 0;k < n;k++){
+        w1 = fd->length_scale*(hypot(fault[i].x[INT_X] - fault[k].x[INT_X],fd->hpdwn ? (fabs(fault[i].x[INT_Y]) + fabs(fault[k].x[INT_Y])) : (fault[i].x[INT_Y] - fault[k].x[INT_Y])) + fault[k].l);
+        if(w1 > dmax)
+          dmax = w1;
+      }
+    PetscCheck((double)fd->lmax >= 10.0*dmax/(fd->beta*fd->dt_min) + 3.0,PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,
+	       "-fd_lmax %ld is too short for -fd_tail 1 (at least %ld lags for faults of this extent); leave it out, or drop the tails with -fd_tail 0",
+	       (long)fd->lmax,(long)ceil(10.0*dmax/(fd->beta*fd->dt_min)) + 3);
   }
   /* one padded FFT length for all pairs: smallest power of two >= 2 nmax - 1 */
   nm = 0;
@@ -3099,20 +3122,24 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
    diagonal entries of the same segment are skipped, as in the VE gate.
    A pure sign error gives a relative deviation of 2.
 */
-static PetscErrorCode fd_gate_one(struct fd_vars *fd, Mat A, const double *K, PetscInt nrflt, double *dev2, double *nrm2)
+static PetscErrorCode fd_gate_one(struct fd_vars *fd, Mat A, const double *K, PetscInt nrflt, double *dev2, double *nrm2, double *devp, int *kp, int *lp)
 {
   PetscInt gi, c, ncols, si, sj, rlo, rhi;
   const PetscInt *cols;
   const PetscScalar *vals;
-  double *row, dev = 0.0, nrm = 0.0, dv;
-  int N = fd->sys->N, *s_of_g, k, i;
+  double *row, dev = 0.0, nrm = 0.0, dv, *pw;
+  int N = fd->sys->N, *s_of_g, *seg_of_s, k, i, ns = fd->segs->nseg;
   PetscFunctionBeginUser;
   PetscCall(PetscCalloc1(nrflt,&row));
   PetscCall(PetscMalloc1(nrflt,&s_of_g));
+  PetscCall(PetscCalloc1(N,&seg_of_s));
+  PetscCall(PetscCalloc1((size_t)2*ns*ns,&pw));	/* squared deviation and norm, receiver x source segment */
   for(k = 0;k < fd->segs->nseg;k++)
-    for(i = 0;i < fd->segs->seg[k].n;i++)
+    for(i = 0;i < fd->segs->seg[k].n;i++){
+      seg_of_s[fd->sys->off[k] + i] = k;
       if(fd->segs->gidx[k][i] >= 0)              /* surface elements have none */
         s_of_g[fd->segs->gidx[k][i]] = fd->sys->off[k] + i;
+    }
   PetscCall(MatGetOwnershipRange(A,&rlo,&rhi));
   for(gi = rlo;gi < rhi;gi++){                    /* MPI: own rows of A, sums reduced below */
     for(c = 0;c < nrflt;c++)
@@ -3135,6 +3162,9 @@ static PetscErrorCode fd_gate_one(struct fd_vars *fd, Mat A, const double *K, Pe
       dv = row[c] - K[(size_t)si*N + sj];
       dev += dv*dv;
       nrm += row[c]*row[c];
+      i = seg_of_s[si]*ns + seg_of_s[sj];
+      pw[2*i] += dv*dv;
+      pw[2*i+1] += row[c]*row[c];
     }
   }
   PetscCall(PetscFree(row));
@@ -3143,6 +3173,18 @@ static PetscErrorCode fd_gate_one(struct fd_vars *fd, Mat A, const double *K, Pe
   PetscCallMPI(MPI_Allreduce(MPI_IN_PLACE,&nrm,1,MPI_DOUBLE,MPI_SUM,PETSC_COMM_WORLD));
   *dev2 = dev;
   *nrm2 = nrm;
+  /* the worst pair of segments against its own norm: distant pairs hardly enter the sums above. Pairs below 1e-8 of all in norm are left out */
+  PetscCallMPI(MPI_Allreduce(MPI_IN_PLACE,pw,2*ns*ns,MPI_DOUBLE,MPI_SUM,PETSC_COMM_WORLD));
+  *devp = 0.0;
+  *kp = *lp = 0;
+  for(i = 0;i < ns*ns;i++)
+    if((pw[2*i+1] > 1e-16*nrm) && (sqrt(pw[2*i]/pw[2*i+1]) > *devp)){
+      *devp = sqrt(pw[2*i]/pw[2*i+1]);
+      *kp = i/ns;
+      *lp = i%ns;
+    }
+  PetscCall(PetscFree(pw));
+  PetscCall(PetscFree(seg_of_s));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3154,23 +3196,28 @@ static PetscErrorCode fd_gate_static(struct interact_ctx *par, struct fd_vars *f
 {
   struct med *medium = par->medium;
   struct rsf_vars *rsf = medium->rsf;
-  double d2, n2, dev, devn = -1.0, dn2, nn2;
+  double d2, n2, dev, devn = -1.0, dn2, nn2, devp;
+  int kp, lp;
   const double *Ks;
   const double *Kn;
   PetscFunctionBeginUser;
   Ks = fd->sys->Ks;
   Kn = fd->sys->Kn;
-  PetscCall(fd_gate_one(fd,medium->Is,Ks,medium->nrflt,&d2,&n2));
+  PetscCall(fd_gate_one(fd,medium->Is,Ks,medium->nrflt,&d2,&n2,&devp,&kp,&lp));
   dev = sqrt(d2/(n2 + 1e-300));
   PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: static gate: rel dev of Ks(tables) from Is %.3e (tol %g)\n",dev,(double)fd->gate_tol));
+  if((fd->segs->nseg > 1) && (devp > fd->gate_tol))
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: WARNING: static gate: segment %d to %d alone deviates %.3e in shear stress (2: wrong sign)\n",lp,kp,devp));
   if((fd->mode2d == FD_MODE_INPLANE) && rsf->calc_sigma_dot){
     /* In is assembled compression positive for interact's positive (left-lateral) slip,
        which equals +Kn of the tables (tension positive for the prototype's right-lateral
        positive slip); a numerically zero In (single planar segment) is judged against
        the shear norm */
-    PetscCall(fd_gate_one(fd,medium->In,Kn,medium->nrflt,&dn2,&nn2));
+    PetscCall(fd_gate_one(fd,medium->In,Kn,medium->nrflt,&dn2,&nn2,&devp,&kp,&lp));
     devn = sqrt(dn2/fmax(nn2,1e-16*n2));
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: static gate: rel dev of Kn(tables) from In %.3e (normal norm / shear norm %.2e)\n",devn,sqrt(nn2/(n2 + 1e-300))));
+    if((fd->segs->nseg > 1) && (devp > fd->gate_tol) && (nn2 > 1e-12*n2))
+      PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: WARNING: static gate: segment %d to %d alone deviates %.3e in normal stress (2: wrong sign)\n",lp,kp,devp));
   }
   PetscCheck(dev <= 5.0*fd->gate_tol,PETSC_COMM_WORLD,PETSC_ERR_USER,
       "rsf_fd_setup: static limit of the dynamic tables deviates %.3e from the assembled Is: convention mismatch (a sign flip gives 2)",dev);
@@ -3239,6 +3286,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   double kd;
   int im_2;
   double hs;
+  PetscReal tnow;
   int quiet;
   int a_3;
   char fn_2[128];
@@ -3286,6 +3334,12 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
     fd_sys_push(sy,vtmp);
   }
   st->t = 0.0;			/* marcher time is relative to the switch (loading = taudot * (t - t_switch)) */
+  if(fd->ph_vpk)
+    for(i = 0;i < N;i++){
+      g = fd->g_of_s[i];
+      fd->ph_vpk[g] = fabs(st->V[i]);
+      fd->ph_t0[g] = fd->ph_t1[g] = (fabs(st->V[i]) >= fd->ph_vth) ? t : -1.0;
+    }
   if(fd->debug){
     /* consistency at the switch: elastic stress tau0 against strength plus damping */
     rmax = 0.0;
@@ -3330,6 +3384,19 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
       if(fabs(st->V[i]) > vpk[i]){
         vpk[i] = fabs(st->V[i]);
         tpk[i] = st->t;
+      }
+    }
+    if(fd->ph_vpk){
+      tnow = t + st->t;
+      for(i = 0;i < N;i++){
+        g = fd->g_of_s[i];
+        if(fabs(st->V[i]) > fd->ph_vpk[g])
+          fd->ph_vpk[g] = fabs(st->V[i]);
+        if(fabs(st->V[i]) >= fd->ph_vth){
+          if(fd->ph_t0[g] < 0.0)
+            fd->ph_t0[g] = tnow;
+          fd->ph_t1[g] = tnow;
+        }
       }
     }
     if(fd->dump_mode > 0.0)
@@ -3551,11 +3618,11 @@ PetscErrorCode rsf_fd_postevent(TS ts, struct interact_ctx *par, PetscReal t, Ve
        early hand-back (-fd_back_dyn) can be far too long for the still-fast afterslip (the
        error estimate turned NaN and the integration stalled, fd_plan.md L3) */
 #if PETSC_VERSION_GE(3,21,0)
-    if(fd->dim3)
-      PetscCall(TSSetPostEventStep(ts,fd->dt_restart));   /* 3-D only: 2-D runs unchanged */
+    if(fd->dim3 || fd->dt_restart_set)
+      PetscCall(TSSetPostEventStep(ts,fd->dt_restart));   /* 2-D only if -fd_dt_restart is given: 2-D runs unchanged */
 #else
     /* older PETSc: closest available call, untested for the 3-D FD path */
-    if(fd->dim3)
+    if(fd->dim3 || fd->dt_restart_set)
       PetscCall(TSSetPostEventIntervalStep(ts,fd->dt_restart));
 #endif
   }else
@@ -3568,7 +3635,7 @@ PetscErrorCode rsf_fd_postevent(TS ts, struct interact_ctx *par, PetscReal t, Ve
 /* before the integration starts: if the initial state already slips faster than
    the switch threshold (e.g. BP5's seeded nucleation patch), run a dynamic
    phase right away, since no upward crossing will be detected */
-PetscErrorCode rsf_fd_initial(TS ts, struct interact_ctx *par, Vec X)
+PetscErrorCode rsf_fd_initial(TS ts, struct interact_ctx *par, Vec X, PetscBool restarted)
 {
   struct med *medium = par->medium;
   struct flt *fault = par->fault;
@@ -3576,9 +3643,13 @@ PetscErrorCode rsf_fd_initial(TS ts, struct interact_ctx *par, Vec X)
   struct fd_vars *fd = rsf->fd;
   PetscScalar *x;
   PetscReal t, t_end, vmax = 0.0, v;
+  double vm;
   PetscInt i;
   PetscFunctionBeginUser;
   if(!fd || (fd->mode != 1))
+    PetscFunctionReturn(PETSC_SUCCESS);
+  /* a restart above the threshold is afterslip where a phase may re-open only later (3-D default, -fd_reentry); that state is not in the checkpoint */
+  if(restarted && (fd->dim3 || (fd->reentry > 1.0)))
     PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(fd_full_get_read(X,&fd->scX,&fd->Xall,&x));
   for(i = 0;i < medium->nrflt;i++){
@@ -3593,14 +3664,40 @@ PetscErrorCode rsf_fd_initial(TS ts, struct interact_ctx *par, Vec X)
   PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_initial: initial max slip rate %.3e m/s above vsw: dynamic phase from t = %g s\n",(double)vmax,(double)t));
   if(fd->dim3)
     PetscCall(fd3d_run_phase(ts,par,fd,t,X,&t_end));
-  else
+  else{
+    if(restarted)		/* the fault was moving before the checkpoint: history at these rates, not at rest */
+      PetscCall(fd_record_add(par,fd,t,X,&vm));
     PetscCall(fd_run_phase(ts,par,fd,t,X,&t_end));
+  }
   fd->nphase++;
   fd->nflag++;
   fd->nrec_used = 0;
   fd->irec = 0;
   PetscCall(TSSetTime(ts,t_end));
   PetscCall(TSSetTimeStep(ts,fd->dt_restart));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/* the dynamic phases also keep the peak slip rate and the first and last time at or above vth of each element, for the event catalog and the
+   rupture times (rsf_output.c); ok is false in 3-D, where they are not kept, and true without -fd_mode */
+PetscErrorCode rsf_fd_track_rupture(struct interact_ctx *par, PetscReal vth, PetscBool *ok)
+{
+  struct fd_vars *fd = par->medium->rsf->fd;
+  PetscInt i, n = par->medium->nrflt;
+  PetscFunctionBeginUser;
+  *ok = PETSC_TRUE;
+  if(!fd || (fd->mode != 1))
+    PetscFunctionReturn(PETSC_SUCCESS);
+  if(fd->dim3){
+    *ok = PETSC_FALSE;
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+  fd->ph_vth = vth;
+  PetscCall(PetscMalloc3(n,&fd->ph_vpk,n,&fd->ph_t0,n,&fd->ph_t1));
+  for(i = 0;i < n;i++){
+    fd->ph_vpk[i] = 0.0;
+    fd->ph_t0[i] = fd->ph_t1[i] = -1.0;
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -3649,6 +3746,8 @@ PetscErrorCode rsf_fd_finalize(struct interact_ctx *par)
     PetscCall(PetscFree(fd->g_of_s));
   if(fd->rec_t)
     PetscCall(PetscFree2(fd->rec_t,fd->rec_v));
+  if(fd->ph_vpk)
+    PetscCall(PetscFree3(fd->ph_vpk,fd->ph_t0,fd->ph_t1));
   if(fd->segs)
     fd_seglist_free(fd->segs);
   PetscCall(PetscFree(fd));

@@ -806,8 +806,11 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
     HEADNODE
       fprintf(stderr,"%s: normal stress evolves from the loading rates only (-sigma_dot_interact 0)\n",argv[0]);
   if(!restart_done){
-    if(rsf->fd && !have_restart)		/* initial state already above the FD switch threshold */
-      PetscCall(rsf_fd_initial(ts,par,x));
+    if(rsf->fd){		/* first or restarted state already above the FD switch threshold */
+      PetscCall(rsf_fd_initial(ts,par,x,have_restart));
+      if(rsf->fd->nphase > 0)
+	PetscCall(rsf_track_after_phase(ts,uc,x));
+    }
     PetscCall(TSSolve(ts, x));
     if(ckpt_every > 0)
       PetscCall(rsf_write_checkpoint(ts,x,uc));

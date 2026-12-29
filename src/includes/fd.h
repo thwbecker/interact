@@ -49,6 +49,7 @@ struct fd_vars {
   PetscReal back_eps,back_vmax;	/* quasi-steady hand-back criterion (0: off) */
   PetscInt  coarse;		/* coarse history for aligned long steps (1: on) */
   PetscReal dt_restart;		/* TS step after a phase [s] */
+  PetscBool dt_restart_set;	/* -fd_dt_restart given: used in 2-D too (otherwise PETSc's step before the phase) */
   /* 3-D (fd3d.c): square elements on one plane */
   PetscBool dim3, mirror3;
   PetscInt nl;			/* 1: second-order time marching (Noda et al. 2020) */
@@ -102,6 +103,9 @@ struct fd_vars {
   PetscInt  nphase;		/* dynamic phases run so far */
   PetscInt  nflag;		/* accepted steps above vsw seen by the monitor */
   PetscReal t_last_flag;	/* time of the last one [s] */
+  /* 2-D, for the event catalog and the rupture times: of the last dynamic phase, by global element index (NULL: not asked for) */
+  PetscReal ph_vth;		/* rupture-front slip rate [m/s] */
+  PetscReal *ph_vpk,*ph_t0,*ph_t1;	/* peak slip rate [m/s], first and last time at or above ph_vth [s] (-1: never) */
   PetscBool restart_done;	/* mode -1: the TSRestartStep exercise has been run */
 };
 #endif

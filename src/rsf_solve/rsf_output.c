@@ -4,6 +4,7 @@
 #ifdef USE_PETSC
 #include "petsc_prototypes.h"
 #include "rsf.h"
+#include "fd.h"
 static PetscErrorCode rsf_count_floor(struct rsf_out_ctx *,Vec,PetscReal);
 
 
@@ -724,6 +725,7 @@ PetscErrorCode rsf_init_catalog(struct rsf_out_ctx *uc,struct interact_ctx *par,
   struct flt *fault = par->fault;
   PetscInt i,rn = medium->rn;
   PetscReal larea,garea;
+  PetscBool fd_ok;
   PetscFunctionBeginUser;
   uc->cat_enable    = set->cat_enable;
   uc->rup_enable    = set->rup_enable;
@@ -759,6 +761,18 @@ PetscErrorCode rsf_init_catalog(struct rsf_out_ctx *uc,struct interact_ctx *par,
     HEADNODE
       fprintf(stderr,"rsf_init_catalog: WARNING: -rsf_catalog/-rsf_rupture_time need -track_events; disabling them\n");
     uc->cat_enable = uc->rup_enable = PETSC_FALSE;
+  }
+  if(uc->track_events && medium->rsf->fd && (uc->vel_event > medium->rsf->fd->vsw))
+    HEADNODE
+      fprintf(stderr,"rsf_init_catalog: WARNING: -vel_event %g m/s is above -fd_vsw %g m/s: an onset inside a dynamic phase is not logged; use -vel_event at or below -fd_vsw\n",
+	      (double)uc->vel_event,(double)medium->rsf->fd->vsw);
+  if(uc->cat_enable || uc->rup_enable){
+    PetscCall(rsf_fd_track_rupture(par,uc->rupture_vth,&fd_ok));
+    if(!fd_ok){
+      HEADNODE
+	fprintf(stderr,"rsf_init_catalog: WARNING: -rsf_catalog/-rsf_rupture_time do not see the 3-D dynamic phases of -fd_mode; disabling them\n");
+      uc->cat_enable = uc->rup_enable = PETSC_FALSE;
+    }
   }
   /* total patch area = sum over ALL patches of 4*l*w (l,w are half-lengths);
      summed locally then reduced so it is correct in parallel */
@@ -1627,22 +1641,45 @@ static PetscErrorCode rsf_count_floor(struct rsf_out_ctx *uc,Vec X,PetscReal tim
   After the phase, if the tracker is still in an event and the peak rate is below the arrest
   threshold, the arrest is logged here at the phase's end time, and the catalog row closed.
 */
-static PetscErrorCode rsf_phase_then_track(TS ts,struct rsf_out_ctx *uc,PetscReal t,Vec X)
+PetscErrorCode rsf_track_after_phase(TS ts,struct rsf_out_ctx *uc,Vec X)
 {
   const PetscScalar *x;
   struct med *medium;
   struct flt *fault;
   struct rsf_vars *rsf;
   PetscInt i,j;
+  struct fd_vars *fd;
   PetscReal tn,v,lsum[2],gsum[2],lvmax,gvmax,d1,d2,d3;
+  int igc;
   PetscFunctionBeginUser;
-  PetscCall(rsf_fd_postevent(ts,uc->par,t,X));
   if((!uc->track_events) || (!uc->slipping))
     PetscFunctionReturn(PETSC_SUCCESS);
   medium = uc->par->medium;
   fault = uc->par->fault;
   rsf = medium->rsf;
+  fd = rsf->fd;
   PetscCall(TSGetTime(ts,&tn));
+  /* what the step monitor collects for the catalog and the rupture times, but inside the phase, where it is not called */
+  if((uc->cat_enable || uc->rup_enable) && uc->ev_open && fd && fd->ph_vpk)
+    for(i = medium->rs, j = 0;i < medium->re;i++, j++){
+      if(fd->ph_vpk[i] > uc->peakv_local)
+	uc->peakv_local = fd->ph_vpk[i];
+      igc = (uc->cgrp_n > 0)?(uc->mgrp_map[j]):(-1);
+      if((igc >= 0) && (fd->ph_vpk[i] > uc->cgrp_peak[igc]))
+	uc->cgrp_peak[igc] = fd->ph_vpk[i];
+      if(fd->ph_t0[i] < 0.0)
+	continue;		/* did not rupture */
+      if(uc->cell_ruptured)
+	uc->cell_ruptured[j] = 1;
+      if(igc >= 0){
+	if((uc->cgrp_t0[igc] < 0.0) || (fd->ph_t0[i] < uc->cgrp_t0[igc]))
+	  uc->cgrp_t0[igc] = fd->ph_t0[i];
+	if(fd->ph_t1[i] > uc->cgrp_t1[igc])
+	  uc->cgrp_t1[igc] = fd->ph_t1[i];
+      }
+      if(uc->rup_enable && uc->rup_armed && (!uc->rup_done) && uc->rup_time && (uc->rup_time[j] < 0.0))
+	uc->rup_time[j] = fd->ph_t0[i];
+    }
   lsum[0] = lsum[1] = 0.0;
   lvmax = 0.0;
   PetscCall(VecGetArrayRead(X,&x));
@@ -1671,6 +1708,14 @@ static PetscErrorCode rsf_phase_then_track(TS ts,struct rsf_out_ctx *uc,PetscRea
   }
   if((uc->cat_enable || uc->rup_enable) && uc->ev_open)
     PetscCall(rsf_finalize_event(uc,tn,X));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+static PetscErrorCode rsf_phase_then_track(TS ts,struct rsf_out_ctx *uc,PetscReal t,Vec X)
+{
+  PetscFunctionBeginUser;
+  PetscCall(rsf_fd_postevent(ts,uc->par,t,X));
+  PetscCall(rsf_track_after_phase(ts,uc,X));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 

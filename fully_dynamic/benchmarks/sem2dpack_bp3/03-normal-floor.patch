@@ -1,0 +1,42 @@
+--- a/SRC/bc_dynflt_normal.F90
++++ b/SRC/bc_dynflt_normal.F90
+@@ -10,6 +10,7 @@
+     integer :: kind
+     double precision, dimension(:), pointer:: sigma
+     double precision :: T,L,V,coef
++    double precision :: Smin = 0d0   ! test of 2026-12-27: lowest compression seen by friction, 0 = off
+     integer :: qs_it = -1
+     double precision, allocatable :: sigma_start(:)
+   end type normal_type
+@@ -49,12 +50,13 @@
+   type(normal_type), intent(out) :: n
+   integer, intent(in) :: iin
+ 
+-  double precision :: L,V,T
++  double precision :: L,V,T,Smin
+   integer :: kind
+ 
+-  NAMELIST / BC_DYNFLT_NOR / kind,L,V,T
++  NAMELIST / BC_DYNFLT_NOR / kind,L,V,T,Smin
+ 
+   kind = 1
++  Smin = 0d0
+   L = 1d0
+   V = 1d0
+   T = 1d0
+@@ -71,6 +73,7 @@
+   n%L = L
+   n%T = T
+   n%V = V
++  n%Smin = Smin
+ 
+   if (echo_input) then
+     select case (n%kind)
+@@ -169,6 +172,7 @@
+       n%sigma = Tn + exp(-(abs(V)+n%V)*n%coef) *(n%sigma - Tn)
+                                                ! coef = dt/L
+   end select
++  if (n%Smin > 0d0) n%sigma = min(n%sigma, -n%Smin)
+ 
+   end subroutine normal_update
+ 

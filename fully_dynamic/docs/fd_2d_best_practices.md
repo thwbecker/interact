@@ -12,7 +12,7 @@ sem2dpack (independent spectral-element code) unless stated.
 | `-fd_hp_keep` | keep the default 1 in the half plane | without it -fd_tol 1e-3 gave up to 7 percent too much slip on dipping faults, and a BP3 event 20 yr off at 30 degrees |
 | `-fd_tol` | default (1e-3 in-plane half plane; 1e-4 in-plane whole plane for curved faults and pairs that are not parallel, since 2026-12-22; 1e-2 elsewhere). With an older binary give 1e-4 for these | curved fault against Romanet and Ozawa (2021): slip 17 percent too large at 1e-2, 0.8 at 1e-4, 0.3 at 1e-5; with -fd_hp_keep, 1e-2, 1e-3, 1e-4 and 1e-6 give the same first event to 0.2 percent; antiplane converged at 1e-2 |
 | `-fd_cfl` | in-plane give 0.52: slip-rate errors a third to three quarters smaller than at 0.5 where fronts are sharp (table in fd_2d_validation_matrix.md, assessment point 6), TPV12 1 to 2 points worse. Antiplane 0.5 (no difference). The default since 2026-12-25 (before: 0.5; to repeat older in-plane runs give -fd_cfl 0.5). Not below about 0.45 in-plane (0.25 and 0.125 are unstable). Use 0.46 to 0.54 as a perturbation to test how robust a sequence is (section 3) | exact expanding crack: slip error the same (0.2 to 0.5 percent at 100 m) from 0.42 to 0.58, slip-rate noise in-plane half as large at 0.5; ruptures with friction have 0.5 to 1 percent less slip at 0.5 (2 at the lower end), at 200 and 100 m |
-| `-fd_xi` | default 0.25; 0.1 where the acceleration to rupture matters (about 10 to 60 percent more steps) | exact test: 7 to 8 percent error at 0.01 to 0.03 m/s with 0.25, whatever the element size, 1.3 with 0.1, 0.4 with 0.05; BP3 event 1 changes by less than 0.05 percent, whole-plane in-plane events 1 and 2 (100 m) by less than 0.01 with 0.05, antiplane by 0.1 to 0.2 |
+| `-fd_xi` | default 0.25; 0.1 where the acceleration to rupture matters (about 10 to 60 percent more steps); 0.0625 or less for the time of a rupture with the slip law | exact test: 7 to 8 percent error at 0.01 to 0.03 m/s with 0.25, whatever the element size, 1.3 with 0.1, 0.4 with 0.05; BP3 event 1 changes by less than 0.05 percent, whole-plane in-plane events 1 and 2 (100 m) by less than 0.01 with 0.05, antiplane by 0.1 to 0.2; slip law from an imposed start, 60 degrees: rupture 0.13 s late with 0.25, final slip the same |
 | `-fd_hpdwn_win` (reflected window) | default 1.5; 1.0 for cycles where time or memory matters, after one check against 1.5 | BP3 30 and 60 degrees: 15 to 30 percent faster phases, event 1 and 2 slip within 0.01 m, times within 0.003 yr; 0.5 fails (7 percent) |
 | `-fd_hpdwn_q` (only with -fd_hp_method dwn, the independent check) | 16 to 32 for a check; the default 4 is not converged at shallow dips; the error is at late lags and falls slowly (tables against Cagniard-de Hoop: 6.7e-3 / 2.8e-3 / 1.1e-3 / 4e-5 at q 4 / 8 / 16 / 32) | 10 degrees to the surface: slip 6.661 / 6.584 / 6.592 m at q 4 / 8 / 16, Cagniard-de Hoop 6.583 |
 | `-fd_tail` | default 1 | without it half-plane events 10 to 20 percent too small |
@@ -105,19 +105,20 @@ sem2dpack (independent spectral-element code) unless stated.
   In a dipping half plane 800 cells of 50 m (BP3) peak at 39 GB while the tables are built and use 6.5 GB after (2026-12-26): count the builds that run at the same time on one machine; four at once on 125 GB lost two runs without a message in the log.
 - In cycles the history sums dominate, not the tables: PD13 at 250 m (2026-12-07) 570 s tables, 1032 s per phase, 758 s of it history.
 - Halving the element size costs 7 to 10 times the time and memory.
-- Dipping fault, one event with the year after it (BP3 60 degrees thrust, event 1, same state 3.2 h before it, `fd_checks/perf60`, maude, 2026-12-27). Slip rms (0 to 20 km, percent of the largest) and stress rms at 1 to 8 km, both 1 yr after, against sem2dpack with h0 0.133 km, and against our 50 m:
+- Dipping fault, one event with the year after it (BP3 60 degrees thrust, event 1, same state 3.2 h before it, `fd_checks/perf60`, maude, 2026-12-27). Slip rms (0 to 20 km, percent of the largest) and stress rms at 1 to 8 km, both 1 yr after, against sem2dpack with h0 0.133 km, and against our 25 m:
 
-  | run | slip, stress (MPa) to sem2dpack 0.133 km | to ours 50 m | wall | core time | peak memory |
+  | run | slip, stress (MPa) to sem2dpack 0.133 km | to ours 25 m | wall | core time | peak memory |
   |---|---|---|---|---|---|
-  | ours 200 m, 1 / 8 threads | 2.44, 0.076 | 2.23, 0.067 | 8.3 / 1.2 min | 0.14 / 0.16 h | 0.84 GB |
-  | ours 100 m, 1 / 8 threads | 0.57, 0.018 | 0.35, 0.010 | 66 / 9.5 min | 1.1 / 1.2 h | 5.9 GB |
+  | ours 200 m, 1 / 8 threads | 2.44, 0.076 | 2.29, 0.068 | 8.3 / 1.2 min | 0.14 / 0.16 h | 0.84 GB |
+  | ours 100 m, 1 / 8 threads | 0.57, 0.018 | 0.41, 0.011 | 66 / 9.5 min | 1.1 / 1.2 h | 5.9 GB |
   | ours 100 m, 8 / 16 ranks | the same | the same | 10.2 / 6.4 min | 1.4 / 1.7 h | up to 6.5 / 7.0 GB in all |
-  | ours 50 m, 8 threads / 16 ranks | 0.22, 0.009 | | 109 / 61 min | 14.2 / 16.1 h | 38 / up to 47 GB in all |
-  | sem2dpack h0 0.8 km (nodes about 200 m), one core | 0.61, 0.063 | 0.83, 0.063 | 21 min | 0.35 h | 5.4 GB |
-  | sem2dpack h0 0.4 km (100 m), one core | 0.28, 0.011 | 0.50, 0.018 | 47 min | 0.77 h | 9.3 GB |
-  | sem2dpack h0 0.2 km (50 m), one core | 0.06, 0.001 | 0.28, 0.010 | 275 min | 4.5 h | 19 GB |
+  | ours 50 m, 1 / 8 threads / 16 ranks | 0.22, 0.009 | 0.06, 0.002 | 693 / 109 / 61 min | 11.5 / 14.2 / 16.1 h | 38 / 38 / up to 47 GB in all |
+  | ours 25 m, 12 threads (walter, shared) | 0.16, 0.008 | | 14.6 h | 171 h | 293 GB |
+  | sem2dpack h0 0.8 km (nodes about 200 m), one core | 0.61, 0.063 | 0.76, 0.063 | 21 min | 0.35 h | 5.4 GB |
+  | sem2dpack h0 0.4 km (100 m), one core | 0.28, 0.011 | 0.44, 0.017 | 47 min | 0.77 h | 9.3 GB |
+  | sem2dpack h0 0.2 km (50 m), one core | 0.06, 0.001 | 0.21, 0.008 | 275 min | 4.5 h | 19 GB |
 
-  Each code looks better against its own finest run; a run of ours at 25 m is under way. sem2dpack needs less core time at equal accuracy (at 0.2 to 0.3 percent about 18 times less against its own reference) and, at that level, also less wall time than ours on 8 threads or 16 ranks; it has no threads.
+  The two codes approach each other: sem2dpack against ours at 25 m 0.76, 0.44, 0.21, 0.16 percent for h0 0.8, 0.4, 0.2, 0.133 km. Our 50 m run is within 0.06 percent and 0.002 MPa (1 to 8 km) of our 25 m run, so 50 m is enough here and 25 m (293 GB) is for reference only. Each code looks better against its own finest run. sem2dpack needs less core time at equal accuracy (at 0.2 to 0.3 percent about 18 times less against its own reference) and, at that level, also less wall time than ours on 8 threads or 16 ranks; it has no threads.
   At errors of 0.6 percent or more ours is the faster one to wait for with 8 or more cores. Threads and ranks cost the same at 8. Of the 109 min at 50 m the dynamic phase takes 76; the rest is mostly the tables, built once per run, so a cycle with many events pays them once.
   sem2dpack's cycle branch needs two patches and dtScale 0.3 on dipping faults (section 6, benchmarks/sem2dpack_bp3).
 
@@ -139,6 +140,8 @@ sem2dpack (independent spectral-element code) unless stated.
   - a box of 1200 km: with 400 km the normal stress drifts by 1e-4 MPa per year, with opposite sign for thrust and normal faulting, which moves event 1 of the 60 degree normal fault by about 1 yr.
   - even spacing for at least 7.5 km on each side of the fault before the elements grow (argument Wy of mk_bp3_dip_2s.py). Elements that grow by 15 percent per row from the fault on return waves of about 1 km to it after 3 s: the stress rings
     by 0.1 to 0.5 MPa, the shallow fault slips 1 to 5 cm too far, and a finer h0 does not show it (validation matrix, point 16). Look at the stress for 3 to 7 s after the slip pulse.
+  - for event 2 test a smaller step too: at Courant 0.5 sem2dpack slips 1.2 percent (rms) more than ours at 90 degrees, 0.56 and 0.17 percent at 0.25 and 0.125, and a finer h0 alone did not show it. Raise the damping factor eta by the ratio of the steps, else the damping changes with it (matrix, point 16). At 30 degrees the usual step is Courant 0.25 already; half of it takes the slip difference of event 2 from 3.8 to 2.6 percent. Check the step that was used in Flt05_time_sem2d.tab;
+  - an event that stops below the surface needs more resolution than one that breaks through: 30 degrees thrust event 2 is converged to 0.2 percent in ours at 33 m, not in sem2dpack at h0 0.1 km (nodes about 25 m).
   The response patch (02) changes little (60 degrees: event 2 by 0.4 yr, event 3 by 1.1 yr).
 - Box size, vertical antiplane fault: fixed sides leave the stress after an event too low, uniformly along the fault, falling with the box size squared: 0.123, 0.032, 0.008 MPa in boxes of 300, 600, 1200 km for 10 m mean slip on 240 km (matrix, point 9). A finer mesh does not show it;
   the stress against the exact statics of the code's own slip does (fd_checks/ev_thomas/statics.py).

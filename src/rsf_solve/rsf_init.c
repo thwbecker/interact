@@ -303,7 +303,8 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"                          -fd_back_nwin steps (default 10) and max v < vsw (3-D default 1e4, 2-D off)\n");
   fprintf(stderr,"  -fd_reentry <f>         after a phase, the next opens only above f vsw until the peak rate has\n");
   fprintf(stderr,"                          fallen below -fd_vback (3-D default 10, 2-D 1)\n");
-  fprintf(stderr,"  -fd_dt_restart <s>      first QD step after a phase (default 1e-2)\n");
+  fprintf(stderr,"  -fd_dt_restart <s>      first QD step after a phase (default 1e-2 in 3-D; 2-D: the step before the phase\n");
+  fprintf(stderr,"                          unless this is given)\n");
   fprintf(stderr," time marching\n");
   fprintf(stderr,"  -fd_cfl <f>             c_s dt / dx of the fine step (default 0.52 in-plane, 0.5 otherwise)\n");
   fprintf(stderr,"  -fd_nl <0|1>            1: second-order marching (Noda, Sato and Kurihara 2020; default);\n");
@@ -322,7 +323,8 @@ void rsf_print_help(const char *prog)
   fprintf(stderr,"  -fd_tail <0|1>          in-plane dense tables: the increments beyond each window, with the\n");
   fprintf(stderr,"                          large-time series to infinity, are added to its last kept lag (default 1;\n");
   fprintf(stderr,"                          0 drops them, which made half-plane events 10 to 20 percent too small)\n");
-  fprintf(stderr,"  -fd_lmax <n>            cap on the window in fine steps (default 0 = none)\n");
+  fprintf(stderr,"  -fd_lmax <n>            cap on the window in fine steps (default 0 = none; in-plane with -fd_tail 1 not below\n");
+  fprintf(stderr,"                          10 S times over the largest distance on the faults)\n");
   fprintf(stderr,"  -fd_ctol <f>            compression tolerance of the dense tables, relative to each entry's\n");
   fprintf(stderr,"                          envelope (default 1e-5 fd_tol, 1e-7 without -fd_tol; 0 = no compression)\n");
   fprintf(stderr,"  -fd_conv <0|2>          history convolution: 0 direct sum, 2 hybrid partitioned FFT (default;\n");

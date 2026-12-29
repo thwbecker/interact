@@ -274,6 +274,8 @@ if want rsf; then
     # march and hand-over against an exact solution (needs scipy); the normal-stress floor in the friction solve (both 2026-12-24)
     check "2-D uniform fault against the exact solution, b = 0" "python3 $R/$d/e2e/test_fd_uniform.py $R/bin/rsf_solve"
     check "2-D normal-stress floor in dynamic phases" "python3 $R/$d/e2e/test_fd_floor.py $R/bin/rsf_solve"
+    # catalog rows and rupture times of dynamic events, refused settings (2026-12-27)
+    check "event catalog and rupture times with dynamic phases" "cd $R && python3 $d/e2e/test_fd_catalog.py bin/rsf_solve"
   else
     skip "2-D uniform fault, normal-stress floor" "no python3"
   fi
@@ -306,6 +308,7 @@ if want mpi; then
     done
     # rsf_solve: 2-D faults (M8, M10; curved fault and half plane) and 3-D (H7)
     check "rsf_solve 2-D faults on 1, 2 and 4 ranks" "cd $R && $d/e2e/test_fd_mpi2d.sh \"$mpi\""
+    have_python && check "event catalog and rupture times on 3 ranks" "cd $R && python3 $d/e2e/test_fd_catalog.py bin/rsf_solve \"$mpi -np 3\""
     check "rsf_solve 2-D faults on 1, 2 and 4 ranks (DWN)" "cd $R && $d/e2e/test_fd_mpi2d.sh \"$mpi\" \"-fd_hp_method dwn\""
     check "rsf_solve 3-D on 1, 2 and 4 ranks" "cd $R && $d/e2e/test_fd3d_mpi.sh \"$mpi\""
   else
