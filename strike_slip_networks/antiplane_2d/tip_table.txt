@@ -1,0 +1,91 @@
+# 63 series, 58 different points
+# zone 3 L_b, end of the previous rupture at 1e-2 m/s; median (quartiles) over runs, relative to the need
+# law   class  runs  load | friction | damping | friction + damping | sum | need/g^(1/2) (median)
+     aging b 0.02 a/b 0.100 W/L_inf    32 full  0.97   0.19  -0.12   0.07   1.04   0.93
+     aging b 0.02 a/b 0.200 W/L_inf    23 full  0.98   0.21  -0.14   0.07   1.05   0.97
+     aging b 0.02 a/b 0.200 W/L_inf    32 full  0.86   0.29  -0.13   0.17   1.03   0.92
+     aging b 0.02 a/b 0.300 W/L_inf    11 full  1.14   0.24  -0.39  -0.15   0.99   1.12
+     aging b 0.02 a/b 0.300 W/L_inf    16 full  1.02   0.24  -0.20   0.04   1.06   1.06
+     aging b 0.02 a/b 0.300 W/L_inf    23 full  0.97   0.26  -0.18   0.09   1.04   0.97
+     aging b 0.02 a/b 0.400 W/L_inf    11 full  1.08   0.21  -0.22  -0.01   1.06   1.10
+     aging b 0.02 a/b 0.400 W/L_inf    16 full  0.96   0.30  -0.22   0.08   1.05   1.07
+     aging b 0.02 a/b 0.400 W/L_inf    23 full  0.91   0.28  -0.14   0.12   1.03   0.98
+     aging b 0.02 a/b 0.500 W/L_inf     8 full  1.12   0.18  -0.23  -0.05   1.04   1.10
+     aging b 0.02 a/b 0.500 W/L_inf    11 full  1.04   0.12  -0.09  -0.00   1.03   0.94
+     aging b 0.02 a/b 0.500 W/L_inf    16 full  0.95   0.28  -0.21   0.08   1.04   1.05
+     aging b 0.02 a/b 0.625 W/L_inf     8 full  1.05   0.12  -0.13  -0.01   1.04   1.01
+     aging b 0.02 a/b 0.750 W/L_inf   5.7 full  1.21   0.03  -0.19  -0.19   1.03   1.03
+     aging b 0.02 a/b 0.750 W/L_inf     8 full  1.07   0.05  -0.07  -0.03   1.04   0.94
+     aging b 0.02 a/b 0.750 W/L_inf    11 full  1.04   0.15  -0.17  -0.01   1.04   1.06
+     aging b 0.02 a/b 0.875 W/L_inf     4 full  1.35  -0.12  -0.17  -0.29   1.05   1.00
+     aging b 0.02 a/b 0.875 W/L_inf     8 full  1.24   0.09  -0.25  -0.19   1.04   1.08
+aging full  18   1.04 ( 0.97 to  1.11) |  0.20 ( 0.12 to  0.26) | -0.18 (-0.21 to -0.13) | -0.01 (-0.04 to  0.07) |  1.04 ( 1.04 to  1.05) | 1.02
+     slip  b 0.01 a/b 0.500 W/L_inf   128 full  1.51   0.33  -0.84  -0.51   1.01   1.68
+     slip  b 0.02 a/b 0.100 W/L_inf   512 full  2.39   8.42  -9.90  -1.44   0.94   1.22
+     slip  b 0.02 a/b 0.100 W/L_inf   724 full  1.84  10.56 -11.37  -0.81   0.97   1.19
+     slip  b 0.02 a/b 0.200 W/L_inf    64 full  2.79   2.16  -4.02  -1.86   0.95   1.58
+     slip  b 0.02 a/b 0.300 W/L_inf    64 full  2.19   1.66  -2.85  -1.19   1.00   1.76
+     slip  b 0.02 a/b 0.300 W/L_inf   256 full  1.80   1.44  -2.24  -0.78   1.02   1.82
+     slip  b 0.02 a/b 0.400 W/L_inf   181 full  1.57   0.90  -1.46  -0.56   1.03   1.73
+     slip  b 0.02 a/b 0.500 W/L_inf    90 full  1.58   1.21  -1.75  -0.55   1.03   1.90
+     slip  b 0.02 a/b 0.500 W/L_inf   128 full  1.52   0.85  -1.35  -0.49   1.03   1.74
+     slip  b 0.02 a/b 0.500 W/L_inf   181 full  1.58   0.09  -0.65  -0.55   1.02   1.62
+     slip  b 0.02 a/b 0.625 W/L_inf    32 full  1.71   0.78  -1.44  -0.66   1.03   1.87
+     slip  b 0.02 a/b 0.625 W/L_inf    90 full  1.48   0.70  -1.14  -0.44   1.04   1.80
+     slip  b 0.02 a/b 0.625 W/L_inf   128 full  1.55   0.04  -0.56  -0.51   1.03   1.56
+     slip  b 0.02 a/b 0.750 W/L_inf    16 full  1.75   0.53  -1.22  -0.70   1.05   1.85
+     slip  b 0.02 a/b 0.750 W/L_inf    64 full  1.47   0.40  -0.81  -0.40   1.03   1.64
+     slip  b 0.02 a/b 0.875 W/L_inf   5.7 full  1.97   0.30  -1.15  -0.88   1.08   1.71
+slip  full  16   1.65 ( 1.54 to  1.88) |  0.81 ( 0.38 to  1.49) | -1.39 (-2.39 to -1.06) | -0.61 (-0.83 to -0.51) |  1.03 ( 1.01 to  1.03) | 1.72
+     slip  b 0.01 a/b 0.500 W/L_inf   256 stop  1.08   0.25  -0.27  -0.02   1.04   1.30
+     slip  b 0.02 a/b 0.200 W/L_inf   512 stop  1.47   0.45  -0.91  -0.45   1.06   1.57
+     slip  b 0.02 a/b 0.300 W/L_inf   362 stop  1.42   0.31  -0.69  -0.39   1.04   1.60
+     slip  b 0.02 a/b 0.400 W/L_inf   256 stop  1.65   0.02  -0.65  -0.63   1.04   1.57
+     slip  b 0.02 a/b 0.500 W/L_inf   256 stop  1.90  -0.65  -0.15  -0.80   1.12   1.08
+     slip  b 0.02 a/b 0.625 W/L_inf   181 stop  1.24   0.12  -0.33  -0.21   1.03   1.38
+slip  stop   6   1.44 ( 1.29 to  1.60) |  0.19 ( 0.05 to  0.29) | -0.49 (-0.68 to -0.29) | -0.42 (-0.58 to -0.25) |  1.04 ( 1.04 to  1.06) | 1.47   2 more with such events, but not past the zone at these depths
+     two   b 0.02 a/b 0.300 W/L_inf   256 full  1.75   1.30  -2.05  -0.75   1.02   1.84
+     two   b 0.02 a/b 0.500 W/L_inf   181 full  1.65   0.55  -1.14  -0.59   1.03   1.91
+     two   b 0.02 a/b 0.625 W/L_inf   128 full  1.58   0.46  -1.00  -0.54   1.04   1.87
+     two   b 0.02 a/b 0.750 W/L_inf    64 full  1.60   0.81  -1.33  -0.51   1.05   1.95
+two   full   4   1.63 ( 1.60 to  1.68) |  0.68 ( 0.53 to  0.93) | -1.23 (-1.51 to -1.10) | -0.56 (-0.63 to -0.53) |  1.04 ( 1.03 to  1.04) | 1.89
+     two   b 0.02 a/b 0.300 W/L_inf   362 stop  1.48   0.42  -0.86  -0.45   1.02   1.67
+     two   b 0.02 a/b 0.500 W/L_inf   256 stop  1.46   0.03  -0.48  -0.44   1.01   1.61
+     two   b 0.02 a/b 0.750 W/L_inf    90 stop  1.39   0.09  -0.44  -0.35   1.04   1.61
+two   stop   3   1.46 ( 1.43 to  1.47) |  0.09 ( 0.06 to  0.25) | -0.48 (-0.67 to -0.46) | -0.44 (-0.45 to -0.40) |  1.02 ( 1.02 to  1.03) | 1.61
+# zone 1.5 L_b, end of the previous rupture at 1e-2 m/s; median (quartiles) over runs, relative to the need
+# law   class  runs  load | friction | damping | friction + damping | sum | need/g^(1/2) (median)
+aging full  18   1.06 ( 0.98 to  1.16) |  0.25 ( 0.14 to  0.29) | -0.22 (-0.30 to -0.18) | -0.03 (-0.11 to  0.05) |  1.03 ( 1.03 to  1.04) | 1.00
+aging stop   1   0.97 ( 0.97 to  0.97) |  0.17 ( 0.17 to  0.17) | -0.11 (-0.11 to -0.11) |  0.06 ( 0.06 to  0.06) |  1.03 ( 1.03 to  1.03) | 1.02   15 more with such events, but not past the zone at these depths
+slip  full  16   1.86 ( 1.69 to  2.25) |  0.94 ( 0.44 to  1.81) | -1.70 (-3.07 to -1.27) | -0.82 (-1.22 to -0.65) |  1.04 ( 1.01 to  1.04) | 1.54
+slip  stop   6   1.64 ( 1.37 to  1.75) |  0.24 (-0.07 to  0.39) | -0.55 (-0.85 to -0.37) | -0.60 (-0.68 to -0.33) |  1.04 ( 1.03 to  1.05) | 1.38   2 more with such events, but not past the zone at these depths
+two   full   4   1.80 ( 1.74 to  1.91) |  0.78 ( 0.62 to  1.08) | -1.48 (-1.83 to -1.36) | -0.71 (-0.84 to -0.66) |  1.05 ( 1.04 to  1.06) | 1.71
+two   stop   3   1.53 ( 1.49 to  1.58) |  0.11 ( 0.10 to  0.33) | -0.59 (-0.87 to -0.55) | -0.50 (-0.55 to -0.45) |  1.03 ( 1.03 to  1.04) | 1.54
+# zone 6 L_b, end of the previous rupture at 1e-2 m/s; median (quartiles) over runs, relative to the need
+# law   class  runs  load | friction | damping | friction + damping | sum | need/g^(1/2) (median)
+aging full  13   1.02 ( 0.95 to  1.08) |  0.13 ( 0.08 to  0.23) | -0.10 (-0.13 to -0.07) |  0.01 (-0.03 to  0.11) |  1.04 ( 1.04 to  1.05) | 0.99   5 more with such events, but not past the zone at these depths
+slip  full  16   1.48 ( 1.39 to  1.63) |  0.70 ( 0.33 to  1.21) | -1.10 (-1.85 to -0.87) | -0.46 (-0.58 to -0.37) |  1.02 ( 1.01 to  1.03) | 1.94
+slip  stop   5   1.31 ( 1.24 to  1.32) |  0.13 ( 0.05 to  0.23) | -0.46 (-0.57 to -0.26) | -0.27 (-0.34 to -0.21) |  1.05 ( 1.05 to  1.05) | 1.64   3 more with such events, but not past the zone at these depths
+two   full   4   1.48 ( 1.46 to  1.50) |  0.58 ( 0.42 to  0.80) | -0.99 (-1.22 to -0.87) | -0.43 (-0.47 to -0.40) |  1.03 ( 1.02 to  1.03) | 2.11
+two   stop   3   1.39 ( 1.37 to  1.44) |  0.06 (-0.02 to  0.14) | -0.37 (-0.48 to -0.36) | -0.37 (-0.41 to -0.34) |  1.04 ( 1.03 to  1.04) | 1.66
+# zone 3 L_b, end of the previous rupture at 1e-1.5 m/s; median (quartiles) over runs, relative to the need
+# law   class  runs  load | friction | damping | friction + damping | sum | need/g^(1/2) (median)
+aging full  18   1.06 ( 1.00 to  1.14) |  0.17 ( 0.09 to  0.22) | -0.18 (-0.21 to -0.13) | -0.03 (-0.07 to  0.04) |  1.04 ( 1.03 to  1.04) | 1.02
+slip  full  16   1.66 ( 1.53 to  1.90) |  0.80 ( 0.36 to  1.44) | -1.39 (-2.39 to -1.06) | -0.70 (-0.88 to -0.55) |  1.03 ( 0.99 to  1.03) | 1.72
+slip  stop   6   1.48 ( 1.31 to  1.65) |  0.17 ( 0.02 to  0.24) | -0.49 (-0.68 to -0.29) | -0.48 (-0.63 to -0.28) |  1.04 ( 1.04 to  1.05) | 1.47   2 more with such events, but not past the zone at these depths
+two   full   4   1.63 ( 1.60 to  1.69) |  0.68 ( 0.53 to  0.92) | -1.23 (-1.51 to -1.10) | -0.56 (-0.64 to -0.53) |  1.04 ( 1.03 to  1.04) | 1.89
+two   stop   3   1.46 ( 1.43 to  1.50) |  0.09 ( 0.06 to  0.22) | -0.48 (-0.67 to -0.46) | -0.44 (-0.48 to -0.40) |  1.02 ( 1.01 to  1.03) | 1.61
+# zone 3 L_b, end of the previous rupture at 1e-3 m/s; median (quartiles) over runs, relative to the need
+# law   class  runs  load | friction | damping | friction + damping | sum | need/g^(1/2) (median)
+aging full  18   0.61 ( 0.56 to  0.75) |  0.58 ( 0.53 to  0.65) | -0.18 (-0.21 to -0.13) |  0.43 ( 0.31 to  0.48) |  1.04 ( 1.04 to  1.04) | 1.02
+slip  full  17   0.98 ( 0.91 to  1.08) |  1.49 ( 0.88 to  2.18) | -1.35 (-2.24 to -0.94) |  0.05 (-0.04 to  0.12) |  1.03 ( 1.02 to  1.03) | 1.71
+slip  stop   6   0.37 ( 0.31 to  0.47) |  1.00 ( 0.83 to  1.40) | -0.49 (-0.68 to -0.29) |  0.70 ( 0.62 to  0.71) |  1.06 ( 1.05 to  1.08) | 1.47   2 more with such events, but not past the zone at these depths
+two   full   4   1.01 ( 1.00 to  1.02) |  1.26 ( 1.15 to  1.52) | -1.23 (-1.51 to -1.10) |  0.03 ( 0.02 to  0.04) |  1.04 ( 1.03 to  1.04) | 1.89
+two   stop   3   0.43 ( 0.41 to  0.57) |  1.08 ( 0.93 to  1.30) | -0.48 (-0.67 to -0.46) |  0.60 ( 0.48 to  0.63) |  1.04 ( 1.04 to  1.05) | 1.61
+# zone 3 L_b, end of the previous rupture at 1e-4 m/s; median (quartiles) over runs, relative to the need
+# law   class  runs  load | friction | damping | friction + damping | sum | need/g^(1/2) (median)
+aging full  18   0.61 ( 0.56 to  0.75) |  0.58 ( 0.53 to  0.65) | -0.18 (-0.21 to -0.13) |  0.43 ( 0.31 to  0.48) |  1.04 ( 1.04 to  1.04) | 1.02
+slip  full  17   0.98 ( 0.91 to  1.08) |  1.49 ( 0.88 to  2.18) | -1.35 (-2.24 to -0.94) |  0.05 (-0.04 to  0.12) |  1.03 ( 1.02 to  1.03) | 1.71
+slip  stop   6   0.37 ( 0.31 to  0.47) |  1.00 ( 0.83 to  1.40) | -0.49 (-0.68 to -0.29) |  0.70 ( 0.62 to  0.71) |  1.06 ( 1.05 to  1.08) | 1.47   2 more with such events, but not past the zone at these depths
+two   full   4   1.01 ( 1.00 to  1.02) |  1.26 ( 1.15 to  1.52) | -1.23 (-1.51 to -1.10) |  0.03 ( 0.02 to  0.04) |  1.04 ( 1.03 to  1.04) | 1.89
+two   stop   3   0.43 ( 0.41 to  0.57) |  1.08 ( 0.93 to  1.30) | -0.48 (-0.67 to -0.46) |  0.60 ( 0.48 to  0.63) |  1.04 ( 1.04 to  1.05) | 1.61

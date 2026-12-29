@@ -8,21 +8,21 @@
 \begin{document}
 \title{When does a uniform fault stop breaking as a whole? Partial ruptures on 2-D antiplane faults for the aging, slip and two-state slip laws}
 \author{Draft for discussion, author list to be added}
-\date{27 December 2026}
+\date{28 December 2026}
 \maketitle
 \linenumbers
 
 \begin{abstract}
-A uniform velocity-weakening fault next to a creeping region breaks in periodic full ruptures if it is small, and in sequences of partial and full ruptures if it is large. \citet{cattania2019} explained the change for the aging law by an energy balance and found it at a fault width $W$ of about $5\pm2$ nucleation lengths $\Li$. We repeat her quasi-dynamic simulations one to one with an independent code, and then map where partial ruptures begin over $a/b$ of 0.1 to 0.875 for the aging law, the slip law, and a slip law with two state variables. With the aging law, full ruptures only or partial and full ruptures occur in the same cases as in hers in 80 of 84 finished ones; the others are at the onset, where the two studies differ by at most one step (a factor of about two) in fault size. The number of earthquakes per cycle agrees within 25 percent in 35 of 47 cases and grows in the same way with fault size. The slip law needs faults about 10 to 20 times wider than the aging law, $W/\Li$ of 90 to 512, and the two-state law, matched to it in critical stiffness and fracture energy, begins in the same intervals for $a/b$ of 0.3 to 0.625. For the aging law with fully dynamic ruptures the onset is at 1.4 to 2.4 times the quasi-dynamic size for $a/b\le0.75$. Neither $a/b$ and the evolution law alone nor a single nucleation length fix the onset: the friction of the creeping region shifts it by a factor of more than three. For the aging law the rupture is driven by loading alone, as Cattania assumes; for the slip laws radiation damping behind the rupture tip takes away part of the driving force, and full ruptures need about 1.5 times the slip of the energy balance. The energy balance with the measured fracture energy of each law gives the right order of the onset for both laws, but not its dependence on $a/b$ for the aging law, nor that on the creeping region.
+In quasi-dynamic simulations of a uniform antiplane fault, the size at which partial ruptures begin depends on the friction of the adjacent creeping region as well as on the locked part and its evolution law. At $a/b=0.5$ the slip law requires faults about 3 to 5 times wider than the aging law for weak velocity strengthening ($a-b=0.0015$), and 13 to 20 times wider at $a-b=0.005$. With $a-b=0.005$ the onset is at a fault width $W$ of 5.7 to 38 nucleation lengths $\Li$ for the aging law and 90 to 512 for the slip law, for $a/b$ of 0.1 to 0.875 and 0.2 to 0.75. A slip law with two state variables that has the same critical stiffness and the same fracture energy for a velocity step has overlapping onset intervals, although its measured breakdown work is 16 to 21 percent lower. For the aging law with fully dynamic ruptures the onset is at 1.5 to 2.4 times the quasi-dynamic size for $a/b\le0.75$. In a reconstruction of the simulations of \citet{cattania2019}, the kind of sequence agrees in 80 of 84 cases with earthquakes in both studies, and the number of earthquakes per cycle within 25 percent in 35 of 47. The number of earthquakes per cycle still differs by a factor of two in single cases, which we cannot explain. An energy balance with the measured breakdown work gives most of the difference between the laws, but it does not contain the creeping region, and for the slip law the plate motion since the last full rupture does not decide the outcome of single events near the onset.
 \end{abstract}
 
 \section{Introduction}
 
-Models of seismicity on fault networks combine the interaction between faults with whatever complexity each fault produces by itself. The second part has to be known first. For a single, uniform fault it is set by the size of the fault relative to a length that friction and elasticity provide: small faults break as a whole and periodically, large ones produce partial ruptures and clustering \citep{wu2014,cattania2019,barbot2019}.
+Models of seismicity on fault networks combine the interaction between faults with whatever complexity each fault produces by itself. The second part has to be known first. For a single, uniform fault it is set by the size of the fault relative to a length that friction and elasticity provide: small faults break as a whole, large ones produce partial ruptures and clustering \citep{wu2014,cattania2019,barbot2019}.
 
-\citet{cattania2019} gave a simple explanation. Slip in the creeping region loads the edge of the locked fault. An earthquake nucleates once this slip has reached $S_n$, which depends on the nucleation length but not on $W$. The rupture breaks the whole fault if the slip exceeds $S_{full}$, which grows as $W^{1/2}$. Partial ruptures begin where $S_n=S_{full}$, and the number of earthquakes per cycle, i.e.\ per full rupture, grows as $\alpha=S_{full}/S_n\propto(W/\Li)^{1/2}$. Her simulations use the aging law and quasi-dynamic ruptures. She notes that the slip law has two opposite effects: a smaller nucleation length favours partial ruptures, a smaller fracture energy favours full ones.
+\citet{cattania2019} gave a simple explanation. Slip in the creeping region loads the edge of the locked fault. An earthquake nucleates once this slip has reached $S_n$, which depends on the nucleation length but not on $W$. The rupture breaks the whole fault if the slip exceeds $S_{full}$, which grows as $W^{1/2}$. Partial ruptures begin where $S_n=S_{full}$, and the number of earthquakes per cycle, i.e.\ per full rupture, grows as $\alpha=S_{full}/S_n\propto(W/\Li)^{1/2}$. The simulations of that study use the aging law and quasi-dynamic ruptures. The author notes that the slip law has two opposite effects: a smaller nucleation length favours partial ruptures, a smaller fracture energy favours full ones.
 
-This report has three parts. The first documents how our computations compare with published ones for the same problem (section~\ref{sec:bench}). The second maps the onset of partial ruptures for three evolution laws, and for the aging law also with full elastodynamics (section~\ref{sec:maps}). The third asks which parts of the energy balance hold for each law (section~\ref{sec:theory}). The purpose behind it is practical: to know how much of the complexity in models of many faults, for which we use quasi-dynamic ruptures and the aging law, already belongs to the single fault. Results in three dimensions are given by \citet{sun2026}.
+This report has three parts. The first compares our computations with published ones for similar problems (section~\ref{sec:bench}; details are in the appendix). The second maps the onset of partial ruptures for three evolution laws, and for the aging law also with full elastodynamics (section~\ref{sec:maps}). The third asks which parts of the energy balance hold for each law (section~\ref{sec:theory}). The purpose behind it is practical: to know how much of the complexity in models of many faults, for which we use quasi-dynamic ruptures and the aging law, already belongs to the single fault. Results in three dimensions are given by \citet{sun2026}.
 
 \section{Model}
 
@@ -32,7 +32,7 @@ The setup is that of \citet{cattania2019}. A vertical antiplane fault reaches fr
 \begin{equation}
 \tau=\sigma\left[f_0+a\ln\frac{v}{v_0}+b\ln\frac{v_0\theta}{d_c}\right],
 \end{equation}
-regularised at low slip rate, with the aging law $\dot\theta=1-v\theta/d_c$ or the slip law $\dot\theta=-(v\theta/d_c)\ln(v\theta/d_c)$. Quasi-dynamic (QD) runs use the radiation damping term $\mu v/(2c_s)$ in place of inertia. Parameters are given in Table~\ref{tab:par}; Cattania states $\sigma$, $d_c$, $b$ and $v_{pl}$, but not $\mu$ and $c_s$, which are our choice; what her figures imply for $\mu$ is discussed in section~\ref{sec:bench}.
+regularised at low slip rate, with the aging law $\dot\theta=1-v\theta/d_c$ or the slip law $\dot\theta=-(v\theta/d_c)\ln(v\theta/d_c)$. Quasi-dynamic (QD) runs use the radiation damping term $\mu v/(2c_s)$ in place of inertia. Parameters are given in Table~\ref{tab:par}; \citet{cattania2019} states $\sigma$, $d_c$, $b$, $v_{pl}$ and the extent of the creeping part, but not $\mu$ and $c_s$, which are our choice; what the figures imply for $\mu$ is discussed in section~\ref{sec:bench}. The evolution law is the same in the locked and in the creeping part.
 
 \begin{table}
 \caption{Parameters.}\label{tab:par}
@@ -52,11 +52,15 @@ event threshold & 0.1 m/s \\
 \end{tabular}
 \end{table}
 
-For two state variables with the slip law \citep{gu1984} the state term is the sum of two, with $b_1+b_2=b$ and $d_{c1}/d_{c2}=0.2$. The ratio $b_2/b_1$ and $d_{c1}$ are chosen so that both the critical stiffness and the fracture energy are those of the slip law with one state variable. The critical stiffness of a spring slider with this law is, from eq.~12b of \citet{gu1984} in the scaling of \citet{becker2000},
+For two state variables with the slip law \citep{gu1984} the state term is the sum of two, with $b_1+b_2=b$ and $d_{c1}/d_{c2}=0.2$. For a velocity step from $V_i$ to $V$ out of steady sliding the slip law gives a fracture energy of $\sigma\ln(V/V_i)\sum b_id_{ci}$. The ratio $b_2/b_1$ and $d_{c1}$ are chosen so that $\sum b_id_{ci}=bd_c$ and that the critical stiffness is that of the slip law with one state variable. The critical stiffness of a spring slider with this law is, from eq.~12b of \citet{gu1984} in the scaling of \citet{becker2000},
 \begin{equation}\label{eq:kcr2}
 \frac{k_{cr}d_{c1}}{a\sigma}=\frac{\beta_1-1+\rho\left[2\beta_1+(\beta_2-1)(2+\rho)\right]+\left\{4\rho^2(\beta_1+\beta_2-1)+\left[\beta_1-1+\rho^2(\beta_2-1)\right]^2\right\}^{1/2}}{2(1+\rho)},
 \end{equation}
-with $\beta_i=b_i/a$ and $\rho=d_{c1}/d_{c2}$. In eq.~10 of \citet{becker2000} the plus sign before the square root is missing in print; the value given there, 0.08028 for $\beta_1=1$, $\beta_2=0.84$, $\rho=0.048$, is that of eq.~\ref{eq:kcr2}. The eigenvalues of the linearised slider equations give the same critical stiffness for all runs used here. The matching is possible only for $a/b$ between about 0.17 and 0.83.
+with $\beta_i=b_i/a$ and $\rho=d_{c1}/d_{c2}$. In eq.~10 of \citet{becker2000} the plus sign before the square root is missing in print; the value given there, 0.08028 for $\beta_1=1$, $\beta_2=0.84$, $\rho=0.048$, is that of eq.~\ref{eq:kcr2}. The eigenvalues of the linearised slider equations give the same critical stiffness for all runs used here. With $r=a/b$ both conditions are met by
+\begin{equation}\label{eq:match}
+\frac{b_1}{b}=\frac{(1+\rho)r-\rho}{1-\rho},\qquad\frac{d_{c1}}{d_c}=\frac{\rho}{(1+\rho)(1-r)},
+\end{equation}
+which is positive for both state variables only if $1/6<r<5/6$ at $\rho=0.2$. The match holds for the slider and for the velocity step. It does not make the breakdown work of the ruptures equal: measured at the surface it is 16, 20, 21 and 21 percent lower with two state variables at $a/b$ of 0.3, 0.4, 0.5 and 0.625, at the largest size with full ruptures only.
 
 \subsection{Lengths}
 
@@ -72,15 +76,19 @@ The runs use \texttt{rsf\_solve} of the \texttt{interact} package, a boundary el
 
 Cells are at most $\min(\Li,L_b)/7.7$ for the aging law, the rule of Cattania, and half of that for the slip law. The slip law needs the finer cells: with the coarser ones partial ruptures appeared one step in size too early at $a/b$ 0.5 and 0.625. The smallest sizes with partial ruptures were then repeated with cells half as large again. This moved two onsets: at $a/b$ 0.75 the partial ruptures of the slip law at $W/\Li=90$ were numerical, and at $a/b$ 0.2 those of the two-state law at 512 did not occur from the standard start.
 
-An earthquake is slip above 0.1 m/s; events less than one hour apart are merged. A full rupture is one that slips the surface; between 1 and 10 $d_c$ of surface slip there are no events, so that the limit (5 $d_c$) does not matter. For the FD runs a full rupture is at least $0.9W$ long. The first quarter of each run is left out, and a run covers 30 times a rough estimate of the recurrence time (20 stress drops of $(b-a)\sigma$), or 8 to 12 times for some of the slip-law runs near the onset. The onset is given as an interval: the largest size with full ruptures only and the smallest with partial ones. It is a step of the grid, not an error bar.
+An earthquake is slip above 0.1 m/s; events less than one hour apart are merged, and the first quarter of each run is left out. A full rupture is one that slips the surface; between 1 and 10 $d_c$ of surface slip there are no events, so that the limit (5 $d_c$) does not matter. For the FD runs a full rupture is at least $0.9W$ long within the locked part; surface slip gives the same class for all but one event of all FD runs, at $a/b=0.2$, $W/\Li=80$. A run covers 30 times a rough estimate of the recurrence time (20 stress drops of $(b-a)\sigma$), or 8 to 12 times for some of the slip-law runs near the onset.
+
+With $N$ the number of earthquakes per full rupture, a sequence has partial ruptures if $N>1.05$. Counting it as partial from the first partial rupture on gives the same onset in every series of this report, QD and FD, and the same class in all benchmark runs. No run has earthquakes but no full rupture. The onset is given as an interval: the largest size with full ruptures only and the smallest with partial ones, for the standard start, which is steady sliding with a perturbation of 0.1 percent. The interval is a step of the grid, not an error bar. Full ruptures only does not mean periodic: they recur at unequal intervals in 5 of 85 runs with the aging law, 15 of 121 with the slip law and 13 of 91 with two state variables, also on faults far below the onset. The coefficient of variation in these runs is up to 0.22.
+
+A rupture that stops can come close to the surface. In two runs next to an onset, with the two-state law at $a/b=0.4$, $W/\Li=256$ and with the slip law at $a/b=0.5$, $W/\Li=152$ and $a-b=0.0015$ in the creeping part, all ruptures are longer than $0.9W$ if the creeping part is counted, but every second or third one does not reach the surface. These two onsets depend on the definition of a full rupture.
 
 \section{Comparison with published simulations}\label{sec:bench}
 
 \subsection{Cattania (2019)}
 
-Fig.~2a of \citet{cattania2019} shows the number of earthquakes per cycle for all her simulations. We read $a/b$, $b$, $W/\Li$ and the number of earthquakes per cycle of the 88 seismic ones from the published figure and ran the same cases. The axis was set by the three sizes given in her text (3.2, 13 and 415), which are reproduced within 0.6 percent; the colour scale ends at 10.
+This is an independent reconstruction, not a rerun: we do not have the input files. Fig.~2a of \citet{cattania2019} shows the number of earthquakes per cycle for all simulations of that study. We read $a/b$, $b$, $W/\Li$ and, from the colour scale, $N$ of the 88 seismic ones and ran these cases. The widths in metres are inferred, as described below. The axis was set by the three sizes given in the text (3.2, 13 and 415), which are reproduced within 0.6 percent; the colour scale ends at 10.
 
-In all her simulations $a-b$ of the creeping part equals $b-a$ of the locked part (section 6 of her supporting information), and it does so in all runs of this section. The maps of section~\ref{sec:maps} have $a-b=0.005$ in the creeping part instead. The two are the same only at $a/b=0.75$, $b=0.02$, so that the maps are a comparison with her Fig.~2a only there.
+In all simulations of that study $a-b$ of the creeping part equals $b-a$ of the locked part (section 6 of the supporting information), and it does so in all runs of this section unless stated. The maps of section~\ref{sec:maps} have $a-b=0.005$ in the creeping part instead. The two are the same only at $a/b=0.75$, $b=0.02$, so that the maps are a comparison with Fig.~2a only there. The scaling with $\Li$ is expected to apply above a value of $a/b$ marked in Fig.~2 of \citet{cattania2019}, about 0.5; the cases at smaller $a/b$ extend the comparison beyond it.
 
 % BENCH-BEGIN
 \input{bench_text}
@@ -88,10 +96,10 @@ In all her simulations $a-b$ of the creeping part equals $b-a$ of the locked par
 
 \begin{figure}
 \includegraphics[width=\textwidth]{bench_cattania.png}
-\caption{Aging law, quasi-dynamic: simulations of \citet{cattania2019} and the same cases computed here, with her fault width in metres and with her $W/\Li$ in our units. (a) Largest size with full ruptures only to smallest size with partial ruptures; shaded, her estimate. (b) Earthquakes per cycle; line, her eq.~7. Symbols of this study are moved sideways by 4 percent.}\label{fig:bench}
+\caption{Aging law, quasi-dynamic: simulations of \citet{cattania2019} and the same cases computed here, with the inferred width in metres and with the same $W/\Li$ in our units. (a) Largest size with full ruptures only to smallest size with partial ruptures; shaded, the estimate of that study. (b) Earthquakes per cycle; line, eq.~7 of that study. Symbols of this study are moved sideways by 4 percent.}\label{fig:bench}
 \end{figure}
 
-Her summary value for the onset, $W/\Li=5\pm2$, is the prediction of the energy balance. The onsets of her simulations are larger at small $a/b$, and ours show the same (Fig.~\ref{fig:bench}a).
+The estimate $W/\Li=5\pm2$ of \citet{cattania2019} is the prediction of the energy balance, and its range is the scatter of $L_n/\Li$, the width of creep penetration at nucleation; it is not a fit to the onsets. At small $a/b$, outside the range for which it was derived, the onsets of both studies are larger (Fig.~\ref{fig:bench}a).
 
 \subsection{Wu and Chen (2014)}
 
@@ -101,7 +109,7 @@ The onset of partial ruptures is not. They place it at $W/h^*=33$ and show only 
 
 \subsection{Barbot (2019)}
 
-The antiplane faults of \citet{barbot2019} are loaded from both ends, so that half their width corresponds to our $W$. Table~\ref{tab:barbot} gives his results in our units, half width over $\Li$, next to our onset at the nearest $a/b$. They agree at $a/b$ of about 0.7 and 0.5; at 0.4 he has partial ruptures at 12.6, slightly below our interval. His parameters were not rerun, and his creeping region differs from ours.
+The antiplane faults of \citet{barbot2019} are loaded from both ends, so that half their width corresponds to our $W$. Table~\ref{tab:barbot} gives the results in our units, half width over $\Li$, next to our onset at the nearest $a/b$. They agree at $a/b$ of about 0.7 and 0.5; at 0.4 partial ruptures are reported at 12.6, slightly below our interval. The parameters were not rerun, and the creeping region differs from ours.
 
 \begin{table}
 \caption{Sequences of \citet{barbot2019} in units of half the width over $\Li$, and the aging-law onset found here.}\label{tab:barbot}
@@ -125,7 +133,7 @@ $a/b$ & full ruptures only & partial ruptures & this study ($a/b$: onset) \\
 \end{figure}
 
 \begin{table}
-\caption{Onset of partial ruptures, $W/\Li$, for $b=0.02$ and $a-b=0.005$ in the creeping part. The upper end for the slip law at 0.2 is confirmed with finer cells. Dagger: with the finest cells partial ruptures at 512 only from an alternating starting state.}\label{tab:onset}
+\caption{Onset of partial ruptures from the standard start, $W/\Li$, for $b=0.02$ and $a-b=0.005$ in the creeping part. Other starting states: see text. The upper end for the slip law at 0.2 is confirmed with finer cells. Dagger: with the finest cells partial ruptures at 512 only from an alternating starting state.}\label{tab:onset}
 \begin{tabular}{lllll}
 \toprule
 $a/b$ & aging QD & slip QD & two-state QD & aging FD \\
@@ -142,17 +150,17 @@ $a/b$ & aging QD & slip QD & two-state QD & aging FD \\
 \end{tabular}
 \end{table}
 
-\textbf{Aging and slip law.} Fig.~\ref{fig:phase} and Table~\ref{tab:onset} show the main result. With the slip law partial ruptures do occur, but on faults 10 to 20 times wider than with the aging law. The smaller fracture energy of the slip law thus outweighs its smaller nucleation zone. Beyond the onset the sequences look alike: mostly one partial rupture per full one up to the largest slip-law faults, and up to three earthquakes per cycle for the aging law at $W/\Li=128$. The coefficient of variation of the times between earthquakes reaches about 0.8 for both.
+\textbf{Aging and slip law.} Fig.~\ref{fig:phase} and Table~\ref{tab:onset} show the main result. With the slip law partial ruptures do occur, but on wider faults: the ratio of the interval centres (geometric means) of the two laws is 14.6 to 17.5 at the six $a/b$ of 0.2 to 0.75 where both onsets are bracketed. This holds for $a-b=0.005$ in the creeping part (section~\ref{sec:vs}). The onset of the aging law decreases with $a/b$ up to 0.75 and is larger again at 0.875. Beyond the onset the sequences look alike: mostly one partial rupture per full one up to the largest slip-law faults, and up to three earthquakes per cycle for the aging law at $W/\Li=128$. The coefficient of variation of the times between earthquakes reaches about 0.8 for both.
 
 \textbf{Which length.} No single length collapses the onset (Fig.~\ref{fig:compare}). For the aging law it varies by a factor of about 5 in $W/\Li$, and is nearly constant, 12 to 17, in $W/L_b$ for $a/b\le0.5$. $W/L_{nuc}$ does best, 5.7 to 12.5 for all $a/b$, as expected if the two nucleation regimes of \citet{rubin2005} apply. For the slip law no length was found that gives one value.
 
-\textbf{Two state variables.} Once matched in critical stiffness and fracture energy, the second state variable makes no difference to the onset at the resolution of the grid for $a/b$ of 0.3 to 0.625. At $a/b=0.2$ the slip law has partial ruptures at $W/\Li=512$ and the two-state law, from the same start and with the finest cells, does not; from an alternating state it does. A single quasi-static slider behaves differently with the two laws: with one state variable, sustained oscillations exist only at the critical stiffness, while with two they exist over a range below it, with period doubling and irregular motion near its lower end, about 0.85 of the critical value for $\beta_1=1$, $\beta_2=0.84$, $\rho=0.048$ \citep{gu1984,becker2000}. In chains of sliders with the two-state law \citet{becker2000} found the pattern of slip to be set by the interaction of the sliders rather than by the friction law, and expected the same for faults. That the second state variable leaves the onset where it is agrees with this, but our $\beta_i$ and $\rho$ differ from those of the slider studies, and we have not computed the slider with ours.
+\textbf{Two state variables.} For $a/b$ of 0.3 to 0.625 the onset intervals of the matched two-state law and the slip law overlap, despite the different measured breakdown work. At $a/b=0.5$ they are 181 to 256 and 181 to 215; the two-state law has not been computed at 215. At $a/b=0.2$ the slip law has partial ruptures at $W/\Li=512$ and the two-state law, from the same start and with the finest cells, does not; from an alternating state it does. A single quasi-static slider behaves differently with the two laws: with one state variable, sustained oscillations exist only at the critical stiffness, while with two they exist over a range below it, with period doubling and irregular motion near its lower end, about 0.85 of the critical value for $\beta_1=1$, $\beta_2=0.84$, $\rho=0.048$ \citep{gu1984,becker2000}. In chains of sliders with the two-state law \citet{becker2000} found the pattern of slip to be set by the interaction of the sliders rather than by the friction law, and expected the same for faults. The overlapping onsets agree with this, but our $\beta_i$ and $\rho$ differ from those of the slider studies, and we have not computed the slider with ours.
 
 \textbf{Dependence on $b$.} For the slip law with $b=0.01$ the onset is at 181 to 256 for $a/b=0.3$ and 128 to 181 for $a/b=0.5$, one step below that for $b=0.02$. With $a-b$ of the creeping part fixed at 0.005, its ratio to $b$ also changes.
 
-\textbf{Starting state.} For the slip law at $a/b=0.625$, $W/\Li=128$, both regular full ruptures and alternating partial and full ruptures persist, depending on the state the run starts from, for all cell sizes tried. The onset is then a range that begins between 90 and 128. The two-state law does the same at $a/b=0.2$, $W/\Li=512$: with 30.8 cells per $\min(\Li,L_b)$ the standard start gives 120 full ruptures in a row, while an alternating state persists for the five cycles computed. With 15.4 cells the standard start leads to alternation after 20 full ruptures, so close to the onset the cell size can decide which state is reached. No such range was found at $a/b=0.4$ and 0.5 with the finest cells, nor for the aging law at $a/b=0.5$. Other $a/b$ were not tested.
+\textbf{Starting state.} For the slip law at $a/b=0.625$, $W/\Li=128$, both regular full ruptures and alternating partial and full ruptures are found, depending on the state the run starts from, for all cell sizes tried. The onset is 128 to 181 from the standard start, and 90 to 128 if the alternating start is admitted. The two-state law does the same at $a/b=0.2$, $W/\Li=512$: with 30.8 cells per $\min(\Li,L_b)$ the standard start gives 120 full ruptures in a row, while an alternating state was followed for five cycles only and had not changed by then. The windows are too different to call both states stable. With 15.4 cells the standard start leads to alternation after 20 full ruptures, so close to the onset the cell size can decide which state is reached. No such range was found at $a/b=0.4$ and 0.5 with the finest cells, nor for the aging law at $a/b=0.5$. Other $a/b$ were not tested.
 
-\textbf{Elastodynamics.} With the aging law and fully dynamic ruptures the onset moves to faults 1.4 to 2.4 times wider for $a/b$ up to 0.75; at 0.875 the intervals overlap. Quasi-dynamic models therefore produce partial ruptures too early, but the pattern with $a/b$ is similar. FD runs were not made for the slip law.
+\textbf{Elastodynamics.} With the aging law and fully dynamic ruptures the onset moves to wider faults: the ratio of the interval centres (geometric means), FD to QD, is 1.54, 2.43, 1.98, 2.37, 2.04, 1.69 and 1.65 for $a/b$ from 0.1 to 0.75; at 0.875 it is 1.08 and the intervals overlap. The FD runs are short, with 4 to 22 earthquakes each. At $a/b=0.3$ the onset rests on one partial rupture among 15 earthquakes. In these cases quasi-dynamic models produce partial ruptures on smaller faults than fully dynamic ones, but the pattern with $a/b$ is similar. FD runs were not made for the slip law.
 
 \begin{figure}
 \includegraphics[width=\textwidth]{phase_diagram_compare.png}
@@ -180,9 +188,11 @@ slip & 0.5 & 128 to 152 & 181 to 215 & 128 to 152 \\
 \end{tabular}
 \end{table}
 
-The onset is not a property of the locked part alone (Table~\ref{tab:vs}). A creeping region close to velocity neutral moves the aging-law onset to 2 to 4 times larger faults for most $a/b$. The effect is not monotonic: for the aging law at $a/b\ge0.5$ the onset is lowest for 0.005, and for the slip law at $a/b=0.5$ it is highest there. We have no explanation for this. The contrast between the laws depends on the creeping region as well: at $a/b=0.5$ the slip-law onset is at 3 to 5, 13 to 20 and 8 to 11 times the size of the aging-law onset for the three values.
+The onset is not a property of the locked part alone (Table~\ref{tab:vs}). At $a/b=0.5$ the intermediate value of the three gives the smallest onset for the aging law and the largest for the slip law. The same change of the creeping part thus moves the two onsets in opposite directions. All series use the same length, so that this does not depend on how $\Li$ is defined. The slip-law onset is at 3.4 to 4.8, 13.4 to 19.5 and 8.0 to 11.3 times the size of the aging-law onset for $a-b$ of 0.0015, 0.005 and 0.015, where the ranges follow from the ends of the intervals.
 
-It means that $W/\Li$ and $a/b$ are not sufficient to predict the behaviour of a fault in a model.
+For the aging law a creeping region close to velocity neutral moves the onset to 2 to 4 times larger faults for most $a/b$, and the effect of $a-b$ is not monotonic for $a/b\ge0.5$. The slip law was computed at $a/b=0.5$ only. We have no explanation for either. As the evolution law was changed in both parts of the fault, these runs do not show whether the law acts through the loading by the creeping part or through the weakening of the locked one. Runs with different laws in the two parts could separate this; they have not been made.
+
+It means that $W/\Li$, $a/b$ and the evolution law are not sufficient to predict the behaviour of a fault in a model.
 
 \section{Energy balance}\label{sec:theory}
 
@@ -196,7 +206,9 @@ where $F$ is the complete elliptic integral of the first kind with modulus $k$. 
 \begin{equation}
 \frac{S_c}{d_c}=\phi\left(4\pi g\,\frac{W}{L_b}\right)^{1/2}=0.876\left(2\pi g\,\frac{W}{L_b}\right)^{1/2},\qquad\phi=1/1.61=0.62.
 \end{equation}
-\citet{cattania2019} gives a smallest ratio of 1.4 at $0.65W$ and $\phi=0.71$. We obtain 1.43 at $0.64W$ if $k$ is used in place of $k^2$ as the parameter of the elliptic integral. The curve in her Fig.~S3 is reproduced in this way within 0.02 at eleven crack lengths from $0.1W$ to $0.95W$; for short cracks it lies below the one without free surface, which the correct expression does not. With $\phi=0.62$ her estimate $\alpha=0.45\,(W/\Li)^{1/2}$ becomes $0.39\,(W/\Li)^{1/2}$, and the predicted onset moves from 5 to 6.5.
+\citet{cattania2019} gives a smallest ratio of 1.4 at $0.65W$ and $\phi=0.71$. We obtain 1.43 at $0.64W$ ($\phi=0.70$) if $k$ is used in place of $k^2$ as the parameter of the elliptic integral. The curve in Fig.~S3 of that study is reproduced in this way within 0.02 at eleven crack lengths from $0.1W$ to $0.95W$; for short cracks it lies below the one without free surface, which the expression with $k^2$ does not. Which convention was used can only be told from the original calculation.
+
+Two different things turn the published estimate $\alpha=0.45\,(W/\Li)^{1/2}$ into a coefficient near 0.39, and they must be kept apart. With $\phi=0.62$ in place of 0.71 and everything else fixed, $\Li$ included, it is 0.393 and the onset moves from 5 to 6.5. If $\phi$ is kept and only $\Li$ is expressed with 30 in place of 40 GPa, the same curve has the coefficient 0.390 and the same onset is at 6.7 in the new unit. The similar numbers do not support either of the two.
 
 \subsection{Predicted onset}
 
@@ -211,105 +223,150 @@ where $L_n$ is the depth to which creep has entered the locked part when the ear
 The law enters through $g$ and $L_n$. Both were measured: $g$ of the largest run below the onset, and $L_n$ in runs on small faults. In these $L_n$ is nearly the same for both laws, while $g$ is about 365 to 390 for the aging law and 10 to 26 for the slip law. The measured $g$ follow $\ln^2(r)/2$ and $\ln r$, $r=v\theta_i/d_c$, the forms expected for the two laws \citep{ampuero2008}.
 
 \begin{table}
-\caption{Onset $W/\Li$ predicted from eq.~(\ref{eq:onset}) with measured $L_n$ and $g$, and onset in the runs.}\label{tab:pred}
-\begin{tabular}{llllll}
+\caption{Onset $W/\Li$ calculated from eq.~(\ref{eq:onset}) with measured $L_n$ and $g$, and onset in the runs from the standard start.}\label{tab:pred}
+\begin{tabular}{lllllll}
 \toprule
-law & $a/b$ & $L_n/L_b$ & $g$ & predicted, $\beta=1$ & runs \\
+law & $a/b$ & $L_n/L_b$ & $g$ & $\beta=1$ & $\beta=1.5$ & runs \\
 \midrule
-aging & 0.2 & 2.1 & 376 & 13 & 27 to 32 \\
-aging & 0.3 & 2.9 & 374 & 15 & 19 to 23 \\
-aging & 0.5 & 4.2 & 364 & 8 & 11 to 13.5 \\
-aging & 0.625 & 7.2 & 365 & 8 & 8 to 9.5 \\
-aging & 0.75 & 16 & 371 & 7 & 5.7 to 6.7 \\
-aging & 0.875 & 53 & 390 & 5 & 8 to 9.5 \\
-slip & 0.2 & 1.9 & 10 & 408 & 362 to 512 \\
-slip & 0.3 & 2.5 & 13 & 321 & 256 to 362 \\
-slip & 0.5 & 5.7 & 17 & 322 & 181 to 215 \\
-slip & 0.625 & 8.1 & 21 & 173 & 128 to 181 \\
-slip & 0.75 & 16 & 24 & 117 & 90 to 128 \\
-slip & 0.875 & 48 & 26 & 59 & none to 23 \\
+aging & 0.2 & 2.1 & 376 & 13 & & 27 to 32 \\
+aging & 0.3 & 2.9 & 374 & 15 & & 19 to 23 \\
+aging & 0.5 & 4.2 & 364 & 8 & & 11 to 13.5 \\
+aging & 0.625 & 7.2 & 365 & 8 & & 8 to 9.5 \\
+aging & 0.75 & 16 & 371 & 7 & & 5.7 to 6.7 \\
+aging & 0.875 & 53 & 390 & 5 & & 8 to 9.5 \\
+slip & 0.2 & 1.9 & 10 & 408 & 181 & 362 to 512 \\
+slip & 0.3 & 2.5 & 13 & 321 & 143 & 256 to 362 \\
+slip & 0.5 & 5.7 & 17 & 322 & 143 & 181 to 215 \\
+slip & 0.625 & 8.1 & 21 & 173 & 77 & 128 to 181 \\
+slip & 0.75 & 16 & 24 & 117 & 52 & 90 to 128 \\
+slip & 0.875 & 48 & 26 & 59 & 26 & none to 23 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Without a fitted constant, eq.~(\ref{eq:onset}) gives the onset within a factor of about two for both laws (Table~\ref{tab:pred}), and with it the factor of 10 to 20 between them: it is mainly the ratio of the fracture energies. This was worked out after the runs. The slip law at $a/b=0.875$, with 59 predicted and no run beyond 23, is a test that has not been made.
+With $\beta=1$ eq.~(\ref{eq:onset}) gives the onset within a factor of about two for both laws (Table~\ref{tab:pred}), and with it most of the difference between them, which is mainly the ratio of the breakdown work. This is a calculation after the fact: $g$ was taken from the largest run below the onset, so the onset was known. For the slip law $\beta=1$ is also below every ratio of plate motion to $S_c$ at which a full rupture was seen (Table~\ref{tab:thr}); with $\beta=1.5$, near the lowest of them, all five bounded onsets are underestimated. The equation contains no property of the creeping part, although the onset depends on it.
 
-The agreement must not be read as proof. The equation contains no property of the creeping part, although the onset depends on it. And for the slip law $\beta=1$ contradicts the measured threshold below; with $\beta=1.5$ the predicted sizes are smaller by a factor of 2.25 and mostly too small. The slip at which earthquakes nucleate must then be larger than $S_n$ as well, and the two errors partly cancel.
+A test that does not use the onset is possible at $a/b=0.875$, where the slip law has full ruptures only up to $W/\Li=23$, the largest size computed. The two values of $\beta$ give 59 and 26. Runs at 32 and 45, between them, were started on 28 December with these numbers and the rule $N>1.05$ fixed beforehand; they are not finished.
 
-\subsection{Test of the threshold for full ruptures}
+\subsection{Slip at nucleation: three measures}
 
-We compare the plate motion $v_{pl}t$ since the last full rupture with $S_c$, for the next earthquake (Table~\ref{tab:thr}). Most earthquakes break the whole fault, so the ones that stop are the real test and are counted separately.
+Eq.~(\ref{eq:onset}) mixes quantities that are not the same. $S_n$ is an estimate of local slip next to the locked part from the creep penetration; the plate motion $v_{pl}t$ since the last full rupture is what the threshold below is tested with; and $S_c$ assumes uniform slip at and below $W$. Table~\ref{tab:three} gives them for the same first earthquakes after a full rupture, with the slip measured in the uppermost creeping cell, afterslip included.
 
 \begin{table}
-\caption{Threshold of $v_{pl}t/S_c$ that separates ruptures that stop from full ruptures. Cases are medians per run, separately for full and stopping ruptures; the threshold was fitted to the first set of each law only.}\label{tab:thr}
-\begin{tabular}{lllll}
+\caption{First earthquakes after a full rupture on both sides of the onset, medians in $d_c$: plate motion since the full rupture, slip of the uppermost creeping cell in the same time, $S_n$ from eq.~2 of \citet{cattania2019} with measured $L_n$, and $S_c$. Quasi-dynamic, $b=0.02$, $a-b=0.005$ in the creeping part.}\label{tab:three}
+\begin{tabular}{llllrrrrr}
 \toprule
-law & runs & threshold & full ruptures right & stopping right \\
+law & $a/b$ & $W/\Li$ & outcome & events & $v_{pl}t$ & slip at $W$ & $S_n$ & $S_c$ \\
 \midrule
-aging & $a-b$ 0.005 & 0.97 (fitted) & \multicolumn{2}{l}{167 of 174 together} \\
-aging & $a-b$ 0.015 & 0.97 & 59 of 59 & 53 of 53 \\
-aging & $a-b$ 0.0015 & 0.97 & 105 of 105 & 10 of 16 \\
-slip & $a-b$ 0.005 & 1.45 to 1.61 (fitted) & 122 of 122 & 8 of 8 \\
-slip & $b$ 0.01 & 1.45 & 15 of 15 & 5 of 5 \\
-slip & $a-b$ 0.015 & 1.45 & 3 of 3 & 3 of 3 \\
-slip & $a-b$ 0.0015 & 1.45 & 5 of 5 & 0 of 3 \\
-two-state & $a-b$ 0.005 & 1.89 (fitted) & 90 of 90 & 5 of 5 \\
+aging & 0.3 & 19 & full & 22 & 182 & 69 & 132 & 149 \\
+aging & 0.3 & 23 & full & 12 & 184 & 67 & 132 & 165 \\
+aging & 0.3 & 23 & stops & 6 & 175 & 66 & 132 & 165 \\
+aging & 0.5 & 11 & full & 17 & 168 & 82 & 137 & 157 \\
+aging & 0.5 & 13.5 & full & 14 & 188 & 86 & 137 & 175 \\
+aging & 0.5 & 13.5 & stops & 3 & 185 & 84 & 137 & 175 \\
+slip & 0.3 & 256 & full & 167 & 339 & 85 & 114 & 102 \\
+slip & 0.3 & 362 & stops & 112 & 115 & 90 & 114 & 125 \\
+slip & 0.5 & 181 & full & 159 & 327 & 111 & 186 & 139 \\
+slip & 0.5 & 215 & stops & 24 & 132 & 122 & 186 & 158 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-For the aging law the threshold is $S_c$ itself. The slip law needs about 1.5 times $S_c$. Neither value holds for a creeping region close to velocity neutral, where ruptures stop at up to 1.18 $S_c$ (aging) and 1.85 $S_c$ (slip). The slip at the top of the creeping region, afterslip included, is a worse measure: for the aging law its threshold changes from 0.24 to 0.75 $S_c$ with the friction of that region.
+The slip at $W$ hardly changes across the onset and is below $S_n$ in all these cases. The plate motion is 2 to 4 times larger than the slip at $W$ where the fault breaks as a whole, and for the slip law it drops by a factor of 2.5 to 3 where partial ruptures begin, as the first earthquake then comes much earlier. Local slip, plate motion and $S_n$ can therefore not be exchanged for each other, and the agreement for $\beta=1$ does not show that earthquakes nucleate at $S_n$. Part of the difference is slip deficit that the creeping part keeps at $W$; its spatial distribution was not analysed here.
 
-As in the theory, this local slip at nucleation hardly depends on $W$ for the aging law up to $a/b=0.625$ (exponent $-0.04$ to 0.06 for $a-b$ of 0.0015 and 0.005; 0.08 to 0.12 for 0.015 up to $a/b=0.5$).
+\subsection{Is there a threshold for full ruptures?}
+
+\begin{table}
+\caption{Plate motion from the end of a full rupture to the next earthquake over $S_c$, for all such earthquakes on faults with $W>9L_b$. Same runs as in the onset maps. Last column: runs with both outcomes, and how many of them have an earthquake that stops at a larger value than one that breaks the fault. For $a-b$ of 0.0015 and 0.015 $S_c$ is interpolated from the runs with 0.005 and was not measured.}\label{tab:thr}
+\begin{tabular}{llllll}
+\toprule
+law & runs & \multicolumn{2}{l}{full ruptures: number, range} & stops: number, range & both, reversed \\
+\midrule
+aging & $a-b$ 0.005 & 545 & 0.87 to 1.61 & 1527, 0.01 to 1.06 & 12, 2 \\
+aging & $a-b$ 0.015 & 409 & 0.99 to 1.43 & 1004, 0.04 to 0.67 & 0, 0 \\
+aging & $a-b$ 0.0015 & 1216 & 1.05 to 1.98 & 194, 0.58 to 1.18 & 9, 0 \\
+slip & $a-b$ 0.005 & 5116 & 1.61 to 7.81 & 772, 0.38 to 2.01 & 1, 1 \\
+slip & $b$ 0.01 & 1021 & 2.06 to 6.10 & 573, 0.35 to 1.36 & 0, 0 \\
+slip & $a-b$ 0.015 & 138 & 1.42 to 3.00 & 99, 0.92 to 1.60 & 1, 1 \\
+slip & $a-b$ 0.0015 & 147 & 1.70 to 4.64 & 60, 1.46 to 1.85 & 2, 2 \\
+two-state & $a-b$ 0.005 & 3625 & 2.24 to 7.30 & 104, 0.85 to 1.18 & 0, 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}
+\includegraphics[width=\textwidth]{first_events.png}
+\caption{Every first earthquake after a full rupture: plate motion since that rupture over $S_c$. Quasi-dynamic, $b=0.02$, $a-b=0.005$ in the creeping part, $W>9L_b$. Triangles: the rupture stops; circles: it breaks the fault. Horizontal line: $S_c$. Points are spread sideways.}\label{fig:first}
+\end{figure}
+
+We compare the plate motion since the last full rupture with $S_c$, for the first earthquake after it (Fig.~\ref{fig:first}, Table~\ref{tab:thr}). For the aging law and $a-b$ of 0.005 the two outcomes are separated by a value near $S_c$: a cut at 0.91, the best one for these events, has 99 percent of the full ruptures and 97 percent of those that stop on the right side. The value moves with the creeping part, to 1.12 at $a-b=0.0015$.
+
+For the slip laws full ruptures in general follow more plate motion relative to $S_c$, by a factor of 1.4 or more. This is an observation, not a threshold: nearly all runs have only one of the two outcomes, so that any cut in the wide gap between them separates the runs. In all four slip-law runs that have both, a rupture stops after more plate motion than another one that breaks the fault. At $a/b=0.4$, $W/\Li=256$ ruptures stop at up to 2.01 $S_c$ and break the fault from 1.61 $S_c$. No single value of $v_{pl}t/S_c$ can describe these runs. Something else has to enter, such as the stress left by the ruptures before, or how far creep has entered the locked part. \citet{cattania2019} notes that ruptures can stop at $S>S_{full}$ after a previous partial rupture; here the previous rupture was a full one.
+
+As medians per run and outcome, the best cuts are 0.98 to 1.07 for the aging law (right for 114 of 120), 1.61 for the slip law (92 of 92, 10 of them stop) and 2.42 for the two-state law (65 of 65, 4 of them stop). The medians hide the overlap.
+
+The slip of the uppermost creeping cell at nucleation hardly depends on $W$ for the aging law up to $a/b=0.625$, as in the theory (exponent $-0.04$ to 0.06 for $a-b$ of 0.0015 and 0.005; 0.08 to 0.12 for 0.015 up to $a/b=0.5$).
 
 \subsection{Forces on the rupture tip}
 
-In 55 runs near the onset we computed the stress intensity at the tip from its parts: loading from below, stress change within the locked part since the end of the last full rupture, and radiation damping behind the tip. The need is the work of friction and damping close to the tip (within $3L_b$), as a stress intensity.
+For 63 runs with stored slip and slip rate of all cells, at 58 points in parameter space around the onset, we computed the stress intensity at the tip from three parts: loading, which is plate motion and creep below; the change of friction in the locked part behind the tip; and radiation damping there. The first two are changes since the end of the last full rupture. The need is the work of friction and damping within $3L_b$ behind the tip, as a stress intensity. Table~\ref{tab:k} is for tips at depths of 0.2 to 0.5 $W$, for the first earthquakes after a full rupture. Many stopping ruptures end below these depths, so not every run is in the table.
 
 \begin{table}
-\caption{Parts of the stress intensity relative to the need, full ruptures, median and quartiles over runs.}\label{tab:k}
-\begin{tabular}{llll}
+\caption{Parts of the stress intensity at the tip relative to the need, median over runs, for two choices of the end of the last full rupture: at a maximum slip rate of $10^{-2}$~m/s, and after most of the afterslip, about four days later. Damping is the same for both. Last column: the need over $g^{1/2}$ from the surface. The later reference has one more run with full ruptures for the slip law (17).}\label{tab:k}
+\begin{tabular}{llllllllll}
 \toprule
-law & runs & loading & stress change and damping behind the tip \\
+ & & & & \multicolumn{2}{l}{end at $10^{-2}$ m/s} & \multicolumn{2}{l}{after afterslip} & & \\
+law & rupture & runs & damping & loading & friction & loading & friction & sum & need$/g^{1/2}$ \\
 \midrule
-aging & 20 & 1.03 (0.97 to 1.08) & 0.02 ($-0.03$ to 0.08) \\
-slip & 14 & 1.65 (1.56 to 1.81) & $-0.60$ ($-0.83$ to $-0.52$) \\
-two-state & 4 & 1.62 (1.58 to 1.68) & $-0.56$ ($-0.63$ to $-0.53$) \\
+aging & full & 18 & $-0.18$ & 1.04 & 0.20 & 0.61 & 0.58 & 1.04 & 1.02 \\
+slip & full & 16 & $-1.39$ & 1.65 & 0.81 & 0.98 & 1.49 & 1.03 & 1.72 \\
+slip & stops & 6 & $-0.49$ & 1.44 & 0.19 & 0.37 & 1.00 & 1.04 & 1.47 \\
+two-state & full & 4 & $-1.23$ & 1.63 & 0.68 & 1.01 & 1.26 & 1.04 & 1.89 \\
+two-state & stops & 3 & $-0.48$ & 1.46 & 0.09 & 0.43 & 1.08 & 1.02 & 1.61 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-For the aging law the net stress change over a cycle does not contribute, and loading alone meets the need (Table~\ref{tab:k}). This is the assumption of \citet{cattania2019}, here tested directly. For the slip laws it fails: damping behind the tip holds the rupture back, the drop in friction does not make up for it, and loading has to supply about 1.6 times the need. This is the likely origin of the factor of 1.5 in the threshold. We measured this drag; we do not have an expression for it. Because it comes from radiation damping, it could be different with full elastodynamics, and the slip-law onsets here may not carry over.
+Three results do not depend on the reference. The parts add up to the need within about 5 percent in the medians. Damping behind the tip is much larger for the slip laws than for the aging law. The need at the tip is close to the work at the surface, $g^{1/2}$, for the aging law, but 1.7 to 1.9 times $g^{1/2}$ for full ruptures with the slip laws. This last factor is similar to $\beta=1.5$ in the onset rule. We did not test whether one causes the other.
+
+How the driving force is divided between loading and friction does depend on the reference. For the aging law, counted from the end of seismic slip, loading alone is about equal to the need, and friction and damping cancel. This agrees with the assumption of \citet{cattania2019} that the locked part contributes no net change over a cycle. Counted from after the afterslip, loading gives only 0.6 of the need. For the slip laws the sum of friction and damping changes from $-0.6$ to about zero for full ruptures. The division is therefore no explanation of the difference between the laws.
+
+With zones of $1.5L_b$ and $6L_b$ for the need, loading for the aging law is 1.06 and 1.02 of the need, and for the slip law 1.86 and 1.48. For the slip law at small $a/b$ friction and damping are large and nearly cancel (10.6 and $-11.4$ at $a/b=0.1$, $W/\Li=724$), so that their sum is less certain there. Because damping is large for the slip laws, their onsets could be different with full elastodynamics. This is not tested.
 
 \section{Conclusions}
 
 \begin{enumerate}
-\item With the aging law our quasi-dynamic sequences reproduce those of \citet{cattania2019}: 80 of 84 finished cases are of the same kind, the other four are at the onset, the number of earthquakes per cycle agrees within 25 percent in 35 of 47 cases, and the cycle times agree. This holds if her $\Li$ contains a modulus of 40 GPa and her simulations one of 30 GPa, which we infer from her figures. The onset of \citet{wu2014} is not reproduced, and the reason is open.
-\item The onset increases with decreasing $a/b$ in units of $\Li$. For the aging law $L_{nuc}$ is the better length, but does not collapse it fully.
-\item The slip law has partial ruptures only on faults 10 to 20 times wider than the aging law. A second state variable with the same stiffness and fracture energy changes nothing at the resolution of our grid for $a/b$ of 0.3 to 0.625.
-\item Full elastodynamics moves the aging-law onset to faults 1.4 to 2.4 times wider for $a/b\le0.75$.
-\item The friction of the creeping region moves the aging-law onset by a factor of more than three at some $a/b$. Models should state it.
-\item The energy balance with measured fracture energies explains most of the difference between the laws. Its assumption of no net stress change holds for the aging law, not for the slip laws.
+\item The friction of the creeping region moves the onset of partial ruptures by a factor of up to more than three, and at $a/b=0.5$ in opposite directions for the aging and the slip law. Models should state it.
+\item The slip law has partial ruptures only on wider faults than the aging law, at $a/b=0.5$ by a factor of 3 to 5, 13 to 20 and 8 to 11 for $a-b$ of 0.0015, 0.005 and 0.015 in the creeping part. A matched second state variable leaves the onset intervals overlapping for $a/b$ of 0.3 to 0.625.
+\item In units of $\Li$ the onset of the aging law decreases with $a/b$ up to 0.75. $L_{nuc}$ is the better length, but does not collapse it fully.
+\item Full elastodynamics moves the aging-law onset to faults 1.5 to 2.4 times wider for $a/b\le0.75$.
+\item A reconstruction of the simulations of \citet{cattania2019} gives the same kind of sequence in 80 of 84 cases, the number of earthquakes per cycle within 25 percent in 35 of 47, and cycle times that agree with the published ones, if the published $\Li$ contains a modulus of 40 GPa and the simulations one of 30 GPa. This is inferred from the figures. The remaining differences are not explained. The onset of \citet{wu2014} is not reproduced, and the reason is open.
+\item The energy balance with measured breakdown work gives most of the difference between the laws. It leaves out the creeping region. For the slip law plate motion over $S_c$ is larger before full ruptures in general, but does not decide single events near the onset.
 \end{enumerate}
 
-\textbf{For models of fault networks}, the aging law with quasi-dynamic ruptures is the most complex of the cases tested, i.e.\ partial ruptures begin on the smallest faults. A single fault stays regular if it is below the aging-law onset for its $a/b$ and its creeping surroundings. This was tested in 2-D antiplane geometry only.
+\textbf{For models of fault networks}, partial ruptures begin on the smallest faults with the aging law and quasi-dynamic ruptures, among the cases compared here. A fault below this onset had no partial ruptures in these runs, but its full ruptures are not always periodic. This was tested in 2-D antiplane geometry only.
 
 \section{Open points}
 
 \begin{itemize}
-\item An expression for the drag behind the tip with the slip laws, and with it a threshold without fitting.
-\item The effect of the creeping region on the onset, and why it is not monotonic. For the slip law it was tested at $a/b=0.5$ only.
+\item The effect of the creeping region on the onset, and why it is not monotonic. For the slip law it was tested at $a/b=0.5$ only. Different evolution laws in the locked and the creeping part have not been tried.
+\item What decides whether a slip-law rupture stops near the onset, and an expression for the damping behind the tip.
+\item Why the work of friction and damping at the moving tip is 1.7 to 1.9 times the work at the surface ($g$) for full ruptures with the slip laws, as stress intensities, and whether this sets $\beta$.
+\item The slip law at $a/b=0.875$ (running), the two-state law at $a/b=0.5$, $W/\Li=215$ (running), and a longer FD run at $a/b=0.3$, $W/\Li=45$ (running).
 \item The onset of the slip law with full elastodynamics.
-\item The cause of the difference from \citet{wu2014}.
-\item Dependence on the starting state other than at the $a/b$ given above.
-\item The reason why the onset and the jump from 2 to more earthquakes per cycle are at a different size in some series than in \citet{cattania2019}, and what she used for the modulus, the shear wave speed and the creeping part in each simulation.
-\item Two of the largest cases of the benchmark with her width in metres, $a/b=0.75$ at $W/\Li=416$ and 0.9 at 66.7 with about 43000 cells, have not been computed.
+\item The cause of the differences from \citet{wu2014} and, in single cases, from \citet{cattania2019}; for the latter the modulus, the wave speed and the creeping part of each simulation.
+\item Dependence on the starting state other than at the $a/b$ given above, with equally long runs for both states.
+\item Two of the largest cases of the benchmark with the inferred width, $a/b=0.75$ at $W/\Li=416$ and 0.9 at 66.7 with about 43000 cells, have not been computed.
 \item Other $\sigma$, $d_c$ and $v_{pl}$ were not varied. In the QD equations $\sigma$ and $\mu/(2c_s)$ enter also through the damping, which does not scale with the lengths used here.
 \end{itemize}
 
 \section*{Data and code}
 
-Input generation, scripts and tables are in \texttt{strike\_slip\_networks/antiplane\_2d} of \texttt{interact}. The values read from Fig.~2a of \citet{cattania2019} are in \texttt{cattania\_fig2a.txt}, the comparison in \texttt{bench\_cattania.txt} and \texttt{bench\_mu.txt}.
+Input generation, scripts and tables are in \texttt{strike\_slip\_networks/antiplane\_2d} of \texttt{interact}. The values read from Fig.~2a of \citet{cattania2019} are in \texttt{cattania\_fig2a.txt}, the comparison in \texttt{bench\_cattania.txt} and \texttt{bench\_mu.txt}, single earthquakes and both rules for partial sequences in \texttt{first\_events.txt}, the forces at the tip in \texttt{tip\_table.txt}.
+
+\appendix
+
+\input{bench_app}
 
 \bibliographystyle{plainnat}
 \bibliography{refs}

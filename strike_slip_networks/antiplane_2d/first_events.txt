@@ -1,0 +1,126 @@
+# onsets [W/L_inf] with two rules: N, more than 1.05 events per full rupture; any, at least one partial rupture
+# vs a-b  law      b    a/b   rule N              rule any            differ
+ 0.0015  aging  0.02  0.100     54.0 to None        54.0 to None      
+ 0.0015  aging  0.02  0.200     54.0 to None        54.0 to None      
+ 0.0015  aging  0.02  0.300     45.0 to 54.0        45.0 to 54.0      
+ 0.0015  aging  0.02  0.400     45.0 to 54.0        45.0 to 54.0      
+ 0.0015  aging  0.02  0.500     32.0 to 38.0        32.0 to 38.0      
+ 0.0015  aging  0.02  0.625     27.0 to 32.0        27.0 to 32.0      
+ 0.0015  aging  0.02  0.750     19.0 to 23.0        19.0 to 23.0      
+ 0.0015  aging  0.02  0.875     11.0 to 13.5        11.0 to 13.5      
+ 0.0015  slip   0.02  0.500    128.0 to 152.0      128.0 to 152.0     
+  0.005  aging  0.02  0.100     32.0 to 38.0        32.0 to 38.0      
+  0.005  aging  0.02  0.200     27.0 to 32.0        27.0 to 32.0      
+  0.005  aging  0.02  0.300     19.0 to 23.0        19.0 to 23.0      
+  0.005  aging  0.02  0.400     13.5 to 16.0        13.5 to 16.0      
+  0.005  aging  0.02  0.500     11.0 to 13.5        11.0 to 13.5      
+  0.005  aging  0.02  0.625      8.0 to 9.5          8.0 to 9.5       
+  0.005  aging  0.02  0.750      5.7 to 6.7          5.7 to 6.7       
+  0.005  aging  0.02  0.875      8.0 to 9.5          8.0 to 9.5       
+  0.005  slip   0.01  0.300    181.0 to 256.0      181.0 to 256.0     
+  0.005  slip   0.01  0.500    128.0 to 181.0      128.0 to 181.0     
+  0.005  slip   0.02  0.100    724.0 to None       724.0 to None      
+  0.005  slip   0.02  0.200    362.0 to 512.0      362.0 to 512.0     
+  0.005  slip   0.02  0.300    256.0 to 362.0      256.0 to 362.0     
+  0.005  slip   0.02  0.400    181.0 to 256.0      181.0 to 256.0     
+  0.005  slip   0.02  0.500    181.0 to 215.0      181.0 to 215.0     
+  0.005  slip   0.02  0.625    128.0 to 181.0      128.0 to 181.0     
+  0.005  slip   0.02  0.750     90.0 to 128.0       90.0 to 128.0     
+  0.005  slip   0.02  0.875     23.0 to None        23.0 to None      
+  0.005  two    0.02  0.200    512.0 to None       512.0 to None      
+  0.005  two    0.02  0.300    256.0 to 362.0      256.0 to 362.0     
+  0.005  two    0.02  0.400    181.0 to 256.0      181.0 to 256.0     
+  0.005  two    0.02  0.500    181.0 to 256.0      181.0 to 256.0     
+  0.005  two    0.02  0.625    128.0 to 181.0      128.0 to 181.0     
+  0.005  two    0.02  0.750     90.0 to None        90.0 to None      
+  0.015  aging  0.02  0.100     19.0 to 23.0        19.0 to 23.0      
+  0.015  aging  0.02  0.200     16.0 to 19.0        16.0 to 19.0      
+  0.015  aging  0.02  0.300     16.0 to 19.0        16.0 to 19.0      
+  0.015  aging  0.02  0.400     13.5 to 16.0        13.5 to 16.0      
+  0.015  aging  0.02  0.500     13.5 to 16.0        13.5 to 16.0      
+  0.015  aging  0.02  0.625     11.0 to 13.5        11.0 to 13.5      
+  0.015  aging  0.02  0.750     16.0 to 19.0        16.0 to 19.0      
+  0.015  aging  0.02  0.875     11.0 to 13.5        11.0 to 13.5      
+  0.015  slip   0.02  0.500    128.0 to 152.0      128.0 to 152.0     
+# runs where the rules differ, or where a rupture is longer than 0.9 W without surface slip or the reverse: events, full by surface slip, by length
+ 0.0015  aging  0.02  0.875    9.5    15   15   14
+ 0.0015  slip   0.02  0.500    152    33   22   33
+  0.005  aging  0.02  0.875    1.4     9    9    0
+  0.005  aging  0.02  0.875      2     9    9    0
+  0.005  two    0.02  0.400    256    50   25   50
+  0.015  aging  0.02  0.875      8    14   14    0
+  0.015  aging  0.02  0.875    9.5    16   16    0
+  0.015  aging  0.02  0.875     11    18   18    0
+# runs with events but without a full rupture: none
+# first events after a full rupture, W above 9 L_b. Every event counts, large catalogues more than small ones.
+# cut: best single value of S/S_c; both: runs with full and stopping first events, reversed: those in which one that stops has a larger S than one that is full
+0.0015 aging b 0.02: full 1216, S/S_c 1.05 to 1.98 (median 1.39); stop 194, 0.58 to 1.18 (median 0.89); cut 1.12: full right 99, stop right 96 percent; both 9, reversed 0
+    medians per run and class: full 73, stop 16; best cut 1.12 to 1.12, right 87 of 89; cut 0.97: full 73, stop 10 right; full from 1.12, stop up to 1.18
+0.0015 slip  b 0.02: full 147, S/S_c 1.70 to 4.64 (median 1.93); stop 60, 1.46 to 1.85 (median 1.64); cut 1.86: full right 80, stop right 100 percent; both 2, reversed 2
+    a/b 0.5 W/L_inf 152: stops up to 1.85 (11), full from 1.78 (11)
+    a/b 0.5 W/L_inf 181: stops up to 1.82 (19), full from 1.70 (19)
+    medians per run and class: full 5, stop 3; best cut 1.70 to 1.93, right 6 of 8; cut 1.45: full 5, stop 0 right; full from 1.70, stop up to 1.85
+0.0050 aging b 0.02: full 545, S/S_c 0.87 to 1.61 (median 1.17); stop 1527, 0.01 to 1.06 (median 0.42); cut 0.91: full right 99, stop right 97 percent; both 12, reversed 2
+    a/b 0.2 W/L_inf 32: stops up to 0.98 (10), full from 0.98 (10)
+    a/b 0.625 W/L_inf 13.5: stops up to 0.87 (9), full from 0.87 (3)
+    medians per run and class: full 41, stop 79; best cut 0.98 to 1.07, right 114 of 120; cut 0.97: full 38, stop 75 right; full from 0.87, stop up to 1.06
+0.0050 slip  b 0.01: full 1021, S/S_c 2.06 to 6.10 (median 3.08); stop 573, 0.35 to 1.36 (median 0.85); cut 2.06: full right 100, stop right 100 percent; both 0, reversed 0
+    medians per run and class: full 15, stop 5; best cut 2.27 to 2.27, right 20 of 20; cut 1.45: full 15, stop 5 right; full from 2.27, stop up to 1.06
+0.0050 slip  b 0.02: full 5116, S/S_c 1.61 to 7.81 (median 3.26); stop 772, 0.38 to 2.01 (median 0.58); cut 2.12: full right 99, stop right 100 percent; both 1, reversed 1
+    a/b 0.4 W/L_inf 256: stops up to 2.01 (72), full from 1.61 (36)
+    medians per run and class: full 82, stop 10; best cut 1.61 to 1.61, right 92 of 92; cut 1.45: full 82, stop 10 right; full from 1.61, stop up to 1.32
+0.0050 two   b 0.02: full 3625, S/S_c 2.24 to 7.30 (median 3.19); stop 104, 0.85 to 1.18 (median 1.04); cut 2.24: full right 100, stop right 100 percent; both 0, reversed 0
+    medians per run and class: full 61, stop 4; best cut 2.42 to 2.42, right 65 of 65; cut 1.89: full 61, stop 4 right; full from 2.42, stop up to 1.18
+0.0150 aging b 0.02: full 409, S/S_c 0.99 to 1.43 (median 1.19); stop 1004, 0.04 to 0.67 (median 0.23); cut 0.99: full right 100, stop right 100 percent; both 0, reversed 0
+    medians per run and class: full 27, stop 53; best cut 1.01 to 1.01, right 80 of 80; cut 0.97: full 27, stop 53 right; full from 1.01, stop up to 0.67
+0.0150 slip  b 0.02: full 138, S/S_c 1.42 to 3.00 (median 2.23); stop 99, 0.92 to 1.60 (median 0.92); cut 2.23: full right 90, stop right 100 percent; both 1, reversed 1
+    a/b 0.5 W/L_inf 152: stops up to 1.60 (13), full from 1.42 (14)
+    medians per run and class: full 4, stop 3; best cut 1.42 to 2.23, right 6 of 7; cut 1.45: full 3, stop 2 right; full from 1.42, stop up to 1.60
+# the same event by event, medians per point next to the onset (largest size with full ruptures only, smallest with partial ones), in dc:
+# law a/b W/L_inf class n   S(end to onset)  S(onset to onset)  S_top   S_n(eq. 2)   S_c
+aging 0.100    32 full   31    169.1   169.1    53.9     nan   151.5
+aging 0.100    38 stop   16    148.2   148.2    46.3     nan   171.8
+aging 0.200    27 full   28    178.6   178.6    60.8   109.4   156.2
+aging 0.200    32 full   10    169.5   169.5    56.5   109.4   173.5
+aging 0.200    32 stop   10    169.9   169.9    58.3   109.4   173.5
+aging 0.300    19 full   22    182.5   182.5    69.0   132.2   149.3
+aging 0.300    23 full   12    183.5   183.5    67.3   132.2   164.7
+aging 0.300    23 stop    6    175.4   175.4    65.5   132.2   164.7
+aging 0.400  13.5 full   18    178.0   178.0    75.9     nan   145.9
+aging 0.400    16 full    7    198.9   198.9    80.6     nan   162.4
+aging 0.400    16 stop    7    157.6   157.6    68.8     nan   162.4
+aging 0.500    11 full   17    168.4   168.4    81.9   136.7   156.9
+aging 0.500  13.5 full   14    188.4   188.4    86.1   136.7   174.6
+aging 0.500  13.5 stop    3    185.2   185.2    84.4   136.7   174.6
+aging 0.625     8 full   15    207.8   207.8   112.8   175.8   178.6
+aging 0.625   9.5 stop   10    170.7   170.7   102.1   175.8   199.4
+aging 0.750   5.7 full   12    275.2   275.2   179.0   260.4   227.9
+aging 0.750   6.7 full   11    348.5   348.5   220.4   260.4   249.9
+aging 0.750   6.7 stop    1    218.2   218.2   160.1   260.4   249.9
+aging 0.875     8 full   14    695.5   695.5   526.7   431.3   554.1
+aging 0.875   9.5 stop   10    440.3   440.3   465.0   431.3   608.7
+slip  0.100   724 full  182    253.5   253.5    57.0     nan   100.4
+slip  0.200   362 full  229    283.3   283.3    69.4    99.0    93.1
+slip  0.200   512 stop   41    106.2   106.2    72.3    99.0   115.4
+slip  0.300   256 full  167    339.4   339.4    85.4   113.9   101.7
+slip  0.300   362 stop  112    115.0   115.0    90.5   113.9   124.9
+slip  0.400   181 full  144    302.0   302.0    91.6     nan   108.6
+slip  0.400   256 full   36    214.8   214.8   106.7     nan   133.4
+slip  0.400   256 stop   72    175.6   175.6    97.9     nan   133.4
+slip  0.500   181 full  159    326.5   326.5   110.7   185.5   139.2
+slip  0.500   215 stop   24    131.9   131.9   121.7   185.5   157.7
+slip  0.625   128 full  132    370.3   370.3   151.4   197.8   170.1
+slip  0.625   181 stop   24    135.0   135.0   163.5   197.8   207.3
+slip  0.750    90 full   20    443.5   443.5   227.1   260.4   228.5
+slip  0.750   128 stop   20    161.0   161.0   248.2   260.4   278.2
+slip  0.875    23 full   43    565.8   565.8   426.5   390.6   244.2
+two   0.200   512 full   88    261.4   261.4    69.3     nan   108.2
+two   0.300   256 full  183    286.8   286.8    78.1     nan    93.3
+two   0.300   362 stop   32    119.8   119.8    83.8     nan   115.6
+two   0.400   181 full  145    298.1   298.1    89.8     nan    97.4
+two   0.400   256 stop   25    143.1   143.1   100.8     nan   121.5
+two   0.500   181 full  149    348.7   348.7   116.1     nan   123.4
+two   0.500   256 stop   26    137.5   137.5   126.4     nan   152.3
+two   0.625   128 full  120    406.9   406.9   161.4     nan   150.8
+two   0.625   181 stop   21    158.3   158.3   176.4     nan   185.5
+two   0.750    90 full   25    543.4   543.4   272.9     nan   211.0

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tip_budget.py rundir ... : stress intensity at the tip of ruptures from its
+tip_budget.py [--cut 3] [--ref -2] rundir ... : stress intensity at the tip of ruptures from its
 parts, for runs of the Cattania setup with an all-cell series (series.bin).
 
 Changes are relative to the end of the previous full rupture. At the time the
@@ -23,7 +23,10 @@ minimum). The last column is K for uniform slip S = vpl dt at and below W
 (energy_balance.py).
 
 Events: slip rate above 0.1 m/s, those within an hour merged; the first full
-rupture only serves as the reference. The last 6 events are listed. K is
+rupture only serves as the reference. A full rupture slips the surface by more
+than 5 dc, as elsewhere. The last NEV events are listed; "after full" is 1 for
+the first event after a full rupture. --cut: length of the zone in L_b;
+--ref: log10 of the max slip rate at which a rupture counts as ended. K is
 computed with 900 cells, about 1.5 percent accurate.
 """
 import os
@@ -40,6 +43,7 @@ NCELL = 900
 REF = -2.0                          # end of a rupture, log10 of max slip rate (the series is dense above 1e-3 m/s)
 CUT = 3.0                           # length of the breakdown zone [L_b]
 JC = 25                             # cell from which K is taken
+NEV = 6                             # events listed
 DEPTHS = (0.75, 0.6, 0.5, 0.42, 0.34, 0.27, 0.2, 0.15, 0.1)
 
 
@@ -71,7 +75,12 @@ def budget(d):
     nr = (os.path.getsize(fn) - 12) // rec.itemsize
     s = np.memmap(fn, dtype=rec, mode="r", offset=12, shape=(nr,))
     t = np.array(s["t"])
-    vm = np.array([s["f"][i, 0].max() for i in range(nr)])
+    vc = os.path.join(d, "vmax.npz")    # max slip rate per record, kept: the series can be large
+    if os.path.exists(vc) and os.path.getmtime(vc) >= os.path.getmtime(fn):
+        vm = np.load(vc)["vm"]
+    else:
+        vm = np.array([s["f"][i, 0].max() for i in range(nr)])
+        np.savez(vc, vm=vm)
     ev = []
     for i in range(1, nr):
         if vm[i] <= -1:
@@ -83,7 +92,7 @@ def budget(d):
     print("%s a/b %.3f W/L_b %.1f, K in (2 mu b sigma dc)^(1/2)" % (d, p["a"] / p["b"], W / p["Lb"]))
     print("  %5s %6s %6s %6s %6s %10s %8s %8s" % ("h/W", "load", "slide", "damp", "sum", "(g+gd)^1/2", "g^(1/2)", "K(S)"))
     nz = max(4, int(CUT * p["Lb"] / ds))
-    ref = None
+    ref, after = None, False
     for k, (i, j) in enumerate(ev):
         a = i
         while a > 0 and vm[a] > -6:
@@ -95,11 +104,13 @@ def budget(d):
             break
         f = np.array(s["f"][a:b + 1])
         v, tau, sl = f[:, 0], f[:, 1] * 1e6, f[:, 3]
-        rl = (v.max(0) > -1).sum() * ds / W
-        if ref is not None and k >= len(ev) - 6:
+        rl = (v[:, :nv].max(0) > -1).sum() * ds / W         # velocity-weakening part only
+        full = (sl[-1, 0] - sl[0, 0]) / p["dc"] > pa.SURF_DC
+        if ref is not None and k >= len(ev) - NEV:
             tr, t0 = ref
             S = (t[i] - t0) * p["vpl"]
-            print(" event at %.4f yr, rupture length %.2f W, S/dc %.0f" % (t[i] / pa.YR, rl, S / p["dc"]))
+            print(" event at %.4f yr, rupture length %.2f W, full %i, after full %i, S/dc %.0f" %
+                  (t[i] / pa.YR, rl, full, after, S / p["dc"]))
             for hh in DEPTHS:
                 m = int(hh * nv)
                 if v[:, m].max() < -1:
@@ -129,12 +140,22 @@ def budget(d):
                 ks = S / W * np.sqrt(np.pi) / (2 * ellipk(1 - E * E) * np.sqrt(E * (1 - E * E))) * r
                 print("  %5.2f %6.1f %6.1f %6.1f %6.1f %10.1f %8.1f %8.1f"
                       % (E, load, slide, damp, load + slide + damp, gt ** 0.5, g ** 0.5, ks))
-        if rl >= 0.9:
+        after = full
+        if full:
             ref = tau[-1].copy(), t[b]
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)
-    for q in sys.argv[1:]:
+    args = sys.argv[1:]
+    for o in ("--cut", "--ref"):
+        if o in args:
+            i = args.index(o)
+            if o == "--cut":
+                CUT = float(args[i + 1])
+            else:
+                REF = float(args[i + 1])
+            del args[i:i + 2]
+    for q in args:
         budget(q)

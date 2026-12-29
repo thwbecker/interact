@@ -27,7 +27,7 @@ warnings.simplefilter("ignore")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plot_phase_diagram as ppd        # noqa: E402
 
-SETS = (("bench_len40", 4.0 / 3.0, "this study, same W in m", "#2a78d6"),
+SETS = (("bench_len40", 4.0 / 3.0, "this study, inferred W", "#2a78d6"),
         ("bench_mirror", 1.0, "this study, same W/L$_{inf}$", "#eb6834"))
 o = sys.argv[sys.argv.index("-o") + 1] if "-o" in sys.argv else "bench_cattania"
 her = {}

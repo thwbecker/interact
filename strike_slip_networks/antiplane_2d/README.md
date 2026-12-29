@@ -12,8 +12,8 @@ balance. The results are in **report/report.md** (or report.pdf); this file says
 | many runs | run_phase_diagram.py (scheduler, restartable), run_phase_diagram, run_convergence |
 | checks and event analysis | check_runs.py (cell size, comparison of two directories), plot_antiplane.py |
 | onset maps | plot_phase_diagram.py: phase_diagram*.png, phase_diagram_onsets.txt |
-| benchmark | bench_cattania.sh, bench_mu.sh, bench_cattania.py, bench_mu.py; cattania_fig2a.txt has the values read from her figure |
-| energy balance and theory | energy_balance.py, load_slip.py, onset_theory.py, ktip.py, tip_budget.py, creep_test.py |
+| benchmark | bench_cattania.sh, bench_mu.sh, bench_cattania.py, bench_mu.py; cattania_fig2a.txt has the values read from the published figure |
+| energy balance and theory | energy_balance.py, load_slip.py, onset_theory.py, ktip.py, tip_budget.py, tip_table.py, first_events.py, creep_test.py |
 | single sets of runs, as they were started | runs/ |
 | work of November 2026 (parameter maps, comparison with Wu & Chen 2014), history of the notes | old/ |
 
@@ -34,26 +34,26 @@ that were deleted because they were too coarse or not comparable.
 
 ## Benchmark: Cattania (2019)
 
-One-to-one comparison with Fig. 2a of Cattania (2019), creeping part with a - b equal to b - a of the locked part as in her SI, section 6
+Independent reconstruction of Fig. 2a of Cattania (2019) (widths inferred, numbers read from the figure), creeping part with a - b equal to b - a of the locked part as in the SI, section 6
 (results in report/report.md, section 3.1):
 
-- Her L_inf is 1.32 times ours for mu 30 GPa, i.e. it contains 40 GPa. With her W in m and mu 30 GPa (her W/L_inf times 4/3 in our units) the
-  cycle times at a/b 0.75 agree with her Fig. S4 (W/L_inf 13: 2.38 yr, hers 2.29); with equal W/L_inf, for mu 30 or 40 GPa, they are 1.92 yr.
-  That her simulations have 30 GPa and only L_inf has 40 is inferred from this, not stated by her.
-- Her W in m, 86 of 88 cases finished: same kind of sequence in 80 of 84 with events, the other four at the onset; earthquakes per cycle within
+- The published L_inf is 1.32 times ours for mu 30 GPa, as if it contained 40 GPa. With the inferred W in m and mu 30 GPa (the published W/L_inf times 4/3 in our units) the
+  cycle times at a/b 0.75 agree with the published Fig. S4 (W/L_inf 13: 2.38 yr, the published one 2.29); with equal W/L_inf, for mu 30 or 40 GPa, they are 1.92 yr.
+  That the published simulations have 30 GPa and only L_inf has 40 is inferred from this, not stated in the paper.
+- Inferred W in m, 86 of 88 cases finished: same kind of sequence in 80 of 84 with events, the other four at the onset; earthquakes per cycle within
   25 percent in 35 of 47 cases with partial ruptures in both, median ratio 1.01.
-- The number of earthquakes per cycle jumps from 2 to more in her size interval in 5 of 11 series, one step earlier in 2 (b 0.02), one step
+- The number of earthquakes per cycle jumps from 2 to more in the published size interval in 5 of 11 series, one step earlier in 2 (b 0.02), one step
   later in 4 (b 0.01). The cause is open.
 - Tests of the ten cases that differ, one change at a time (bench_test.py, bench_abshift.py, bench_early.py; Table in report/report.md): half the
-  cell size, time-step tolerance 1e-6, cells twice as large in the creeping part (as hers), dense in place of H-matrix, starting state, a/b +-0.015, damping 10 to 0.1 times ours and counting from the third full rupture do
+  cell size, time-step tolerance 1e-6, cells twice as large in the creeping part (as the published one), dense in place of H-matrix, starting state, a/b +-0.015, damping 10 to 0.1 times ours and counting from the third full rupture do
   not remove the differences. The a - b of the creeping part moves the transitions by about as much as the differences; no single value or
-  rule tried gives hers in all cases, and a/b 0.525, W/L_inf 46.1 (hers 4, here 2) is not reproduced by any change.
+  rule tried gives the published one in all cases, and a/b 0.525, W/L_inf 46.1 (4 in the figure, 2 here) is not reproduced by any change.
 - SEAS BP1-QD and BP2-QD (Erickson et al., 2020; runs/bench_seas.sh, bench_seas.py, bench_seas.txt): BP1 78.3 yr between events (there 78.3 to
   78.8), BP2 21 events in 1200 yr at 25, 50 and 100 m cells (Cattania's code there 21, 21, 23). BP2 has two events per
   cycle, so it does not test the jump to more.
 - Scripts: runs/bench_test.sh, bench_creep.sh, bench_num.sh, bench_damp.sh, bench_sizes.sh (tests), bench_mu.sh and bench_cattania.sh (runs), bench_cattania.py (bench_cattania.txt, .png), bench_mu.py (bench_mu.txt: modulus, wave speed
   and cycle times). runs/bench_variants*.sh and bench_variants.py tested other settings before the length was understood (equal W/L_inf,
-  mostly a - b 0.005 in the creeping part), so they are not her setup.
+  mostly a - b 0.005 in the creeping part), so they are not that setup.
 
 ## What controls the onset of partial ruptures (`energy_balance.py`, `tip_budget.py`, 2026-12-25)
 
@@ -73,12 +73,12 @@ This is eq. 12 of Cattania's (2019) Supporting Information. It is smallest at h 
 
     S_c/dc = 0.876 (2 pi g W/L_b)^(1/2),  g = Gc/(b sigma dc)
 
-i.e. her eq. 3 with a free-surface factor phi = 0.62. She gives 0.71 (minimum of
+i.e. the published eq. 3 with a free-surface factor phi = 0.62. The paper gives 0.71 (minimum of
 1.4 instead of 1.61 times the value without free surface). The likely reason,
 not confirmed, is that the elliptic integral was evaluated with k in place of k^2:
-this gives 1.43 at a crack length of 0.645 W (she states 1.4 at 0.65 W) and
-2.12 at 0.2 W, where her Fig. S3 shows about 2.15 and the exact value is
-2.36. With 0.62, her estimate for the events per cycle becomes about 0.39
+this gives 1.43 at a crack length of 0.645 W (the paper states 1.4 at 0.65 W) and
+2.12 at 0.2 W, where the published Fig. S3 shows about 2.15 and the exact value is
+2.36. With 0.62, the published estimate for the events per cycle becomes about 0.39
 (W/L_inf)^(1/2) instead of 0.45.
 
 **Plate motion since the last full rupture against S_c** (`load_slip.py`, medians per run of events
@@ -105,29 +105,33 @@ ruptures (a/b 0.5 from 128, a/b 0.4 from 181; the state is shifted with the
 depth W). The first rupture stops at 0.69 W with S = 2.2 S_c at a/b 0.5, and at 0.96 W
 with a mean slip of 86 dc at a/b 0.4, and partial ruptures follow.
 
-**Stress intensity from its parts** (`ktip.py`, `tip_budget.py`; 55 runs near the onsets
-repeated or continued with an all-cell series). K from plate
-loading and the creeping part ("load"), from the stress change of the velocity-weakening part behind the tip, and from
-radiation damping there, relative to the end of seismic slip (1e-2 m/s) of the last full rupture, against the need
-(g + gd)^(1/2), the work of friction and of damping within 3 L_b behind the tip. Median and, in brackets,
-quartiles over the runs, h/W 0.2 to 0.5, full ruptures:
+**Single events instead of medians** (`first_events.py`, first_events.txt, .png; 2026-12-28). The cuts above are medians per run and
+nearly all runs have one outcome only. Event by event a cut near S_c works for the aging law (0.91: 99 percent of the full ruptures, 97 of
+those that stop), but in all four slip-law runs with both outcomes a rupture stops after more plate motion than another one that breaks
+the fault (a/b 0.4, W/L_inf 256: stops up to 2.01 S_c, full from 1.61). There is no single threshold for the slip law. The same script
+compares two rules for a partial sequence, more than 1.05 events per full rupture and any partial rupture: same onsets everywhere.
 
-| law | runs | load/need | (stress change + damping)/need |
-|---|---|---|---|
-| aging | 20 | 1.03 (0.97 to 1.08) | 0.02 (-0.03 to 0.08) |
-| slip | 14 | 1.65 (1.56 to 1.81) | -0.60 (-0.83 to -0.52) |
-| two-state | 4 | 1.62 (1.58 to 1.68) | -0.56 (-0.63 to -0.53) |
+**Stress intensity from its parts** (`ktip.py`, `tip_budget.py`, table by `tip_table.py`; 63 runs near the onsets, 58 points,
+repeated or continued with an all-cell series). K from plate loading and the creeping part ("load"), from the change of
+friction in the velocity-weakening part behind the tip, and from radiation damping there, against the need
+(g + gd)^(1/2), the work of friction and of damping within 3 L_b behind the tip. First events after a full rupture, h/W 0.2 to 0.5,
+medians over the runs, relative to the need, for two choices of the end of the last full rupture (`--ref`):
 
-- Aging law: the stress behind the tip does not change over a cycle in its effect on K, as Cattania (2019) assumes, and
-  loading alone has to supply the need.
-- Slip law and two-state law: the drag of radiation damping behind the tip is not made up for by the drop in friction, and
-  the load has to be about 1.6 times the need. The drag is measured, not predicted. The need itself is mostly work of
-  damping (friction alone: 2.5 to 4.8, need 3 to 9). Whether the onset is the same with full elastodynamics is not known.
+| law | rupture | runs | damping | load, friction (1e-2 m/s) | load, friction (after afterslip) | sum | need/g^(1/2) |
+|---|---|---|---|---|---|---|---|
+| aging | full | 18 | -0.18 | 1.04, 0.20 | 0.61, 0.58 | 1.04 | 1.02 |
+| slip | full | 16 (17) | -1.39 | 1.65, 0.81 | 0.98, 1.49 | 1.03 | 1.72 |
+| slip | stops | 6 | -0.49 | 1.44, 0.19 | 0.37, 1.00 | 1.04 | 1.47 |
+| two-state | full | 4 | -1.23 | 1.63, 0.68 | 1.01, 1.26 | 1.04 | 1.89 |
+| two-state | stops | 3 | -0.48 | 1.46, 0.09 | 0.43, 1.08 | 1.02 | 1.61 |
+
+- Independent of the reference: the parts add up to the need, damping is much larger for the slip laws, and the need at the tip is
+  about g^(1/2) for the aging law and 1.7 to 1.9 times that for full ruptures with the slip laws.
+- The split between load and friction depends on whether afterslip counts as part of the last rupture. It does not explain
+  the difference between the laws. Whether the onset is the same with full elastodynamics is not known for the slip laws.
 - With K from the measured slip of the creeping zone and no stress change behind the tip, K >= 0.87 g^(1/2) (aging, 33 of 36), 2.06 (slip, 22 of 22, 8
   that stop, no margin) separate full ruptures from those that stop; for the two-state law any value between 1.87 and 2.54.
   One of the three two-state runs that stop (a/b 0.75, W/L_inf 90) does not stop with cells half as large.
-- An earlier version took the reference some 3.7 days later, after most of the afterslip, and found that stress change and load
-  share the need for the aging law; the split between the two depends on this choice, their sum does not.
 - On large faults slip-law ruptures turn into pulses (Ampuero & Rubin 2008).
 
 **Friction of the creeping zone** (`runs/creep_test.sh`, `creep_test.py`; a/b, b, L_inf and Gc unchanged): onset in W/L_inf

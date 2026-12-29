@@ -21,20 +21,23 @@ author, date = (re.search(r"\\%s\{(.*?)\}" % q, s).group(1) for q in ("author", 
 abstract = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", s, re.S).group(1)
 s = s.split(r"\end{abstract}")[1].split(r"\bibliographystyle")[0]
 # numbers of sections, equations, figures and tables
-ref, n = {}, dict(sec=0, sub=0, eq=0, fig=0, tab=0)
+ref, n = {}, dict(app=0, sec=0, sub=0, eq=0, fig=0, tab=0)
 
 
 def head(m):
+    if m.group(0) == r"\appendix":
+        n["app"], n["sec"] = 1, 0
+        return ""
     kind, star, text, lab = m.groups()
     if star:
         return "## " + text
     if kind == "":
         n["sec"] += 1
         n["sub"] = 0
-        num = "%i" % n["sec"]
+        num = chr(64 + n["sec"]) if n["app"] else "%i" % n["sec"]
     else:
         n["sub"] += 1
-        num = "%i.%i" % (n["sec"], n["sub"])
+        num = "%s.%i" % (chr(64 + n["sec"]) if n["app"] else n["sec"], n["sub"])
     if lab:
         ref[lab] = num
     return "%s %s %s" % ("###" if kind else "##", num, text)
@@ -102,7 +105,7 @@ def items(m):
     return "\n" + "\n".join(("%i. " % (i + 1) if m.group(1) == "enumerate" else "- ") + q for i, q in enumerate(k)) + "\n"
 
 
-s = re.sub(r"\\(sub|)section(\*?)\{(.*?)\}(?:\\label\{(.*?)\})?", head, s)
+s = re.sub(r"\\appendix\b|\\(sub|)section(\*?)\{(.*?)\}(?:\\label\{(.*?)\})?", head, s)
 s = re.sub(r"\\begin\{equation\}(.*?)\\end\{equation\}", equation, s, flags=re.S)
 s = re.sub(r"\\begin\{figure\}(.*?)\\end\{figure\}", figure, s, flags=re.S)
 s = re.sub(r"\\begin\{table\}(.*?)\\end\{table\}", table, s, flags=re.S)
@@ -113,7 +116,7 @@ s = cite(s)
 s = re.sub(r"\\ref\{(.*?)\}", lambda m: ref[m.group(1)], s)
 s = re.sub(r"\\textbf\{(.*?)\}", r"**\1**", s)
 s = re.sub(r"\\texttt\{(.*?)\}", lambda m: "`" + m.group(1).replace(r"\_", "_") + "`", s)
-for a, b in ((r"\Li", r"L_\infty"), ("Fig.~", "Fig. "), ("~", " "), (r"\ ", " "), ("--", "-")):
+for a, b in (("``", '"'), ("''", '"'), (r"\Li", r"L_\infty"), ("Fig.~", "Fig. "), ("~", " "), (r"\ ", " "), ("--", "-")):
     s = s.replace(a, b) if a != "--" else re.sub(r"(?<=[\w ])--(?=[\w ])", "-", s)
 s = re.sub(r"\n{3,}", "\n\n", s)
 open("report.md", "w").write(s)
