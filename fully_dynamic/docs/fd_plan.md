@@ -4946,3 +4946,11 @@ Numbers and reading in fd_2d_validation.md and cascadia_2d_qd_fd.md; settings in
   An earlier note put the blow-up down to missing damping and the time step; that was wrong. Event 2 and 30 degrees: no usable reference.
   Ours at 50 m gives the same second event at 60 degrees (287.28 against 287.39 yr, 1.326 against 1.329 m); at 30 degrees the small second event has 18 percent less slip.
 - Cascadia PD13 at 250 m: FD/QD 1.59 / 1.64 evolving, 1.29 / 1.39 fixed; PD06 and PD07 at 500 m 1.03 to 1.16 / 1.15 to 1.19.
+
+### Recheck of the 2-D results, code review, Cascadia set, 3-D state (2026-12-28 and 29, Claude Code on walter, theo3, maude, donny)
+
+- Emailed numbers computed again from raw output with separate code: confirmed but for some labels (fd_2d_validation_matrix.md, points 14 to 17). BP3 30 degrees thrust, event 2: sem2dpack with half the step at h0 0.1 km 0.208 m, 0.60 percent rms from ours; its limit is not known.
+- Source patch fd_checks/fd_prep_20261228.patch: refuses -use_hmatrix with -fd_mode 1, checks -fd_stations, keeps the phase count over a restart, -fd_hp_mem per rank, no normal-stress history when it is fixed, a barrier before the hmmvp file is removed (runs on several ranks stopped now and then with "load failed").
+- Normal-stress floor, QD forgets and FD remembers what it held up: settled Cascadia means change by 0.6 percent or less (cascadia_2d_qd_fd.md, section 8, with the prepared 250 m set).
+- 3-D: TPV10 depends on the width of the virtual surface and is not converged; plan in fd_3d_notes.md, C and E.
+- What went wrong and how to avoid it: fd_checking_rules.md.

@@ -1,8 +1,75 @@
-# What the 2-D validation means for 3-D (notes of 2026-12-21, from the 2-D results and the 3-D code and record)
+# 3-D fully dynamic: what works, what it costs, how it compares, what to do next
 
-For planning; nothing in the 3-D code was changed. Record: fd_plan.md; hand-off: HANDOFF.md section 4b.
+Reassessed 2026-12-28 (sections A to D); sections 1 to 4 are the notes of 2026-12-21, corrected where marked. Record: fd_plan.md. Runs of 2026-12-28: fd_checks/speed3d.
 
-## 1. Do the 2-D errors exist in 3-D?
+## A. Verdict
+
+| problem | with our code | why |
+|---|---|---|
+| one planar fault, whole space or deeply buried, or vertical strike slip with the mirror image: ruptures and cycles | ready; needs a cycle benchmark | TPV101 at 100 m: arrivals 0.08 to 0.13 s late, slip 0.3 to 1.1 percent; 3 min on 16 ranks |
+| two parallel planes (stepovers) | runs, QD against FD done at 1 km (two cycles) | no external reference for the rupture |
+| several planes at an angle, buried | runs, dear | dense tables between planes: 30 times the memory for half the element size |
+| **dipping fault that reaches the surface (a megathrust to the trench)** | **not usable yet** | slip near the surface depends on how wide the virtual surface is, see C |
+| branches, splays that touch | not solved | TPV14 branch slips 1.63 m against 0.62 m |
+| curved megathrust with splays at 250 to 500 m | needs new development | both points above, and space compression of the tables |
+
+So a first 3-D science case is within reach on one plane; a 3-D Cascadia section with splays is not a matter of running the present code. How long the development takes was not estimated.
+
+## B. Cost, measured (TPV101, one plane 39 by 24 km, 15 s, second order; donny, 2 x 16 cores)
+
+| element | cells | steps | ranks | wall | memory, all ranks | arrival at 9 km / 12 km (100 m reference 4.73 / 6.28 s) | slip there (4.94 / 3.74 m) |
+|---|---|---|---|---|---|---|---|
+| 500 m | 3,744 | 208 | 1 | 4 s | 0.1 GB | 11.2 s / none | 2.24 / 0 (cohesive zone not resolved) |
+| 250 m | 14,976 | 416 | 1 / 16 | 49 / 13 s | 0.8 / 2 GB | 5.27 / 7.18 | 4.75 / 3.61 |
+| 125 m | 59,904 | 831 | 16 | 113 s | 13 GB | 4.85 / 6.48 | 4.86 / 3.69 |
+| 100 m | 93,600 | 1039 | 1 / 16 | 884 / 181 s | 7.6 / 16 GB | 4.81 / 6.41 | 4.88 / 3.71 |
+
+- 9 microseconds per cell and step on one core at 100 m; 16 ranks give a factor of 4 to 5 only (the inverse FFT and the full slip rates are kept on every rank).
+- For one plane the work per simulated second grows as dx^-4 and the memory as dx^-3 (code: FFT in space, direct sum over all lags in time). Computed, not run: 150 by 100 km at 500 m 6 GB of lag data, at 250 m 49 GB.
+- The static part must be a dense Is (the set-up check reads its rows; H-matrices are refused): 28 GB at 60,000 cells, 461 GB at 240,000 (computed). This is the first limit for one large plane, and the easiest to remove.
+- Dense tables between planes and for the virtual surface: memory about dx^-5. TPV14: 2.3 GB at 500 m, 69 GB at 250 m, several TB at 100 m (estimated 2026-10-31).
+
+## C. The virtual surface: slip at the trace is not converged (TPV10, 60 degrees normal, new 2026-12-28)
+
+Slip at the surface, centre, against Kaneko's SPECFEM3D (100 m): the surface patch extends "margin" beyond the fault's ends.
+
+| element | margin | slip at 8 / 12 / 15 s | slip rate at 15 s | arrival | slip at 12 km depth, 15 s |
+|---|---|---|---|---|---|
+| reference | | 2.40 / 3.00 / 3.07 m | | 2.32 s | 4.86 m |
+| 500 m | 1 km | 1.77 / 2.80 / 3.14 | 0.005 m/s | 2.58 | 4.48 |
+| | 2 km | 1.96 / 3.14 / 3.56 | 0.03 | 2.50 | 4.56 |
+| | 4 km | 2.18 / 3.64 / 4.16 | 0.05 | 2.50 | 4.67 |
+| | 8 km | 2.33 / 4.19 / 4.91 | 0.08 | 2.50 | 4.84 |
+| 250 m | 0.5 km | 2.71 / 3.18 / 3.18 | 0 | 2.42 | 4.47 |
+| | 2 km | 3.33 / 4.03 / 4.07 | 0 | 2.42 | 4.59 |
+
+At 250 m the slip stops, but the margin still decides it: 0.5 to 2 km adds 0.89 m, a third more than the reference. No wider margin was run at 250 m.
+A wider surface should bring the slip to a limit; instead it goes on growing, and at 500 m the fault does not stop by 15 s. So the agreement of 3.14 m with 3.07 m noted on 2026-10-25 depended on the narrow surface and is no validation. Cause not found (late-time coupling between surface and fault is one
+candidate, not tested). Without this solved, no 3-D result for a fault that breaks the surface at a dip should be used. In 2-D this problem does not exist: the reflected waves are exact there.
+
+## D. Against other approaches (published; read in full text 2026-12-28 by a literature search, not re-checked line by line)
+
+| method | geometry | 3-D FD cycles shown | size and cost as stated |
+|---|---|---|---|
+| spectral boundary integral (BICyclE; Lapusta and Liu, 2009) | one plane | yes | 600 x 600 cells, 20 processors |
+| the same, non-periodic, GPU (Roy et al., 2026, preprint arXiv 2612.08601) | one plane | yes, BP7-FD-A, 10 yr | 80 x 80 cells: 15.5 h on 16 cores, 1.1 h on one A100, set-up extra |
+| space-time boundary integral with fast domain partitioning (Ando; Kaikoura) | 14 faults | no | 256 nodes, 60 to 80 min, 10 to 20 TB |
+| FDP with H-matrices (Sato and Ando, preprint arXiv 1903.02118) | any in principle | no; 2-D antiplane tests | N log N; 0.4 percent |
+| spectral-element, discontinuous Galerkin, finite difference (SPECFEM3D, SeisSol, SORD) | any, true free surface | none found | SORD, TPV3 at 50 m: 10 million nodes, laptop, 8 h; SeisSol, Palu: 3072 nodes, 5.5 h |
+
+- No published comparison runs two of these on the same problem and machine, so no factor between them can be given. Ours belongs to the first two rows for one plane; accuracy there is that of the others at the same element size (TPV101: references differ by 1 to 7 percent in peak slip rate).
+- Boundary integrals need only the fault, which is what makes cycles affordable; volume codes have cost linear in volume and a true free surface at any dip. For a dipping, curved, surface-breaking megathrust with splays they are the ones shown to work for single ruptures.
+- No published 3-D FD cycle on faults that are not parallel, with any space-time boundary integral code, was found. Four or more relevant papers could not be read in full (Ando, 2016; Luo, Duan and Liu, 2020; Liu, Duan and Luo, 2020; Uphoff et al., 2017); nothing is taken from them.
+
+## E. Order proposed (replaces section 5)
+
+1. BP7-FD-A (one plane, whole space, the only published comparison of 3-D FD cycles found): a real cycle benchmark for what we have. Small.
+2. The static check through MatMult, so that H-matrices can carry the static part: one large plane at 250 to 500 m. Small.
+3. The virtual surface (C): final state against exact statics (Okada) for a given slip, as function of the patch width; then the time dependence. Decides whether surface-breaking dips are possible at all with this method. Alternative: exact half-space kernels, as in 2-D (large).
+4. Quasi-2-D comparison with the validated 2-D code for dips of 10 to 60 degrees.
+5. Space compression of the dense tables, then splays.
+
+## 1. (2026-12-21) Do the 2-D errors exist in 3-D?
 
 | 2-D error | in 3-D | basis |
 |---|---|---|
@@ -20,7 +87,7 @@ For planning; nothing in the 3-D code was changed. Record: fd_plan.md; hand-off:
    surface, one and two faults. The buried 30 degree case exists (step B6, 0.3 to 0.6 percent, against the prototype); the surface-reaching
    ones do not and are the open item of steps B5 and B7 (slow convergence at the trace). This is the best use of the 2-D work.
 4. One-plane fault cut in two with a tiny kink: exists (step G1, fd3d_test multi).
-5. SCEC: TPV10 and TPV101 at 250 m. TPV14: the branch at the junction.
+5. SCEC: TPV101 done at 100 m; TPV10: section C; TPV14: the branch at the junction.
 
 ## 3. Lessons for the method
 
@@ -39,13 +106,8 @@ For planning; nothing in the 3-D code was changed. Record: fd_plan.md; hand-off:
   solution exists for a long step, so a better solver will not help (L1). HANDOFF.md listed this as the next speed step; it is not.
 - Memory limits: dense cross tables grow about 32 times when the element size is halved (TPV14 at 250 m: 66 GB). Planar faults
   (Toeplitz) are far cheaper. On walter (1 TB): one or two planar faults at 250 m, not general geometries at 125 m.
-- Cascadia-like 3-D (dip 10 degrees, 250 m, 100 km by 150 km): 240,000 cells per plane with a free surface. The mirror image is exact only for
-  vertical faults, and the virtual surface adds dense couplings. Not feasible with the present scheme; 1 to 2 km cells at most, which
-  needs a larger Dc. A first 3-D step would be a planar thrust in a whole space with exact half-space statics (-fd_hs_static, a few percent
+- Cascadia-like 3-D (dip 10 degrees, 250 m, 100 km by 150 km): 240,000 cells per plane with a free surface. The mirror image is for
+  vertical strike-slip faults only (it leaves normal traction on the surface, 0.2 percent in slip for TPV14; H10), and the virtual surface adds dense couplings. Not feasible with the present scheme; 1 to 2 km cells at most, which
+  needs a larger Dc. (2026-12-28: this holds with the virtual surface; one plane in a whole space at 250 m is 49 GB of lag data plus the static matrix, section B.) A first 3-D step would be a planar thrust in a whole space with exact half-space statics (-fd_hs_static, a few percent
   off for buried faults, 10 percent and more at the trace; step G4).
 
-## 5. Order proposed
-
-1. Checks 1 and 2 above (days, small code). 2. Quasi-2-D matrix (3). 3. TPV10 / TPV101 at 250 m. 4. Trace convergence for surface-
-reaching dips; decide whether it is good enough for megathrusts, which may be buried. 5. BP5-FD beyond its first event at two sizes.
-6. Only then 3-D stepovers and any Cascadia-like geometry.

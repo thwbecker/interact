@@ -124,6 +124,9 @@ sem2dpack (independent spectral-element code) unless stated.
 
 ## 5. Running checks on a shared machine
 
+- The rules for checking a result, drawn from the mistakes made: fd_checking_rules.md.
+- Give a long series a private copy of the program (run_2d_cascadia.sh and run_cascadia_cycles.sh take it as last argument).
+
 - Count every job's threads before starting; on walter leave about 12 cores free.
 - Do not pin OpenMP threads (OMP_PROC_BIND, OMP_PLACES, taskset) when other jobs run: bound threads
   cannot leave cores that unpinned jobs land on, and every barrier waits for the slowest thread.

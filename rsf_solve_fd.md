@@ -13,7 +13,7 @@ that the C code was verified against are in `fully_dynamic/` (status summary
 in `fully_dynamic/docs/fd_plan.md`, section 0; how to resume the work in
 `fully_dynamic/docs/HANDOFF.md`).
 
-Capabilities at a glance (2026-10-25):
+Capabilities at a glance (what is validated and how well: `fully_dynamic/docs/fd_2d_validation_matrix.md`):
 
 - 2-D (in-plane, antiplane): one fault or parallel segments with
   normal-stress coupling; rate-and-state and slip-weakening friction;
@@ -44,8 +44,7 @@ Capabilities at a glance (2026-10-25):
   time). The results do not depend on the number of ranks: the checks
   (src/testing/rsf_solve/e2e/test_fd3d_mpi.sh, and run_tests.sh) compare station files and
   final states byte for byte on 1, 2 and 4 ranks. The direct solve of the strips assembles
-  and factorises the strips' first-lag operator on every rank. Speed-ups have not yet been
-  measured on a multi-core machine.
+  and factorises the strips' first-lag operator on every rank. Speed: fd_3d_notes.md.
 - 2-D, any segment geometry: pairs of parallel segments use Toeplitz tables, other pairs
   (bends, branches, images of dipping segments) dense tables, which cost L nr ns per step
   (fd_plan.md N1); coarse history applies to the parallel pairs only and the partitioned
@@ -190,7 +189,7 @@ Switching between QD and FD:
   slip rate that is constant over a window equals the QD radiation damping;
   0.05 shortened BP1 phases by about 40 percent and moved event times by
   about 1e-5 relative.
-- `-fd_dt_restart <s>` (1e-2) first QD step after a phase.
+- `-fd_dt_restart <s>` first QD step after a phase (3-D: 1e-2; 2-D: only if given, else the integrator's own choice).
 
 Time marching:
 
@@ -292,7 +291,8 @@ dx/m near the trace up to dx far away. A fault whose top edge lies in the surfac
 continues one row above it (`-fd_surface_extend`, tied to the top row). Check with
 src/testing/rsf_solve/e2e/test_fd3d_dip.sh. For faults that reach the surface the full
 surface converges slowly at the trace (fd_plan.md, step B5); for vertical strike-slip
-faults the mirror image is exact there and should be used. `-fd_table_statics 1`
+faults use the mirror image: it is exact in 2-D only, in 3-D it leaves the normal traction of the surface
+(small when resolved: TPV14 0.2 percent in slip, fd_plan.md, H10). `-fd_table_statics 1`
 replaces interact's exact Is by the tables' own statics (experiments only).
 For 3-D sequences, `-fd_back_dyn 1e4` ends a dynamic phase once the fully dynamic
 traction differs from the quasi-dynamic one by less than 10 kPa everywhere (for
@@ -325,17 +325,16 @@ and table time divided by the ranks), the results are the same for any number of
 Curved 2-D faults (runs of fewer than four equal collinear elements joined end to start)
 become polyline segments with dense tables (element sizes within 25 percent; `-fd_no_poly` to
 keep straight runs); the dense tables can also be built and applied with OpenMP threads
-(OMP_NUM_THREADS) within a rank. -fd_dump_mode v writes all slip rates once when one first
+(OMP_NUM_THREADS) within a rank. With several ranks set OMP_NUM_THREADS=1: unset, the table build starts one thread per core in every rank. -fd_dump_mode v writes all slip rates once when one first
 exceeds v (diagnostic); -fd_table_hash prints a hash of all 2-D tables, which must be the same
 on any number of ranks (the runs themselves can differ in the last bits with an optimised BLAS).
 
 Restrictions in this version, refused with a message at start:
 `-ve_mode 0`; aging law (`-state_law 1`), in 2-D also slip law (`-state_law 2`); 2-D elements only, forming
-straight runs of equal, collinear elements with one common element size
+straight runs of equal, collinear elements with one common element size, or curved polylines (sizes within 25 percent)
 (non-parallel runs use dense tables); full plane or half plane (exact
 kernels) for in-plane, full or half plane (vertical segments) for
-antiplane. H-matrix backends for `Is` are fine (the static
-part goes through `MatMult`); the dynamic tables are dense per segment pair.
+antiplane. No H-matrix backends (`-use_hmatrix`): the static check of the tables reads the rows of a dense `Is`.
 
 ## 4. Example
 
@@ -400,7 +399,8 @@ does (an element's rate has the sign of its stress with the element at rest). Wi
 `-calc_sigma_dot 1`, the normal stress does not decrease below `-sigma_floor` (default 1 MPa,
 0 switches it off) in either solver; opening is not modelled. An element that is below the floor
 when a phase starts keeps that value as its floor (the floor stops a decrease and raises nothing,
-as in the QD solver; until 2026-12-24 a dynamic phase set it to the floor). Since 2026-12-24 the
+as in the QD solver. One difference: what the floor has held up is remembered within a dynamic phase, so the stress stays at the floor until the elastic value is back above it, while the QD solver forgets it and the stress rises at
+once; the log gives the largest amount per phase; until 2026-12-24 a dynamic phase set it to the floor). Since 2026-12-24 the
 floor also applies in the friction solve, not only to the stored value: before, that solve could
 see a tensile normal stress and turn the slip rate against the stress. 3-D dynamic phases clip at 0
 and do not use `-sigma_floor`. Elements at the floor are counted:
@@ -415,7 +415,7 @@ default, kept as the reference. Cagniard-de Hoop samples the response exactly at
 within wave fronts, which DWN smooths (the half-plane ruptures of run_tests.sh differ by up to 15 mm
 between the two); its static part is exact (Crouch and Starfield); its cost grows with entries times
 lags rather than with the square of the window. The reflected series are computed for blocks of
-receiver rows that take at most a quarter of the physical memory (`-fd_hp_mem` bytes to override);
+receiver rows that take at most a quarter of the physical memory, divided by the ranks on the machine (`-fd_hp_mem` bytes per rank to override);
 the tables do not depend on the block size. The `-fd_hpdwn_*` settings apply to the DWN tables
 only; `-fd_hpcdh_every 1` evaluates every lag instead of interpolating between anchors after the
 last arrival (a check). See fd_plan.md M11.

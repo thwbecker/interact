@@ -1,5 +1,8 @@
 # Cascadia 2-D sections: check of the QD set-ups, and PD13 QD against FD (2026-12-22)
 
+**State 2026-12-28:** the best numbers so far are the settled ones of section 7 (FD/QD in recurrence and slip, normal stress evolving: PD13 1.49 / 1.54, PD07 1.09 / 1.21 to 1.23, PD06 1.07 / 1.18); sections 2, 3, 5 have FD runs with errors found later and are kept as a record.
+The comparison set to run next, with the validated program and one resolution for all, is in section 8.
+
 Code: bin/rsf_solve of 2026-12-21 22:51 (-fd_hp_keep, cdh_entry_split). Runs: fd_checks/cascadia (run_pd13.sh, run_pd13_long.sh, check_pd13.sh).
 Earlier FD results on these sections (differences of 1 to 4 percent) came from faulty half-plane tables and are superseded.
 
@@ -16,7 +19,7 @@ Earlier FD results on these sections (differences of 1 to 4 percent) came from f
   -2.8 to -3.1 yr (fixed), a nearly constant offset, the intervals after event 3 the same to 0.03 yr; megathrust slip from event 3 on the same to 0.02 percent (event 2: 0.2 and 0.6 percent). FD not repeated.
 - Resolution: at 250 m h*/h is at least 29 and Lambda0/h 9 (20 and 3 wanted); 500 m misses the h* criterion (14.6) but gave the same QD and FD results.
   QD, normal stress evolving, second event: 25 m 542.1 yr, 250 m 542.7, 500 m 542.0.
-- run_cycle: nproc is now fixed to 8 in the working copy (uncommitted change, not from this work).
+- run_cycle is for QD alone. Its sigma variants use -limit_sigma (stress frozen outside 1 to 200 MPa), which the dynamic phases refuse, and -use_hmatrix 4, which they cannot use either: for QD against FD use run_cascadia_cycles.sh, which gives both the same options (-calc_sigma_dot 1 and the floor).
 
 ## 2. PD13, QD against FD
 
@@ -110,7 +113,7 @@ Reading so far:
   in the FD phases up to 12 elements touch it for a moment, places not recorded). PD07, evolving: the shallowest elements of two splays (799 and
   418 of 5000 yr in FD, one of them 228 yr in QD). None with fixed normal stress.
 - Resolution (check_2d_resolution.py; wanted h*/h 20, Lambda0/h 3): at 500 m only ba 0.5 and sg 0.5 pass; PD06, PD07 and PD13 have h*/h 14.6, ba 2 7.3, sg 2 7.3 and
-  Lambda0/h 2.4. At 250 m ba 2 and sg 2 still miss h* (14.5). 250 m runs of PD07 and a 125 m run of PD13 (evolving, 2000 yr) are running or queued (2026-12-23).
+  Lambda0/h 2.4. At 250 m ba 2 and sg 2 still miss h* (14.5). PD07 at 250 m: section 7; PD13 at 125 m was not run.
 
 ## 6. Normal-stress floor missing in the FD friction solve (found on PD07 at 250 m, 2026-12-23 evening)
 
@@ -162,3 +165,22 @@ Means over all intervals from the second large event on (the older table above m
 - **PD06 at 250 m, evolving (2026-12-25, v3, 2500 yr):** the same four events as at 500 m: 8.4, 838.7, 1509.1, 2089.8 yr with 28.2, 25.9, 10.1, 18.4 m. Five time steps at 500 m give 8.3, 830.6 to 837.9, 1499.4 to 1510.0,
   2084.1 to 2093.8 yr with 28.2, 26.1 to 26.3, 9.2 to 10.1, 18.5 to 19.8 m: from their mean the 250 m slips differ by -1, +5 and -4 percent (events 2 to 4), against the 500 m run at the same step (0.50) by -1, +10 and -7 percent.
   Event 1 lasts 9443 s here too. As for PD07 the run stops before the settled part (event 5 on), whose FD/QD ratio is known at 500 m only. The normal stress sits at the floor on up to 14 elements during events 2 to 4.
+
+## 8. The comparison set (prepared 2026-12-28, not started)
+
+What: PD13, PD06, PD07; normal stress fixed and evolving; QD and FD from the same inputs and options; 250 m; 5000 yr: 12 runs. New against section 7: one program (with the fixes below) and one resolution for all, the start file of PD13 with the corrected splay (section 1),
+the default step 0.52, 250 m for the settled part of PD06 and for fixed stress on PD06 and PD07, which were known at 500 m only.
+
+| check before the start | result |
+|---|---|
+| resolution at 250 m (check_2d_resolution.py) | no element below Lambda0/h 3 or h*/h 20 on any section |
+| whole chain (inputs, QD, FD, events, figures) | PD13 evolving at 500 m, 1000 yr; fixed and evolving at 1000 m, 700 yr: complete |
+| normal stress of finished runs against the exact statics of their own slip (fd_checks/floor_test) | QD, 500 m, 5000 yr: to 1e-4 MPa everywhere but one splay element that had been at the floor (0.8 MPa). FD: 0.001 MPa rms per event, largest 0.005 (500 m) and 0.010 MPa (250 m) at one place near 35 km, adding up to 0.03 and 0.07 MPa after 6 and 7 events, not changed by window, compression, tail or hand-back settings; cause open. Two to four of the shallowest splay elements off by up to 3.4 MPa (floor) |
+| shear stress after an event against exact statics | 0.0001 to 0.002 MPa |
+| floor: QD forgets what the floor held up, a dynamic phase remembers it | tested on PD06 and PD07, evolving, 500 m, 5000 yr, FD with either rule (fd_checks/cascadia_prep/PD0*_fl0, _fl1; same first two events). Means over events 5 to 8: slip +0.1 and +0.6 percent, interval +0.2 and +0.3 percent with forgetting. Single events: 5 and 4 percent at event 3, up to 3 percent at event 4, 1.4 percent or less in slip and 1.1 percent or less in interval from event 5 on. So it does not decide the settled ratios (1.07 to 1.22); not tested at 250 m, nor in QD with the remembering rule |
+
+Run: `fd_checks/cascadia_250/run_set.sh` from the repository root, three queues of 12 ranks (36 cores), about 18 to 20 h on walter (from the times of the v3 runs: PD06 and PD07 evolving about 18 h each, PD13 2.4 h; fixed stress is faster now, see below). Output fd_checks/cascadia_250/, summaries cascadia_cycles_250m_*.txt.
+Program: fd_checks/cascadia_250/rsf_solve, built from fd_prep_20261228.patch: phases with fixed normal stress no longer sum the normal-stress history (PD13, 500 m: 33 instead of 92 s per event, the same result bit for bit).
+
+How to read the results: compare settled cycles only (from event 5 on for PD06 and PD07, from event 4 for PD13; large and small events taken in pairs); QD has one event size. On PD13 with evolving stress single events after the third depend on the time step (section 7), so only means count, +- 0.03 to 0.05 in the ratios.
+Not covered by any check: dips below 15 degrees against another code (the megathrust dips 2 to 25 degrees; the tables there are checked against the exact integral), touching splays, yielding, stronger weakening.

@@ -1,5 +1,7 @@
 # Plan: show that the 2-D FD runs of rsf_solve are accurate and fast (2026-12-20)
 
+**Finished 2026-12-28; kept as a record. Results: fd_2d_validation_matrix.md.**
+
 Goal: on simple 2-D single-fault cases, show (1) accuracy: agreement with an independent solution
 (sem2dpack; for BP1/BP3 also the SEAS results where they exist) and convergence with element size;
 (2) speed: wall time, how it grows with element count, window tolerance and MPI ranks, and the cost
@@ -102,11 +104,11 @@ restarted at Courant 0.25 (0.5 unstable on the skewed mesh); 50 m at 30 degrees 
   figure, what was and was not checked; short entries in fd_plan.md and HANDOFF.md.
 
 ### 7b. Between the validation and Cascadia (added 2026-12-21)
-- Shallow dip (15 degrees and below), two faults, curved fault: see HANDOFF.md, section 4, item 3. The
+- Shallow dip (15 degrees and below), two faults, curved fault: done, see fd_2d_validation_matrix.md. The
   megathrust dips 3 to 25 degrees; steps 4 and 7 stop at 30.
 
 ### Afterwards: Cascadia
-- Order, resolution and output directory: HANDOFF.md, section 4, item 4.
+- Order, resolution and output directory: cascadia_2d_qd_fd.md, section 8.
 - A plain Cascadia command (the options of run_2d_cascadia.sh, including -rtol 1e-5 and
   -ts_rk_type 3bs, which a first attempt without them showed are needed for the QD part) run as
   QD and with -fd_mode 1 only; then the 250 m comparison of HANDOFF task 1, run_cascadia_cycles.sh

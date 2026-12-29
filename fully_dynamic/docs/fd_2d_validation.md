@@ -313,7 +313,7 @@ s2b: BP3 timings, s6: BP3 onset comparison); every run in fd_checks/validation/r
 The BP3 runs at 90 degrees above used -fd_tol 1e-2 (before the 1e-3 default of 2026-12-21).
 
 Open: dipping faults (running); dips below 30 degrees, curved faults and pairs of faults in the half
-plane are not checked against an independent solution (HANDOFF.md, section 4, item 3).
+plane are not checked against an independent solution (done since: fd_2d_validation_matrix.md).
 
 ## Speed (status 2026-12-20; walter, AMD 64 cores; times are wall clock)
 

@@ -11,13 +11,15 @@
 #      tables and the history sums are the same for any split over ranks or threads); wall times
 # Results go to outdir/summary.txt. Run from the repository root after make bin/rsf_solve.
 #
-# usage: run_2d_cascadia.sh [parts] [h] [np] [mpi command] [years] [section dir] [outdir] [options] [stations]
+# usage: run_2d_cascadia.sh [parts] [h] [np] [mpi command] [years] [section dir] [outdir] [options] [stations] [binary]
 #   defaults: "q s m o c" 500 16 mpirun 700 test_twod/cascadia/PD13_nosigma 2d_cascadia_out "" auto
 #   section dir: any directory in the format of test_twod/cascadia/PD13_nosigma (geom_*.in and the
 #     rsf_*.in files), e.g. one written by make_2d_subduction.py (idealized megathrust and splays)
 #   options: further rsf_solve options for all runs (QD and FD alike), e.g. "-calc_sigma_dot 1" for
 #     normal-stress coupling, which a QD against FD comparison of a dipping fault should have
 #   stations: FD station elements (-fd_stations), auto: a fifth and a half of the megathrust
+#   binary: the rsf_solve to run (default bin/rsf_solve); for a long series give a private copy, so that a rebuild
+#     in between does not change the program
 # The reflected half-plane tables are built by Cagniard-de Hoop (fd_hpcdh.c, the default since
 # 2026-11-22; "-fd_hp_method dwn" among the extra options selects the DWN tables, whose
 # -fd_hpdwn_* options then apply, fd_plan.md M10, M11). E.g. PD13
@@ -38,11 +40,16 @@ out=${7-2d_cascadia_out}
 xopt=${8-""}
 stations=${9-auto}
 root=`pwd`
-bin=$root/bin/rsf_solve
+bin=${10-$root/bin/rsf_solve}
+case $bin in
+  /*) ;;
+  *) bin=$root/$bin ;;
+esac
+[ -x $bin ] || { echo "$0: no program $bin"; exit 1; }
 mkdir -p $out
 out=`cd $out && pwd`
 sum=$out/summary.txt
-echo "run_2d_cascadia `date`, `hostname`: parts '$parts', h $h m, $np ranks/threads, $years yr, $sec, options '$xopt'" >> $sum
+echo "run_2d_cascadia `date`, `hostname`: parts '$parts', h $h m, $np ranks/threads, $years yr, $sec, options '$xopt', $bin `md5sum < $bin | cut -c1-8`" >> $sum
 # the resampled section
 if [ ! -s $out/geom/rsf_ab.in ]; then
   case $sec in
