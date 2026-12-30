@@ -166,7 +166,7 @@ Means over all intervals from the second large event on (the older table above m
   2084.1 to 2093.8 yr with 28.2, 26.1 to 26.3, 9.2 to 10.1, 18.5 to 19.8 m: from their mean the 250 m slips differ by -1, +5 and -4 percent (events 2 to 4), against the 500 m run at the same step (0.50) by -1, +10 and -7 percent.
   Event 1 lasts 9443 s here too. As for PD07 the run stops before the settled part (event 5 on), whose FD/QD ratio is known at 500 m only. The normal stress sits at the floor on up to 14 elements during events 2 to 4.
 
-## 8. The comparison set (prepared 2026-12-28, not started)
+## 8. The comparison set (started 2026-12-29 08:31)
 
 What: PD13, PD06, PD07; normal stress fixed and evolving; QD and FD from the same inputs and options; 250 m; 5000 yr: 12 runs. New against section 7: one program (with the fixes below) and one resolution for all, the start file of PD13 with the corrected splay (section 1),
 the default step 0.52, 250 m for the settled part of PD06 and for fixed stress on PD06 and PD07, which were known at 500 m only.
@@ -175,7 +175,7 @@ the default step 0.52, 250 m for the settled part of PD06 and for fixed stress o
 |---|---|
 | resolution at 250 m (check_2d_resolution.py) | no element below Lambda0/h 3 or h*/h 20 on any section |
 | whole chain (inputs, QD, FD, events, figures) | PD13 evolving at 500 m, 1000 yr; fixed and evolving at 1000 m, 700 yr: complete |
-| normal stress of finished runs against the exact statics of their own slip (fd_checks/floor_test) | QD, 500 m, 5000 yr: to 1e-4 MPa everywhere but one splay element that had been at the floor (0.8 MPa). FD: 0.001 MPa rms per event, largest 0.005 (500 m) and 0.010 MPa (250 m) at one place near 35 km, adding up to 0.03 and 0.07 MPa after 6 and 7 events, not changed by window, compression, tail or hand-back settings; cause open. Two to four of the shallowest splay elements off by up to 3.4 MPa (floor) |
+| normal stress of finished runs against the exact statics of their own slip (fd_checks/floor_test) | QD, 500 m, 5000 yr: to 1e-4 MPa everywhere but one splay element that had been at the floor (0.8 MPa). FD: 0.001 MPa rms per event, largest 0.005 (500 m) and 0.010 MPa (250 m) at one place near 35 km, adding up to 0.03 and 0.07 MPa after 6 and 7 events, not changed by window, compression, tail or hand-back settings. Cause found 2026-12-29: neighbours offset by less than 1e-6 of an element length were laid out as one straight run, which lost their small kinks on the nearly straight deep part; with the elements as given (in src since 2026-12-29 17:33) 0.0002 MPa instead of 0.005 (PD13, 500 m, one event; static check of In 5e-16 instead of 1.3e-6). The runs of this set have the error; its effect on a cycle is being tested (fd_checks/cascadia_poly). Two to four of the shallowest splay elements off by up to 3.4 MPa (floor) |
 | shear stress after an event against exact statics | 0.0001 to 0.002 MPa |
 | floor: QD forgets what the floor held up, a dynamic phase remembers it | tested on PD06 and PD07, evolving, 500 m, 5000 yr, FD with either rule (fd_checks/cascadia_prep/PD0*_fl0, _fl1; same first two events). Means over events 5 to 8: slip +0.1 and +0.6 percent, interval +0.2 and +0.3 percent with forgetting. Single events: 5 and 4 percent at event 3, up to 3 percent at event 4, 1.4 percent or less in slip and 1.1 percent or less in interval from event 5 on. So it does not decide the settled ratios (1.07 to 1.22); not tested at 250 m, nor in QD with the remembering rule |
 
@@ -184,3 +184,44 @@ Program: fd_checks/cascadia_250/rsf_solve, built from fd_prep_20261228.patch: ph
 
 How to read the results: compare settled cycles only (from event 5 on for PD06 and PD07, from event 4 for PD13; large and small events taken in pairs); QD has one event size. On PD13 with evolving stress single events after the third depend on the time step (section 7), so only means count, +- 0.03 to 0.05 in the ratios.
 Not covered by any check: dips below 15 degrees against another code (the megathrust dips 2 to 25 degrees; the tables there are checked against the exact integral), touching splays, yielding, stronger weakening.
+
+## 9. Two simple cases, QD by default and FD with one flag (2026-12-29)
+
+`subduction2d/run_cascadia_case.sh megathrust|splays [rsf_solve options]`: PD13 at 250 m, normal stress evolving, 5000 yr; without an option QD, with `-fd_mode 1` the same command with dynamic earthquakes. The megathrust elements of the two cases are identical (815; the splays add 89, all velocity strengthening).
+Figure: `subduction2d/plot_cascadia_cases.py fd_checks/cascadia_cases` (geometry.png). Runs in fd_checks/cascadia_cases, FD running.
+
+Results of the two cases (2026-12-29, PD13, 250 m, evolving normal stress, 5000 yr; fd_checks/cascadia_cases). QD repeats regularly, FD does not quite; FD means over events 5 to 7:
+
+| case | QD interval, slip | FD interval, slip | FD/QD |
+|---|---|---|---|
+| megathrust alone | 528.3 yr, 13.07 m | 779.1 yr, 19.65 m | 1.47, 1.50 |
+| with splays | 528.6 yr, 13.08 m | 782.9 yr, 19.83 m | 1.48, 1.52 |
+| with splays, corrected geometry (cascadia_poly) | | 790.4 yr | 1.50 |
+
+Slip is the mean over the megathrust. The splays, all velocity strengthening, slip 0.01 to 0.14 m in event 1 and a few mm in the settled events. Only 7 FD events, 250 m only: convergence of the cycle not tested for these two cases.
+Geometry error of section 8: event 1 unchanged (0.01 percent), later events differ by up to 3.3 percent in slip and 1.9 percent in interval, the last onset by 14 yr. Control: the corrected geometry with -rtol 5e-6
+instead of 1e-5 differs from the corrected run by up to 5.3 percent in slip, 1.5 percent in interval and 26 yr in onset. So the geometry error cannot be told from the sensitivity of the later events to any small change.
+Means of events 5 to 7 with splays: 782.9 (old geometry), 790.4 (corrected), 786.9 yr (corrected, rtol 5e-6); FD/QD 1.48 to 1.50. Single FD events of these runs are good to a few percent only: compare means.
+Megathrust alone with the corrected geometry: events 2 to 7 all slip more, by 0.04 to 1.8 percent, mean interval 784.1 instead of 779.1 yr (FD/QD 1.48), last onset 25 yr later. No control with another tolerance was run for it.
+
+Cumulative moment against the loading (`subduction2d/plot_cascadia_moment.py`; fd_checks/cascadia_cases/moment.png, moment.txt): QD and FD release the same moment in the long run, that of the loading, mu sum(vpl ds) =
+2.315e14 N m/m per yr (all slip, whole cycles, QD 1.000 and 1.001, FD 1.009 and 1.005 of it for the megathrust alone and with splays). Earthquakes (above 1e-3 m/s) carry 65 percent in QD and 68 percent in FD, the rest is creep. Before each event the sum of
+all slip is back at the loading line, to about 1 percent of an event's moment in QD, up to 7 percent at FD events 2 and 3, 1 percent later; FD overshoots the line by 0.12e18, QD by 0.08e18 N m/m, and so waits longer.
+
+**The splays of the given inputs are no test of splay rupture (Thor, 2026-12-29).** Their loading is zero (rsf_vpl.in) and on PD13 they are velocity strengthening everywhere: they release their initial stress in and just after
+event 1 and then stay. In the 250 m set the splays of PD06 and PD07, up to 43 percent velocity weakening, do the same (a few cm at most after event 1; exception PD07 FD evolving, event 2: 1.2 and 1.7 m on two splays, from their initial stress).
+
+## 10. Splays that rupture (test case, started 2026-12-29)
+
+`subduction2d/make_active_splays.py`, case `active` of run_cascadia_case.sh: PD13, splays with a 0.010, b 0.015 and a slip rate of 0.1 of the megathrust's each, the megathrust unchanged (its rate is not reduced above the splays). These numbers are chosen for the test,
+not taken from data. QD, 5000 yr, fd_checks/cascadia_active:
+
+| slip distance on the splays | elements megathrust / splays | QD result |
+|---|---|---|
+| 5 cm (nucleation length 18 km, longer than the splays) | 250 / 100 and 250 / 250 m | splays 1 to 3 break with the megathrust only, 0.1 to 1.7 m; they creep in between |
+| 1 cm (3.6 to 4.9 km) | 250 / 100, 250 / 50, 125 / 100 m | splays 1 to 3 (lengths 6.4 to 7.4 km) also break alone, 0.4 to 0.6 m, between megathrust events, and with them, 0.1 to 1.6 m |
+| 0.5 cm | 250 / 100 m | the same, more small events; cohesive length only 3 elements |
+
+Splay 4 (2.1 km) slips about 0.01 m. All faults follow their loading (slip over rate x time 1.00 to 1.05 at 5000 yr). Megathrust intervals are no longer regular (525 to 680 yr with 1 cm). With 1 cm the first 9 events agree between 250 / 100, 250 / 50 and 125 / 100 m within
+14 yr, later ones drift apart; with 5 cm event 2 already differs between splay elements of 100 and 250 m (649 and 552 yr, cause not tested).
+FD needs element sizes within 25 percent of each other: 250 m throughout for 5 cm, 125 m for 1 cm (cohesive length 5 elements). Both FD runs going, no result yet.

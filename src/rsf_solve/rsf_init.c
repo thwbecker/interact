@@ -4,7 +4,7 @@
 #include "petsc_prototypes.h"
 #include "rsf.h"
 
-void init_medium_rsf(struct med *medium)
+static void init_medium_rsf(struct med *medium)
 {
   struct rsf_vars *rsf;
   /* the rsf parameter block hangs off medium and is allocated here,
@@ -72,7 +72,7 @@ void init_medium_rsf(struct med *medium)
   the parser above, add its line here too.  defaults shown match the values set
   in init_medium_rsf and rsf_get_settings.
 */
-void rsf_print_help(const char *prog)
+static void rsf_print_help(const char *prog)
 {
   fprintf(stderr,"\n");
   fprintf(stderr,"rsf_solve: quasi-dynamic rate-and-state earthquake-cycle solver (PETSc TS),\n");

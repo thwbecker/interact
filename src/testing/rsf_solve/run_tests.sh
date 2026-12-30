@@ -276,6 +276,8 @@ if want rsf; then
     check "2-D normal-stress floor in dynamic phases" "python3 $R/$d/e2e/test_fd_floor.py $R/bin/rsf_solve"
     # catalog rows and rupture times of dynamic events, refused settings (2026-12-27)
     check "event catalog and rupture times with dynamic phases" "cd $R && python3 $d/e2e/test_fd_catalog.py bin/rsf_solve"
+    # one 3-D plane with H-matrix statics (2026-12-29)
+    check "3-D plane with H-matrix statics against dense" "cd $R && python3 $d/e2e/test_fd3d_hmatrix.py bin/rsf_solve"
   else
     skip "2-D uniform fault, normal-stress floor" "no python3"
   fi

@@ -334,7 +334,8 @@ Restrictions in this version, refused with a message at start:
 straight runs of equal, collinear elements with one common element size, or curved polylines (sizes within 25 percent)
 (non-parallel runs use dense tables); full plane or half plane (exact
 kernels) for in-plane, full or half plane (vertical segments) for
-antiplane. No H-matrix backends (`-use_hmatrix`): the static check of the tables reads the rows of a dense `Is`.
+antiplane. H-matrix statics (`-use_hmatrix`) for one 3-D plane only (tested with 4, hmmvp): the static check then compares 9 columns by products;
+2-D faults, several 3-D planes and `-fd_hs_static` need the dense `Is` and are refused.
 
 ## 4. Example
 

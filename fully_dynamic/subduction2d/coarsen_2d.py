@@ -6,8 +6,9 @@ keep the direction of the old ones and with it the signs of shear stress and sli
 equal pieces, h the target element length; a new element is the chord between the ends of a
 piece. Per-element inputs (rsf_ab.in, rsf_dc.in, rsf_sigma.in, rsf_vpl.in, rsf_ic.in) are
 averaged over the old elements, weighted by their overlap with the piece along the arc.
-Usage: coarsen_2d.py input_dir output_dir h [geometry file name]
-  h: target element length in m, or, if below 50, a factor times the median element length"""
+Usage: coarsen_2d.py input_dir output_dir h [geometry file name] [groups]
+  h: target element length in m, or, if below 50, a factor times the median element length
+  groups: the faults to keep, comma separated (0: the megathrust alone), default all; the elements kept are the same as without it"""
 import sys
 import os
 import glob
@@ -28,9 +29,12 @@ for fn in ("rsf_ab.in", "rsf_dc.in", "rsf_sigma.in", "rsf_vpl.in", "rsf_ic.in"):
     p = os.path.join(src, fn)
     if os.path.exists(p):
         files[fn] = np.loadtxt(p, ndmin=2)
+keep = [int(k) for k in sys.argv[5].split(",")] if len(sys.argv) > 5 else list(np.unique(grp))
+if not set(keep) <= set(grp):
+    sys.exit(f"coarsen_2d: groups {keep}: not all in {gname}")
 rows = []
 out = {fn: [] for fn in files}
-for k in np.unique(grp):
+for k in keep:
     idx = np.where(grp == k)[0]
     if len(idx) > 1 and np.sum((g[idx[-1], :2] - g[idx[0], :2])*t[idx].mean(axis=0)) < 0.0:
         idx = idx[::-1]                                      # listed against the tangent (splays of PD06, PD07)
@@ -64,5 +68,5 @@ open(os.path.join(dst, gname), "w").write("\n".join(rows) + "\n")
 for fn in files:
     np.savetxt(os.path.join(dst, fn), np.array(out[fn]), fmt="%.6e")
 gn = np.loadtxt(os.path.join(dst, gname), ndmin=2)
-print(f"coarsen_2d: {len(g)} elements in {len(np.unique(grp))} groups -> {len(gn)} elements of "
+print(f"coarsen_2d: {len(g)} elements in {len(np.unique(grp))} groups, {len(keep)} kept -> {len(gn)} elements of "
       f"{2*gn[:, 5].min():.1f} to {2*gn[:, 5].max():.1f} m (target {h:.1f} m)")

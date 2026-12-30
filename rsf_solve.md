@@ -231,7 +231,7 @@ The groups, in the order `-h` prints them, are:
 
 - geometry and input files: `-geom_file`, `-rsf_file`, the optional per-cell
   files `-rsf_ic_file`, `-rsf_dc_file`, `-rsf_sigma_file`,
-  `-state_law_file` (evolution law per cell), plus `-full_space`
+  `-state_law_file` (evolution law per cell; not with `-rsf_two_state` or `-fd_mode 1`), plus `-full_space`
   and `-tv`.
 - elastic and rate-and-state parameters: `-shear_modulus`, `-s_wave_speed`
   (these two set the radiation damping coefficient `eta = G/(2 c_s)`; note

@@ -147,6 +147,15 @@ static PetscErrorCode fd_profile_report(struct fd_vars *fd)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* stop if Is and In are H-matrices: the static check of the tables of most geometries reads the rows of dense ones */
+static PetscErrorCode fd_need_dense(const struct med *medium, const char *what)
+{
+  PetscFunctionBeginUser;
+  PetscCheck(medium->use_hmatrix == 0,PETSC_COMM_WORLD,PETSC_ERR_SUP,
+	     "-use_hmatrix %d with -fd_mode 1, %s: the static check of the dynamic tables reads the rows of a dense Is (and In); leave -use_hmatrix out",(int)medium->use_hmatrix,what);
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /* set up the fully dynamic phases (-fd_mode 1): read the options, group the elements into segments
    (2-D: straight runs and polylines; 3-D: planes, strips or the multi-plane path), build the lag
    tables, check their static limit against interact's Is and In (the static gate), and allocate
@@ -253,7 +262,7 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_surface_extend",&fd->surf_extend,NULL));
   PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_surface_grade",&fd->surf_grade,NULL));
   {
-    PetscBool set = PETSC_FALSE;
+    set = PETSC_FALSE;
     PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_surface_m",&fd->surf_m,&set));
     fd->strips_opt = 0;
     PetscCall(PetscOptionsGetInt(NULL,NULL,"-fd_strips",&fd->strips_opt,NULL));
@@ -278,8 +287,10 @@ PetscErrorCode rsf_fd_setup(struct interact_ctx *par, PetscReal shear_modulus_si
   PetscCheck(fd->vback < fd->vsw,PETSC_COMM_WORLD,PETSC_ERR_ARG_OUTOFRANGE,"-fd_vback must be below -fd_vsw");
   /* settings of the quasi-dynamic part that a dynamic phase does not follow: refused, not ignored */
   if(fd->mode == 1){
-    PetscCheck(medium->use_hmatrix == 0,PETSC_COMM_WORLD,PETSC_ERR_SUP,
-	       "-use_hmatrix %d with -fd_mode 1: the static check of the dynamic tables reads the rows of a dense Is (and In); leave -use_hmatrix out",(int)medium->use_hmatrix);
+    if(n3d == 0)
+      PetscCall(fd_need_dense(medium,"2-D faults"));     /* 3-D: decided with the geometry */
+    PetscCheck(rsf->law_vec == NULL,PETSC_COMM_WORLD,PETSC_ERR_SUP,
+	       "-state_law_file with -fd_mode 1: the dynamic phases use one state evolution law for all patches (-state_law)");
     PetscCheck(fabs(rsf->shear_mod_over_2cs_si_for_damping*2.0*s_wave_speed_si/shear_modulus_si - 1.0) < 1e-10,PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
 	       "-rd_fac other than 1 with -fd_mode 1: the dynamic phases radiate with G/(2 cs), so the two parts would not fit together");
     PetscCheck(!(rsf->limit_sigma && rsf->calc_sigma_dot),PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
@@ -450,46 +461,135 @@ static PetscErrorCode fd_full_put(Vec X, VecScatter *sc, Vec *Xall, PetscScalar 
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* the accepted-step record interpolated at time t: slip rates of the N marcher cells, 0 without a record */
+static void fd_record_interp(struct fd_vars *fd, PetscReal t, int N, double *V)
+{
+  int n = fd->nrec_used, i, i0, i1, j;
+  double w;
+  PetscReal *tt = fd->rec_t;
+  int idx;
+  if(n == 0){
+    for(j = 0;j < N;j++)
+      V[j] = 0.0;
+    return;
+  }
+  /* records are stored cyclically; find the two bracketing entries (times increase) */
+  i0 = -1;
+  i1 = -1;
+  for(i = 0;i < n;i++){
+    idx = (fd->irec - n + i + fd->nrec) % fd->nrec;
+    if(tt[idx] <= t)
+      i0 = idx;
+    if((tt[idx] >= t) && (i1 < 0))
+      i1 = idx;
+  }
+  if(i0 < 0)
+    i0 = (fd->irec - n + fd->nrec) % fd->nrec;
+  if(i1 < 0)
+    i1 = (fd->irec - 1 + fd->nrec) % fd->nrec;
+  w = (tt[i1] > tt[i0]) ? (t - tt[i0])/(tt[i1] - tt[i0]) : 0.0;
+  if(w < 0.0)
+    w = 0.0;
+  if(w > 1.0)
+    w = 1.0;
+  for(j = 0;j < N;j++)
+    V[j] = (1.0 - w)*fd->rec_v[(size_t)i0*N + j] + w*fd->rec_v[(size_t)i1*N + j];
+}
+
+/* open the station files of the phase that starts (rank 0) and find the stations' cells among the N of the marcher */
+static PetscErrorCode fd_stations_open(struct fd_vars *fd, int N)
+{
+  PetscMPIInt rank;
+  int a, i;
+  char fn[128];
+  PetscFunctionBeginUser;
+  PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD,&rank));
+  for(a = 0;a < fd->nstat;a++){
+    fd->fstat[a] = NULL;
+    if(rank == 0){
+      snprintf(fn,sizeof(fn),"fd_phase_%ld_st%ld.dat",(long)fd->nphase + 1,(long)fd->stat[a]);
+      fd->fstat[a] = fopen(fn,"w");
+      PetscCheck(fd->fstat[a],PETSC_COMM_SELF,PETSC_ERR_FILE_OPEN,"rsf_fd: cannot write %s",fn);
+    }
+    fd->sstat[a] = -1;
+    for(i = 0;i < N;i++)
+      if(fd->g_of_s[i] == fd->stat[a])
+        fd->sstat[a] = i;
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+/* close the station files at the end of a phase */
+static void fd_stations_close(struct fd_vars *fd)
+{
+  int a;
+  for(a = 0;a < fd->nstat;a++)
+    if(fd->fstat[a]){
+      fclose(fd->fstat[a]);
+      fd->fstat[a] = NULL;
+    }
+}
+
+/* friction of a 3-D marcher from interact's patches: cell i is patch gs[i], or a locked cell without a patch if gs[i] < 0 */
+static PetscErrorCode fd3d_set_friction(struct fd3d *f, const struct rsf_vars *rsf, const struct flt *fault, PetscInt nl, const PetscInt *gs, int N)
+{
+  int i;
+  PetscInt g;
+  PetscFunctionBeginUser;
+  f->law = 1;
+  f->f0 = rsf->f0;
+  f->V0 = rsf->v0;
+  f->nl = (int)nl;
+  PetscCall(PetscMalloc4(N,&f->a,N,&f->b,N,&f->Lc,N,&f->theta));
+  f->locked = (int *)calloc(N,sizeof(int));
+  PetscCheck(f->locked,PETSC_COMM_SELF,PETSC_ERR_MEM,"rsf_fd_setup: 3-D marcher allocation failed");
+  for(i = 0;i < N;i++){
+    g = gs[i];
+    if(g >= 0){
+      f->a[i] = fault[g].mu_sa;
+      f->b[i] = fault[g].mu_db;
+      f->Lc[i] = rsf->dc_vec ? rsf->dc_vec[g] : rsf->dc;
+    } else{
+      f->a[i] = 0.01;
+      f->b[i] = 0.01;
+      f->Lc[i] = 1.0;
+      f->locked[i] = 1;
+      f->theta[i] = 1.0;
+    }
+  }
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/* out = fac M delta, slip and traction in marcher order, M = Is or In */
+static PetscErrorCode fd3d_static_apply(struct fd_vars *fd, Mat M, double fac, const double *delta, double *out)
+{
+  PetscScalar *a, *b;
+  PetscInt lo, hi;
+  int i, n = fd->f3->N;
+  PetscFunctionBeginUser;
+  PetscCall(VecGetOwnershipRange(fd->v3a,&lo,&hi));
+  PetscCall(VecGetArray(fd->v3a,&a));
+  for(i = 0;i < n;i++)
+    if((fd->g_of_s[i] >= lo) && (fd->g_of_s[i] < hi))
+      a[fd->g_of_s[i] - lo] = delta[i];
+  PetscCall(VecRestoreArray(fd->v3a,&a));
+  PetscCall(MatMult(M,fd->v3a,fd->v3b));
+  PetscCall(fd_full_get_read(fd->v3b,&fd->sc3,&fd->v3all,&b));
+  for(i = 0;i < n;i++)
+    out[i] = fac*PetscRealPart(b[fd->g_of_s[i]]);
+  PetscCall(fd_full_put_read(fd->v3b,&fd->sc3,&fd->v3all,&b));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
 /* the static shear tractions of slip delta by interact's Is (callback of the 3-D static gate) */
 static void fd3d_static_is(void *ctx, const double *delta, double *out)
 {
   struct interact_ctx *par = (struct interact_ctx *)ctx;
-  struct fd_vars *fd = par->medium->rsf->fd;
-  PetscScalar *a, *b;
-  PetscInt lo, hi;
-  int i, n = fd->f3->N;
-  PetscCallAbort(PETSC_COMM_WORLD,VecGetOwnershipRange(fd->v3a,&lo,&hi));
-  PetscCallAbort(PETSC_COMM_WORLD,VecGetArray(fd->v3a,&a));
-  for(i = 0;i < n;i++)
-    if((fd->g_of_s[i] >= lo) && (fd->g_of_s[i] < hi))
-      a[fd->g_of_s[i] - lo] = delta[i];
-  PetscCallAbort(PETSC_COMM_WORLD,VecRestoreArray(fd->v3a,&a));
-  PetscCallAbort(PETSC_COMM_WORLD,MatMult(par->medium->Is,fd->v3a,fd->v3b));
-  PetscCallAbort(PETSC_COMM_WORLD,fd_full_get_read(fd->v3b,&fd->sc3,&fd->v3all,&b));
-  for(i = 0;i < n;i++)
-    out[i] = PetscRealPart(b[fd->g_of_s[i]]);
-  PetscCallAbort(PETSC_COMM_WORLD,fd_full_put_read(fd->v3b,&fd->sc3,&fd->v3all,&b));
+  PetscCallAbort(PETSC_COMM_WORLD,fd3d_static_apply(par->medium->rsf->fd,par->medium->Is,1.0,delta,out));
 }
-
 /* exact static normal traction (tension positive) of the phase slip: -In delta (In: compression positive) */
 static void fd3d_static_in(void *ctx, const double *delta, double *out)
 {
   struct interact_ctx *par = (struct interact_ctx *)ctx;
-  struct fd_vars *fd = par->medium->rsf->fd;
-  PetscScalar *a, *b;
-  PetscInt lo, hi;
-  int i, n = fd->f3->N;
-  PetscCallAbort(PETSC_COMM_WORLD,VecGetOwnershipRange(fd->v3a,&lo,&hi));
-  PetscCallAbort(PETSC_COMM_WORLD,VecGetArray(fd->v3a,&a));
-  for(i = 0;i < n;i++)
-    if((fd->g_of_s[i] >= lo) && (fd->g_of_s[i] < hi))
-      a[fd->g_of_s[i] - lo] = delta[i];
-  PetscCallAbort(PETSC_COMM_WORLD,VecRestoreArray(fd->v3a,&a));
-  PetscCallAbort(PETSC_COMM_WORLD,MatMult(par->medium->In,fd->v3a,fd->v3b));
-  PetscCallAbort(PETSC_COMM_WORLD,fd_full_get_read(fd->v3b,&fd->sc3,&fd->v3all,&b));
-  for(i = 0;i < n;i++)
-    out[i] = -PetscRealPart(b[fd->g_of_s[i]]);
-  PetscCallAbort(PETSC_COMM_WORLD,fd_full_put_read(fd->v3b,&fd->sc3,&fd->v3all,&b));
+  PetscCallAbort(PETSC_COMM_WORLD,fd3d_static_apply(par->medium->rsf->fd,par->medium->In,-1.0,delta,out));
 }
 
 /* 3-D dynamic phase (fd3d.c), counterpart of fd_run_phase: fixed fine steps */
@@ -508,13 +608,6 @@ static PetscErrorCode fd3d_run_phase_pair(TS ts, struct interact_ctx *par, struc
   double dt = fd->tab3->dt, eta = 0.5*fd->mu/fd->beta, vmax, vpeak = 0.0, below = 0.0, slipsum = 0.0, *vtmp, *load[2], *vref, t_wall0, t_wall1;
   struct fd3d *f;
   double tl;
-  double w;
-  int k;
-  int i0;
-  int i1;
-  int idx;
-  char fn[128];
-  PetscMPIInt rk;
   double trel;
   struct fd3d *f_2;
   int s;
@@ -556,43 +649,11 @@ static PetscErrorCode fd3d_run_phase_pair(TS ts, struct interact_ctx *par, struc
   /* history from the accepted-step record (combined order) */
   for(l = L;l >= 1;l--){
     tl = t - l*dt;
-    i0 = -1;
-    i1 = -1;
-    for(k = 0;k < fd->nrec_used;k++){
-      idx = (fd->irec - fd->nrec_used + k + fd->nrec) % fd->nrec;
-      if(fd->rec_t[idx] <= tl)
-        i0 = idx;
-      if((fd->rec_t[idx] >= tl) && (i1 < 0))
-        i1 = idx;
-    }
-    if(fd->nrec_used == 0){
-      for(i = 0;i < NT;i++)
-        vtmp[i] = 0.0;
-    } else{
-      if(i0 < 0)
-        i0 = (fd->irec - fd->nrec_used + fd->nrec) % fd->nrec;
-      if(i1 < 0)
-        i1 = (fd->irec - 1 + fd->nrec) % fd->nrec;
-      w = (fd->rec_t[i1] > fd->rec_t[i0]) ? (tl - fd->rec_t[i0])/(fd->rec_t[i1] - fd->rec_t[i0]) : 0.0;
-      if(w < 0.0)
-        w = 0.0;
-      if(w > 1.0)
-        w = 1.0;
-      for(i = 0;i < NT;i++)
-        vtmp[i] = (1.0 - w)*fd->rec_v[(size_t)i0*NT + i] + w*fd->rec_v[(size_t)i1*NT + i];
-    }
+    fd_record_interp(fd,tl,NT,vtmp);
     for(p = 0;p < 2;p++)
       fd3d_push(fm[p],vtmp + p*N);
   }
-  for(a = 0;a < fd->nstat;a++){
-    sprintf(fn,"fd_phase_%ld_st%ld.dat",(long)fd->nphase + 1,(long)fd->stat[a]);
-    MPI_Comm_rank(PETSC_COMM_WORLD,&rk);
-    fd->fstat[a] = (rk == 0) ? fopen(fn,"w") : NULL;
-    fd->sstat[a] = -1;
-    for(i = 0;i < NT;i++)
-      if(fd->g_of_s[i] == fd->stat[a])
-        fd->sstat[a] = i;
-  }
+  PetscCall(fd_stations_open(fd,NT));
   for(;;){
     trel = fm[0]->time + dt;
     for(p = 0;p < 2;p++)
@@ -663,11 +724,7 @@ static PetscErrorCode fd3d_run_phase_pair(TS ts, struct interact_ctx *par, struc
     PetscCheck(nsteps < fd->max_steps,PETSC_COMM_WORLD,PETSC_ERR_CONV_FAILED,
         "rsf_fd: 3-D phase exceeded -fd_max_steps = %ld steps (t - t_switch %g s, max V %g)",(long)fd->max_steps,fm[0]->time,vmax);
   }
-  for(a = 0;a < fd->nstat;a++)
-    if(fd->fstat[a]){
-      fclose(fd->fstat[a]);
-      fd->fstat[a] = NULL;
-    }
+  fd_stations_close(fd);
   {
     slip[0] = 0;
     slip[1] = 0;
@@ -675,7 +732,7 @@ static PetscErrorCode fd3d_run_phase_pair(TS ts, struct interact_ctx *par, struc
     cnt[1] = 0;
     for(p = 0;p < 2;p++)
       for(i = 0;i < N;i++){
-        struct fd3d *f = fm[p];
+        f = fm[p];
         g = fd->g_of_s[p*N + i];
         if(g < 0)
           continue;
@@ -728,7 +785,7 @@ static void fd3d_multi_apply(struct interact_ctx *par, Mat A, double **din, doub
   for(p = 0;p < m->np;p++)
     if(out[p])
       for(i = 0;i < m->f[p]->N;i++){
-        int g = fd->g_of_s[fd->off3[p] + i];
+        g = fd->g_of_s[fd->off3[p] + i];
         out[p][i] = (g < 0) ? 0.0 : (normal ? -PetscRealPart(b[g]) : fd->sgn3[p]*PetscRealPart(b[g]));
       }
   PetscCallAbort(PETSC_COMM_WORLD,fd_full_put_read(fd->v3b,&fd->sc3,&fd->v3all,&b));
@@ -794,7 +851,6 @@ static PetscErrorCode fd3d_setup_msurf(struct interact_ctx *par, struct fd_vars 
   int s;
   struct fd3d *f;
   int N;
-  int g;
   double hx;
   double y0;
   double ys;
@@ -954,26 +1010,7 @@ static PetscErrorCode fd3d_setup_msurf(struct interact_ctx *par, struct fd_vars 
     fd->tabm3[p] = fd3d_tab_create_c(nx,nz[p],dx,fd->dt_min,fd->alpha,fd->beta,fd->rho,(int)fd->lmax,comp);
     PetscCheck(fd->tabm3[p],PETSC_COMM_WORLD,PETSC_ERR_MEM,"rsf_fd_setup: 3-D table allocation failed");
     fp[p] = f = fd3d_create(fd->tabm3[p]);
-    f->law = 1;
-    f->f0 = rsf->f0;
-    f->V0 = rsf->v0;
-    f->nl = (int)fd->nl;
-    PetscCall(PetscMalloc4(N,&f->a,N,&f->b,N,&f->Lc,N,&f->theta));
-    f->locked = (int *)calloc(N,sizeof(int));
-    for(i = 0;i < N;i++){
-      g = fd->g_of_s[fd->off3[p] + i];
-      if(g >= 0){
-        f->a[i] = fault[g].mu_sa;
-        f->b[i] = fault[g].mu_db;
-        f->Lc[i] = rsf->dc_vec ? rsf->dc_vec[g] : rsf->dc;
-      } else{
-        f->a[i] = 0.01;
-        f->b[i] = 0.01;
-        f->Lc[i] = 1.0;
-        f->locked[i] = 1;
-        f->theta[i] = 1.0;
-      }
-    }
+    PetscCall(fd3d_set_friction(f,rsf,fault,fd->nl,fd->g_of_s + fd->off3[p],N));
   }
   /* surface: uniform rows of dx/m on the lattice through plane 0's top line, margins mg dx */
   {
@@ -1165,7 +1202,6 @@ static PetscErrorCode fd3d_setup_multi(struct interact_ctx *par, struct fd_vars 
   struct fd3d *f;
   int N;
   double ztop;
-  int g;
   const PetscInt *cols;
   const PetscScalar *vals;
   int *pl_of;
@@ -1310,26 +1346,7 @@ static PetscErrorCode fd3d_setup_multi(struct interact_ctx *par, struct fd_vars 
     fd->tabm3[p] = fd3d_tab_create_c(nx[p],mir ? 2*nz[p] : nz[p],dx,fd->dt_min,fd->alpha,fd->beta,fd->rho,(int)fd->lmax,comp);
     PetscCheck(fd->tabm3[p],PETSC_COMM_WORLD,PETSC_ERR_MEM,"rsf_fd_setup: 3-D table allocation failed");
     fp[p] = f = fd3d_create2(fd->tabm3[p],nz[p],mir);
-    f->law = 1;
-    f->f0 = rsf->f0;
-    f->V0 = rsf->v0;
-    f->nl = (int)fd->nl;
-    PetscCall(PetscMalloc4(N,&f->a,N,&f->b,N,&f->Lc,N,&f->theta));
-    f->locked = (int *)calloc(N,sizeof(int));
-    for(i = 0;i < N;i++){
-      g = fd->g_of_s[fd->off3[p] + i];
-      if(g >= 0){
-        f->a[i] = fault[g].mu_sa;
-        f->b[i] = fault[g].mu_db;
-        f->Lc[i] = rsf->dc_vec ? rsf->dc_vec[g] : rsf->dc;
-      } else{
-        f->a[i] = 0.01;
-        f->b[i] = 0.01;
-        f->Lc[i] = 1.0;
-        f->locked[i] = 1;
-        f->theta[i] = 1.0;
-      }
-    }
+    PetscCall(fd3d_set_friction(f,rsf,fault,fd->nl,fd->g_of_s + fd->off3[p],N));
     memset(&geom[p],0,sizeof(geom[p]));
     geom[p].dx = dx;
     geom[p].comp = comp;
@@ -1490,13 +1507,6 @@ static PetscErrorCode fd3d_run_phase_multi(TS ts, struct interact_ctx *par, stru
   double s;
   double vI;
   double tl;
-  double w;
-  int k;
-  int i0;
-  int i1;
-  int idx;
-  char fn[128];
-  PetscMPIInt rk;
   double trel;
   int pp;
   int s_2;
@@ -1545,31 +1555,7 @@ static PetscErrorCode fd3d_run_phase_multi(TS ts, struct interact_ctx *par, stru
     }
   for(l = L;l >= 1;l--){                       /* history from the accepted-step record */
     tl = t - l*dt;
-    i0 = -1;
-    i1 = -1;
-    for(k = 0;k < fd->nrec_used;k++){
-      idx = (fd->irec - fd->nrec_used + k + fd->nrec) % fd->nrec;
-      if(fd->rec_t[idx] <= tl)
-        i0 = idx;
-      if((fd->rec_t[idx] >= tl) && (i1 < 0))
-        i1 = idx;
-    }
-    if(fd->nrec_used == 0){
-      for(i = 0;i < NT;i++)
-        vtmp[i] = 0.0;
-    } else{
-      if(i0 < 0)
-        i0 = (fd->irec - fd->nrec_used + fd->nrec) % fd->nrec;
-      if(i1 < 0)
-        i1 = (fd->irec - 1 + fd->nrec) % fd->nrec;
-      w = (fd->rec_t[i1] > fd->rec_t[i0]) ? (tl - fd->rec_t[i0])/(fd->rec_t[i1] - fd->rec_t[i0]) : 0.0;
-      if(w < 0.0)
-        w = 0.0;
-      if(w > 1.0)
-        w = 1.0;
-      for(i = 0;i < NT;i++)
-        vtmp[i] = (1.0 - w)*fd->rec_v[(size_t)i0*NT + i] + w*fd->rec_v[(size_t)i1*NT + i];
-    }
+    fd_record_interp(fd,tl,NT,vtmp);
     for(p = 0;p < np;p++){
       sl[p] = vtmp + fd->off3[p];
       for(i = 0;i < m->f[p]->N;i++)
@@ -1577,15 +1563,7 @@ static PetscErrorCode fd3d_run_phase_multi(TS ts, struct interact_ctx *par, stru
     }
     fd3d_multi_push(m,sl);
   }
-  for(a = 0;a < fd->nstat;a++){
-    sprintf(fn,"fd_phase_%ld_st%ld.dat",(long)fd->nphase + 1,(long)fd->stat[a]);
-    MPI_Comm_rank(PETSC_COMM_WORLD,&rk);
-    fd->fstat[a] = (rk == 0) ? fopen(fn,"w") : NULL;
-    fd->sstat[a] = -1;
-    for(i = 0;i < NT;i++)
-      if(fd->g_of_s[i] == fd->stat[a])
-        fd->sstat[a] = i;
-  }
+  PetscCall(fd_stations_open(fd,NT));
   for(;;){
     trel = m->f[0]->time + dt;
     for(p = 0;p < np;p++)
@@ -1664,11 +1642,7 @@ static PetscErrorCode fd3d_run_phase_multi(TS ts, struct interact_ctx *par, stru
     PetscCheck(nsteps < fd->max_steps,PETSC_COMM_WORLD,PETSC_ERR_CONV_FAILED,
         "rsf_fd: 3-D phase exceeded -fd_max_steps = %ld steps (max V %g)",(long)fd->max_steps,vmax);
   }
-  for(a = 0;a < fd->nstat;a++)
-    if(fd->fstat[a]){
-      fclose(fd->fstat[a]);
-      fd->fstat[a] = NULL;
-    }
+  fd_stations_close(fd);
   {
     buf[0] = '\0';
     for(p = 0;p < np;p++){
@@ -1705,17 +1679,18 @@ static PetscErrorCode fd3d_run_phase_multi(TS ts, struct interact_ctx *par, stru
 
 /* one 3-D dynamic phase: hand-over from the QD state, marching until the hand-back criterion,
    hand-back of slip, state and stresses, and the phase report */
-static PetscErrorCode fd3d_run_phase(TS ts, struct interact_ctx *par, struct fd_vars *fd, PetscReal t, Vec X, PetscReal *t_end)
+static PetscErrorCode fd3d_run_phase_plane(struct interact_ctx *par, struct fd_vars *fd, PetscReal t, Vec X, PetscReal *t_end)
 {
+  struct med *medium = par->medium;
+  struct flt *fault = par->fault;
+  struct rsf_vars *rsf = medium->rsf;
+  struct fd3d *f = fd->f3;
+  PetscScalar *x;
+  int N = f->N, i, g, l, a, k, nsteps = 0, L = fd->tab3->L;
+  int kprev = 0, nretry = 0, khist[7] = {0, 0, 0, 0, 0, 0, 0}, ndyn_quiet = 0;
+  double dt = fd->tab3->dt, eta = 0.5*fd->mu/fd->beta, vmax, vpeak = 0.0, below = 0.0, slipsum = 0.0, *vtmp, *load, t_wall0, t_wall1;
+  double vprev = 0.0, *vref;
   double tl;
-  int k;
-  int i0;
-  int i1;
-  double w;
-  int idx;
-  int a;
-  char fn[128];
-  PetscMPIInt rk;
   double trel;
   double kd;
   double dcmin;
@@ -1727,18 +1702,6 @@ static PetscErrorCode fd3d_run_phase(TS ts, struct interact_ctx *par, struct fd_
   double qd;
   double dd;
   int quiet;
-  int a_3;
-  if(fd->pair3)
-    return fd3d_run_phase_pair(ts,par,fd,t,X,t_end);
-  if(fd->multi3)
-    return fd3d_run_phase_multi(ts,par,fd,t,X,t_end);
-  struct med *medium = par->medium;
-  struct flt *fault = par->fault;
-  struct rsf_vars *rsf = medium->rsf;
-  struct fd3d *f = fd->f3;
-  PetscScalar *x;
-  int N = f->N, i, g, l, nsteps = 0, L = fd->tab3->L;
-  double dt = fd->tab3->dt, eta = 0.5*fd->mu/fd->beta, vmax, vpeak = 0.0, below = 0.0, slipsum = 0.0, *vtmp, *load, t_wall0, t_wall1;
   PetscFunctionBeginUser;
   PetscCall(PetscTime(&t_wall0));
   PetscCall(PetscMalloc2(N,&vtmp,N,&load));
@@ -1759,52 +1722,14 @@ static PetscErrorCode fd3d_run_phase(TS ts, struct interact_ctx *par, struct fd_
   /* history from the accepted-step record (marcher order) */
   for(l = L;l >= 1;l--){
     tl = t - l*dt;
-    i0 = -1;
-    i1 = -1;
-    for(k = 0;k < fd->nrec_used;k++){
-      idx = (fd->irec - fd->nrec_used + k + fd->nrec) % fd->nrec;
-      if(fd->rec_t[idx] <= tl)
-        i0 = idx;
-      if((fd->rec_t[idx] >= tl) && (i1 < 0))
-        i1 = idx;
-    }
-    if(fd->nrec_used == 0){
-      for(i = 0;i < N;i++)
-        vtmp[i] = 0.0;
-    } else{
-      if(i0 < 0)
-        i0 = (fd->irec - fd->nrec_used + fd->nrec) % fd->nrec;
-      if(i1 < 0)
-        i1 = (fd->irec - 1 + fd->nrec) % fd->nrec;
-      w = (fd->rec_t[i1] > fd->rec_t[i0]) ? (tl - fd->rec_t[i0])/(fd->rec_t[i1] - fd->rec_t[i0]) : 0.0;
-      if(w < 0.0)
-        w = 0.0;
-      if(w > 1.0)
-        w = 1.0;
-      for(i = 0;i < N;i++)
-        vtmp[i] = (1.0 - w)*fd->rec_v[(size_t)i0*N + i] + w*fd->rec_v[(size_t)i1*N + i];
-    }
+    fd_record_interp(fd,tl,N,vtmp);
     fd3d_push(f,vtmp);
   }
-  {
-    for(a = 0;a < fd->nstat;a++){
-      sprintf(fn,"fd_phase_%ld_st%ld.dat",(long)fd->nphase + 1,(long)fd->stat[a]);
-      {
-        MPI_Comm_rank(PETSC_COMM_WORLD,&rk);
-        fd->fstat[a] = (rk == 0) ? fopen(fn,"w") : NULL;
-      }   /* rank 0 writes */
-      fd->sstat[a] = -1;
-      for(i = 0;i < N;i++)
-        if(fd->g_of_s[i] == fd->stat[a])
-          fd->sstat[a] = i;
-    }
-  }
-  double vprev = 0.0, *vref;
-  int kprev = 0, nretry = 0, khist[7] = {0, 0, 0, 0, 0, 0, 0}, ndyn_quiet = 0;
+  PetscCall(fd_stations_open(fd,N));
   PetscCall(PetscMalloc1(N,&vref));
   for(;;){
     dcmin = 1e300;
-    int a_2, k = 1;
+    k = 1;
     /* variable substeps as in 2-D: powers of two up to kmax and xi dc/(V dt) */
     vmax = 0.0;
     for(i = 0;i < N;i++){
@@ -1856,9 +1781,9 @@ static PetscErrorCode fd3d_run_phase(TS ts, struct interact_ctx *par, struct fd_
       if(q < 7)
         khist[q]++;
     }
-    for(a_2 = 0;a_2 < fd->nstat;a_2++)
-      if(fd->sstat[a_2] >= 0 && fd->fstat[a_2])
-        fprintf(fd->fstat[a_2],"%.10e %.10e %.10e %.10e %d\n",f->time,f->delta[fd->sstat[a_2]],f->V[fd->sstat[a_2]],f->tau[fd->sstat[a_2]],k);
+    for(a = 0;a < fd->nstat;a++)
+      if(fd->sstat[a] >= 0 && fd->fstat[a])
+        fprintf(fd->fstat[a],"%.10e %.10e %.10e %.10e %d\n",f->time,f->delta[fd->sstat[a]],f->V[fd->sstat[a]],f->tau[fd->sstat[a]],k);
     vmax = 0.0;
     for(i = 0;i < N;i++)
       if(fabs(f->V[i]) > vmax)
@@ -1911,11 +1836,7 @@ static PetscErrorCode fd3d_run_phase(TS ts, struct interact_ctx *par, struct fd_
         "rsf_fd: 3-D phase exceeded -fd_max_steps = %ld steps (t - t_switch %g s, max V %g)",(long)fd->max_steps,f->time,vmax);
   }
   {
-    for(a_3 = 0;a_3 < fd->nstat;a_3++)
-      if(fd->fstat[a_3]){
-        fclose(fd->fstat[a_3]);
-        fd->fstat[a_3] = NULL;
-      }
+    fd_stations_close(fd);
   }
   for(i = 0;i < N;i++){
     g = fd->g_of_s[i];
@@ -1940,6 +1861,16 @@ static PetscErrorCode fd3d_run_phase(TS ts, struct interact_ctx *par, struct fd_
   PetscCall(PetscFree2(vtmp,load));
   PetscCall(PetscFree(vref));
   PetscFunctionReturn(PETSC_SUCCESS);
+}
+
+/* the 3-D dynamic phase of the geometry at hand: two parallel planes, several planes, or one */
+static PetscErrorCode fd3d_run_phase(TS ts, struct interact_ctx *par, struct fd_vars *fd, PetscReal t, Vec X, PetscReal *t_end)
+{
+  if(fd->pair3)
+    return fd3d_run_phase_pair(ts,par,fd,t,X,t_end);
+  if(fd->multi3)
+    return fd3d_run_phase_multi(ts,par,fd,t,X,t_end);
+  return fd3d_run_phase_plane(par,fd,t,X,t_end);
 }
 
 /*
@@ -1973,7 +1904,7 @@ static void fd3d_pair_apply(struct interact_ctx *par, Mat A, double sgn, const d
   PetscCallAbort(PETSC_COMM_WORLD,fd_full_get_read(fd->v3b,&fd->sc3,&fd->v3all,&b));
   for(p = 0;p < 2;p++)
     for(i = 0;i < N;i++){
-      int g = fd->g_of_s[p*N + i];
+      g = fd->g_of_s[p*N + i];
       out[p][i] = (g >= 0) ? sgn*PetscRealPart(b[g]) : 0.0;
     }
   PetscCallAbort(PETSC_COMM_WORLD,fd_full_put_read(fd->v3b,&fd->sc3,&fd->v3all,&b));
@@ -2024,7 +1955,6 @@ static PetscErrorCode fd3d_setup_pair(struct interact_ctx *par, struct fd_vars *
   int s;
   PetscMPIInt sz;
   struct fd3d *f;
-  int g;
   PetscInt rlo;
   PetscInt rhi;
   int *pl_of;
@@ -2152,26 +2082,7 @@ static PetscErrorCode fd3d_setup_pair(struct interact_ctx *par, struct fd_vars *
   PetscCheck(fd->f3 && fd->f3b,PETSC_COMM_WORLD,PETSC_ERR_MEM,"rsf_fd_setup: 3-D marcher allocation failed");
   for(p = 0;p < 2;p++){
     f = p ? fd->f3b : fd->f3;
-    f->law = 1;
-    f->f0 = rsf->f0;
-    f->V0 = rsf->v0;
-    f->nl = (int)fd->nl;
-    PetscCall(PetscMalloc4(N,&f->a,N,&f->b,N,&f->Lc,N,&f->theta));
-    f->locked = (int *)calloc(N,sizeof(int));
-    for(i = 0;i < N;i++){
-      g = fd->g_of_s[p*N + i];
-      if(g >= 0){
-        f->a[i] = fault[g].mu_sa;
-        f->b[i] = fault[g].mu_db;
-        f->Lc[i] = rsf->dc_vec ? rsf->dc_vec[g]*1.0 : rsf->dc;
-      } else{
-        f->a[i] = 0.01;
-        f->b[i] = 0.01;
-        f->Lc[i] = 1.0;
-        f->locked[i] = 1;
-        f->theta[i] = 1.0;
-      }
-    }
+    PetscCall(fd3d_set_friction(f,rsf,fault,fd->nl,fd->g_of_s + p*N,N));
   }
   fd->pair3 = fd3d_pair_create(fd->f3,fd->f3b,Wt,1);
   PetscCheck(fd->pair3,PETSC_COMM_WORLD,PETSC_ERR_SUP,"-fd_mode: the two 3-D planes (%g m apart) interact within one step; use smaller elements",fabs(dpl[1]));
@@ -2283,6 +2194,75 @@ static PetscErrorCode fd3d_setup_pair(struct interact_ctx *par, struct fd_vars *
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* static traction at cell sg from unit slip of cell tg of one plane, from the offset table (nt rows: more than the plane's nz with the
+   mirror image, which is added, and for a fault that continues above the surface);
+   returns 0 for the 3 x 3 self neighbourhood, whose regularisation may differ from interact's */
+static int fd3d_table_static(const struct fd_vars *fd, int sg, int tg, double *k)
+{
+  int nz = fd->nz3, nt = fd->tab3->nz, si = sg/nz, sj = sg%nz, ti = tg/nz, tj = tg%nz, di = si - ti;
+  const double *row = fd->tab3->ks_off + (size_t)(di + fd->nx3 - 1)*(2*nt - 1) + nt - 1;
+  if((abs(di) <= 1) && (abs(sj - tj) <= 1))
+    return 0;
+  *k = row[sj - tj];
+  if(fd->mirror3)
+    *k += row[sj + 1 + tj];                                   /* the image of the source */
+  return 1;
+}
+/* static gate of one plane: squared deviation dev of the offset table from Is and squared norm nrm of Is; every entry of a
+   dense Is, FD3D_NPROBE columns (by products with unit slip) of an H-matrix. s_of_g: marcher cell of patch g */
+#define FD3D_NPROBE 9
+static PetscErrorCode fd3d_static_gate(struct med *medium, const struct fd_vars *fd, const int *s_of_g, double *dev, double *nrm)
+{
+  PetscInt n = medium->nrflt, gi, rlo, rhi, ncols, c, g;
+  const PetscInt *cols;
+  const PetscScalar *vals;
+  PetscScalar *a;
+  Vec e, k;
+  int q;
+  double ours, v, sums[2] = {0.0, 0.0};
+  PetscFunctionBeginUser;
+  PetscCall(MatGetOwnershipRange(medium->Is,&rlo,&rhi));
+  if(medium->use_hmatrix == 0){
+    for(gi = rlo;(gi < rhi) && (gi < n);gi++){
+      PetscCall(MatGetRow(medium->Is,gi,&ncols,&cols,&vals));
+      for(c = 0;c < ncols;c++)
+        if(fd3d_table_static(fd,s_of_g[gi],s_of_g[cols[c]],&ours)){
+          v = PetscRealPart(vals[c]);
+          sums[0] += (v - ours)*(v - ours);
+          sums[1] += v*v;
+        }
+      PetscCall(MatRestoreRow(medium->Is,gi,&ncols,&cols,&vals));
+    }
+  }else{
+    PetscCall(MatCreateVecs(medium->Is,&e,&k));
+    PetscCall(VecGetOwnershipRange(k,&rlo,&rhi));
+    for(q = 0;q < FD3D_NPROBE;q++){
+      /* corners, edge middles and centre of the plane */
+      g = fd->g_of_s[(q/3)*(fd->nx3 - 1)/2*fd->nz3 + (q%3)*(fd->nz3 - 1)/2];
+      PetscCall(VecSet(e,0.0));
+      PetscCall(VecSetValue(e,g,1.0,INSERT_VALUES));
+      PetscCall(VecAssemblyBegin(e));
+      PetscCall(VecAssemblyEnd(e));
+      PetscCall(MatMult(medium->Is,e,k));
+      PetscCall(VecGetArray(k,&a));
+      for(gi = rlo;(gi < rhi) && (gi < n);gi++)
+        if(fd3d_table_static(fd,s_of_g[gi],s_of_g[g],&ours)){
+          v = PetscRealPart(a[gi - rlo]);
+          sums[0] += (v - ours)*(v - ours);
+          sums[1] += v*v;
+        }
+      PetscCall(VecRestoreArray(k,&a));
+    }
+    PetscCall(VecDestroy(&e));
+    PetscCall(VecDestroy(&k));
+    PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: 3-D static gate with an H-matrix Is: %d columns compared\n",FD3D_NPROBE));
+  }
+  PetscCallMPI(MPI_Allreduce(MPI_IN_PLACE,sums,2,MPI_DOUBLE,MPI_SUM,PETSC_COMM_WORLD));
+  *dev = sums[0];
+  *nrm = sums[1];
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+
 /* 3-D setup from interact's patches: -fd_hs_static goes to the multi-plane path (whole-space
    dynamics, exact half-space statics); otherwise one plane (lattice: whole space, mirror image for a
    vertical strike-slip fault at the surface, or the virtual surface), two parallel planes
@@ -2292,9 +2272,7 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *par, struct fd_vars
   struct med *medium = par->medium;
   struct flt *fault = par->fault;
   struct rsf_vars *rsf = medium->rsf;
-  PetscInt n = medium->nrflt, k, c, ncols, gi;
-  const PetscInt *cols;
-  const PetscScalar *vals;
+  PetscInt n = medium->nrflt, k;
   double dx, e1[3], e2[3], nn[3], x0[3], lo1 = 1e300, lo2 = 1e300, hi1 = -1e300, hi2 = -1e300, *pa, *pb, dev = 0.0, nrm = 0.0, ls;
   int nx, nz, *cnt, *s_of_g, i;
   int off;
@@ -2316,20 +2294,6 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *par, struct fd_vars
   double sind0;
   double zc0;
   double ztop0;
-  PetscInt rlo;
-  PetscInt rhi;
-  int si;
-  int sj;
-  int ti;
-  int tj;
-  int di;
-  int dj;
-  double ours;
-  double dv;
-  int nt;
-  int djr;
-  int dji;
-  double sums[2];
   int g;
   PetscInt nk;
   PetscInt ts;
@@ -2384,6 +2348,7 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *par, struct fd_vars
        path without images or virtual surface: dynamics of the whole space, statics exact from
        interact's half-space Is (and In) */
     PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: -fd_hs_static: whole-space elastodynamics with exact half-space statics (no free-surface reflections)\n"));
+    PetscCall(fd_need_dense(medium,"-fd_hs_static"));
     return fd3d_setup_multi(par,fd);
   }
   {
@@ -2397,6 +2362,7 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *par, struct fd_vars
         off = 1;
     }
     if(off){
+      PetscCall(fd_need_dense(medium,"several 3-D planes"));
       /* two parallel planes with strike slip: the Toeplitz pair (P1/P2, half space and MPI);
 	 anything else (other orientations, more planes, dip slip): several planes (G2) */
       par2 = (rsf->slip_mode == STRIKE);
@@ -2444,7 +2410,7 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *par, struct fd_vars
   }
   PetscCall(PetscMalloc2(n,&pa,n,&pb));
   for(i = 0;i < n;i++){
-    double d[3], dn;
+    double d[3];
     PetscCheck((fabs(2.0*fault[i].l*ls - dx) < 1e-6*dx) && (fabs(2.0*fault[i].w*ls - dx) < 1e-6*dx),PETSC_COMM_WORLD,PETSC_ERR_SUP,
         "-fd_mode: 3-D elements must be squares of one size (patch %d: half-lengths %g, %g)",i,fault[i].l,fault[i].w);
     PetscCheck(fabs(fault[i].normal[0]*nn[0] + fault[i].normal[1]*nn[1] + fault[i].normal[2]*nn[2]) > 1.0 - 1e-9,PETSC_COMM_WORLD,PETSC_ERR_SUP,
@@ -2542,44 +2508,7 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *par, struct fd_vars
   }else
     fd->tab3 = fd3d_tab_create(nx,fd->mirror3 ? 2*nz : nz,dx,fd->dt_min,fd->alpha,fd->beta,fd->rho,(int)fd->lmax);
   PetscCheck(fd->tab3,PETSC_COMM_WORLD,PETSC_ERR_MEM,"rsf_fd_setup: 3-D table allocation failed");
-  /* static gate: Is(receiver, source) against the offset table, skipping the
-     3 x 3 self neighbourhood whose regularisation may differ */
-  {
-    /* MPI: own rows of Is, sums reduced below */
-    PetscCall(MatGetOwnershipRange(medium->Is,&rlo,&rhi));
-    for(gi = rlo;gi < rhi && gi < n;gi++){
-      si = s_of_g[gi]/nz;
-      sj = s_of_g[gi]%nz;
-      PetscCall(MatGetRow(medium->Is,gi,&ncols,&cols,&vals));
-      for(c = 0;c < ncols;c++){
-        ti = s_of_g[cols[c]]/nz;
-        tj = s_of_g[cols[c]]%nz;
-        di = si - ti;
-        dj = sj - tj;
-
-        if((abs(di) <= 1) && (abs(dj) <= 1))
-          continue;
-        if(fd->mirror3){
-          nt = 2*nz;
-          djr = (nz + sj) - (nz + tj);
-          dji = (nz + sj) - (nz - 1 - tj);   /* real source and its image */
-          ours = fd->tab3->ks_off[(size_t)(di + nx - 1)*(2*nt - 1) + (djr + nt - 1)] + fd->tab3->ks_off[(size_t)(di + nx - 1)*(2*nt - 1) + (dji + nt - 1)];
-        }else
-          ours = fd->tab3->ks_off[(size_t)(di + nx - 1)*(2*nz - 1) + (dj + nz - 1)];
-        dv = PetscRealPart(vals[c]) - ours;
-        dev += dv*dv;
-        nrm += PetscRealPart(vals[c])*PetscRealPart(vals[c]);
-      }
-      PetscCall(MatRestoreRow(medium->Is,gi,&ncols,&cols,&vals));
-    }
-    {
-      sums[0] = dev;
-      sums[1] = nrm;
-      PetscCallMPI(MPI_Allreduce(MPI_IN_PLACE,sums,2,MPI_DOUBLE,MPI_SUM,PETSC_COMM_WORLD));
-      dev = sums[0];
-      nrm = sums[1];
-    }
-  }
+  PetscCall(fd3d_static_gate(medium,fd,s_of_g,&dev,&nrm));
   PetscCall(PetscFree(s_of_g));
   dev = sqrt(dev/(nrm + 1e-300));
   fd->f3 = fd->surf3 ? fd3d_create3(fd->tab3,nz,0,fd->next3) : fd3d_create2(fd->tab3,nz,fd->mirror3 ? 1 : 0);
@@ -2718,7 +2647,7 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *par, struct fd_vars
         y += w;
       }
       for(y = ytop, w = hx; y > ylo + 1e-9; ){
-        double dep = SEG_DIST(y);
+        dep = SEG_DIST(y);
         ROW_W(dep, w);
         if(y - w < ylo - 1e-9)
           break;
@@ -2773,19 +2702,19 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *par, struct fd_vars
     /* free-surface layer completing the mirror (fd_plan.md, stage A): a strip of opening
        elements of dx/m along the trace, +-layer_w fault elements wide, layer_margin fault
        elements beyond the fault ends */
-    int m_2 = (int)fd->layer_m, mg = (int)fd->layer_margin, Lly;
+    int m_2 = (int)fd->layer_m, mg_2 = (int)fd->layer_margin, Lly;
     x0f = -0.5*dx;                     /* the marcher's along-strike origin: element 0 centred at 0 */
-    if(mg < 0)
-      mg = (int)fd->layer_w;
-    rmax = sqrt(pow((nx + 2*mg)*dx, 2) + pow((nz + fd->layer_w)*dx, 2));
+    if(mg_2 < 0)
+      mg_2 = (int)fd->layer_w;
+    rmax = sqrt(pow((nx + 2*mg_2)*dx, 2) + pow((nz + fd->layer_w)*dx, 2));
     Lly = (int)ceil(rmax/(fd->beta*fd->dt_min)) + 2;
-    fd->f3->layer = fd3d_layer_create_fft(fd->f3,x0f,m_2,(nx + 2*mg)*m_2,(int)(2*fd->layer_w*m_2),x0f - mg*dx,Lly);
+    fd->f3->layer = fd3d_layer_create_fft(fd->f3,x0f,m_2,(nx + 2*mg_2)*m_2,(int)(2*fd->layer_w*m_2),x0f - mg_2*dx,Lly);
     PetscCheck(fd->f3->layer,PETSC_COMM_WORLD,PETSC_ERR_LIB,"rsf_fd_setup: free-surface layer setup failed");
     {
-      struct fd3d_layer *ly = fd->f3->layer;
-      double mb = 16.0*((double)ly->L*ly->Mx2*ly->Mh2 + 2.0*ly->L*ly->Mh*ly->nys*ly->nz + (double)ly->L*ly->Mh*(ly->nys + ly->nz) + (double)ly->L*ly->Mx2*ly->Mh2)/1048576.0;
+      struct fd3d_layer *la = fd->f3->layer;
+      double mbytes = 16.0*((double)la->L*la->Mx2*la->Mh2 + 2.0*la->L*la->Mh*la->nys*la->nz + (double)la->L*la->Mh*(la->nys + la->nz) + (double)la->L*la->Mx2*la->Mh2)/1048576.0;
       PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: free-surface layer: %d x %d opening elements of %g m (+-%d fault elements across the trace, %d beyond the ends), %d lags, about %.0f MB\n",
-          ly->nxs,ly->nys,ly->hx,(int)fd->layer_w,mg,ly->L,mb));
+          la->nxs,la->nys,la->hx,(int)fd->layer_w,mg_2,la->L,mbytes));
     }
   }
   PetscCall(MatCreateVecs(medium->Is,&fd->v3a,&fd->v3b));
@@ -2844,6 +2773,7 @@ static int fd_rows_count(long N, int r, int size)
 {
   return (int)((N - r + size - 1)/size);         /* rows r, r + size, ... below N */
 }
+/* rows of rank r of A into buf */
 static void fd_rows_pack(const double *A, long N, int r, int size, int ncol, double *buf)
 {
   long g;
@@ -2854,6 +2784,7 @@ static void fd_rows_pack(const double *A, long N, int r, int size, int ncol, dou
     for(c = 0; c < ncol; c++)
       buf[k++] = A[(size_t)g*ncol + c];
 }
+/* and back */
 static void fd_rows_unpack(double *A, long N, int r, int size, int ncol, const double *buf)
 {
   long g;
@@ -2961,7 +2892,6 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
     hl[i] = fault[i].l*fd->length_scale;
   }
   fd->segs = fd_detect_segments((int)n,cx,cy,tx,ty,hl,1e-6,err);
-  PetscCall(PetscFree5(cx,cy,tx,ty,hl));
   PetscCheck(fd->segs,PETSC_COMM_WORLD,PETSC_ERR_SUP,"rsf_fd_setup: segment detection failed: %s",err);
   /* curved faults (runs of fewer than 4 equal collinear elements joined end to start) become
      polyline segments with dense tables (fd_plan.md M7); not for the antiplane half plane, whose
@@ -2971,7 +2901,23 @@ static PetscErrorCode fd_build_tables(struct interact_ctx *par, struct fd_vars *
     fd_seglist_merge_polylines(fd->segs,1e-2,4);   /* ends within 1 percent of an element: tangent elements of a curve leave small gaps */
     if(fd->segs->nseg != k)
       PetscCall(PetscPrintf(PETSC_COMM_WORLD,"rsf_fd_setup: %d straight runs joined into %d segments (polylines for curved faults)\n",k,(int)fd->segs->nseg));
+    /* the elements of a polyline as given: a run of nearly aligned ones (within 1e-6 of an element length) was
+       laid out along its first element, which loses the kinks between them and with these part of the normal stress */
+    for(k = 0;k < fd->segs->nseg;k++){
+      g0 = fd->segs->seg + k;
+      if(!g0->pc)
+        continue;
+      for(l = 0;l < g0->n;l++){
+        i = fd->segs->gidx[k][l];
+        g0->pc[2*l] = cx[i];
+        g0->pc[2*l + 1] = cy[i];
+        g0->pt[2*l] = tx[i];
+        g0->pt[2*l + 1] = ty[i];
+        g0->pa[l] = hl[i];
+      }
+    }
   }
+  PetscCall(PetscFree5(cx,cy,tx,ty,hl));
   /* element sizes: straight runs share one size (Toeplitz pairs); polyline elements may vary (25 percent)
      by up to 10 percent; the time step follows the smallest element */
   dxmax = 0.0;
@@ -3240,41 +3186,6 @@ static PetscErrorCode fd_gate_static(struct interact_ctx *par, struct fd_vars *f
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
-/* interpolate the accepted-step record at time t (segment order output) */
-static void fd_record_interp(struct fd_vars *fd, PetscReal t, double *V)
-{
-  int n = fd->nrec_used, i, i0, i1, N = fd->sys->N, j;
-  double w;
-  PetscReal *tt = fd->rec_t;
-  int idx;
-  if(n == 0){
-    for(j = 0;j < N;j++)
-      V[j] = 0.0;
-    return;
-  }
-  /* records are stored cyclically; find the two bracketing entries (times increase) */
-  i0 = -1;
-  i1 = -1;
-  for(i = 0;i < n;i++){
-    idx = (fd->irec - n + i + fd->nrec) % fd->nrec;
-    if(tt[idx] <= t)
-      i0 = idx;
-    if((tt[idx] >= t) && (i1 < 0))
-      i1 = idx;
-  }
-  if(i0 < 0)
-    i0 = (fd->irec - n + fd->nrec) % fd->nrec;
-  if(i1 < 0)
-    i1 = (fd->irec - 1 + fd->nrec) % fd->nrec;
-  w = (tt[i1] > tt[i0]) ? (t - tt[i0])/(tt[i1] - tt[i0]) : 0.0;
-  if(w < 0.0)
-    w = 0.0;
-  if(w > 1.0)
-    w = 1.0;
-  for(j = 0;j < N;j++)
-    V[j] = (1.0 - w)*fd->rec_v[(size_t)i0*N + j] + w*fd->rec_v[(size_t)i1*N + j];
-}
-
 /* one dynamic phase: from X at time t to X at the time the slip rate has
    stayed below vback for one window; returns the new time */
 static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_vars *fd, PetscReal t, Vec X, PetscReal *t_end)
@@ -3292,15 +3203,12 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   double vm;
   int im;
   double r;
-  int a;
-  char fn[128];
   int a_2;
   double kd;
   int im_2;
   double hs;
   PetscReal tnow;
   int quiet;
-  int a_3;
   char fn_2[128];
   FILE *fp;
   extern double fd_prof[8];
@@ -3343,7 +3251,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   fd_sys_reset_history(sy);
   for(l = sy->L;l >= 1;l--){
     /* second order: a slice is the rate at the middle of its lag (fd_sys_push_lin), first order: at its end */
-    fd_record_interp(fd,t - (l - ((fd->nl)?(0.5):(0.0)))*sy->dt,vtmp);
+    fd_record_interp(fd,t - (l - ((fd->nl)?(0.5):(0.0)))*sy->dt,sy->N,vtmp);
     fd_sys_push(sy,vtmp);
   }
   st->t = 0.0;			/* marcher time is relative to the switch (loading = taudot * (t - t_switch)) */
@@ -3370,16 +3278,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
     fprintf(stderr,"FD_DEBUG: switch at t %.6f yr: vmax %.3e at s-index %d (z %.0f m), max |tau0 - eta V - tau_f| %.3e Pa, eta %.3e, L %d, nsrc %d, N %d\n",
         t/SEC_PER_YEAR,vm,im,-(double)(fd->segs->seg[0].X0[1] + im*fd->segs->seg[0].dx*fd->segs->seg[0].s[1]),rmax,sy->eta,sy->L,sy->nsrc,N);
   }
-  {
-    for(a = 0;a < fd->nstat;a++){
-      sprintf(fn,"fd_phase_%ld_st%ld.dat",(long)fd->nphase + 1,(long)fd->stat[a]);
-      fd->fstat[a] = (fd->mpi_rank == 0) ? fopen(fn,"w") : NULL;
-      fd->sstat[a] = -1;
-      for(i = 0;i < N;i++)
-        if(fd->g_of_s[i] == fd->stat[a])
-          fd->sstat[a] = i;
-    }
-  }
+  PetscCall(fd_stations_open(fd,N));
   for(;;){
     kd = fd->xi*dcmin/(vmax*sy->dt);
     k = 1;
@@ -3467,9 +3366,7 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
       SETERRQ(PETSC_COMM_WORLD,PETSC_ERR_CONV_FAILED,"rsf_fd: dynamic phase exceeded -fd_max_steps = %ld steps (t - t_switch = %g s, max V %g)",(long)fd->max_steps,(double)st->t,vmax);
   }
   {
-    for(a_3 = 0;a_3 < fd->nstat;a_3++)
-      if(fd->fstat[a_3])
-        fclose(fd->fstat[a_3]);
+    fd_stations_close(fd);
     sprintf(fn_2,"fd_phase_%ld_slip.dat",(long)fd->nphase + 1);
     if(fd->mpi_rank == 0){
       fp = fopen(fn_2,"w");
@@ -3559,6 +3456,8 @@ static PetscErrorCode fd_record_add(struct interact_ctx *par, struct fd_vars *fd
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* TS monitor: adds the slip rates of every accepted quasi-dynamic step to the record from which a dynamic phase takes its history,
+   and ends the re-entry hysteresis once the fault is slower than vback */
 PetscErrorCode rsf_fd_monitor(TS ts, PetscInt step, PetscReal time, Vec X, void *ctx)
 {
   struct interact_ctx *par = (struct interact_ctx *)ctx;

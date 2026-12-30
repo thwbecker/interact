@@ -1836,9 +1836,25 @@ static void rsf_correct(struct fd_sys *s, struct fd_state *st, const struct fd_r
   free(sn);
 }
 
-/* one step of k dt_min: predictor-corrector in psi (exact state update at the
-   mean slip rate), coupled solve for V twice (stepper.RateState.solve) */
-/* one second-order step of k substeps with rate and state (as fd_step_slipweak_nl) */
+/* shear and normal stress at the end of a step from the final slip rates st->V, with the floor (Vs, sig: work) */
+static void rsf_step_stress(const struct fd_sys *s, struct fd_state *st, struct fd_ops *op, double *Vs, double *sig)
+{
+  int i, N = s->N;
+  op_mult(op, N, st->V, Vs);
+  for(i = 0; i < N; i++)
+    st->tau[i] = st->H[i] + Vs[i];
+  if(st->normal_coupling){
+    dense_mult(op, N, op->Kn, st->V, sig);
+    for(i = 0; i < N; i++)
+      st->sigma[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
+  } else
+    for(i = 0; i < N; i++)
+      st->sigma[i] = st->sigma0[i];
+  sigma_apply_floor(st);
+}
+
+/* one second-order step of k substeps with rate and state (as fd_step_slipweak_nl): predictor-corrector in psi (exact state
+   update at the mean slip rate), coupled solve for V twice (stepper.RateState.solve) */
 static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, int k)
 {
   int i, N = s->N;
@@ -1884,17 +1900,7 @@ static int fd_step_rsf_nl(struct fd_sys *s, struct fd_state *st, const struct fd
   fd_prof[2] += tp1 - tp0;
   tp0 = tp1;
   memcpy(st->psi, psi_s, sizeof(double) * N);
-  op_mult(op, N, st->V, Vs);
-  for(i = 0; i < N; i++)
-    st->tau[i] = st->H[i] + Vs[i];
-  if(st->normal_coupling){
-    dense_mult(op, N, op->Kn, st->V, sig);
-    for(i = 0; i < N; i++)
-      st->sigma[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
-  } else
-    for(i = 0; i < N; i++)
-      st->sigma[i] = st->sigma0[i];
-  sigma_apply_floor(st);
+  rsf_step_stress(s, st, op, Vs, sig);
   fd_sys_push_lin(s, Vold, st->V, k);
   tp1 = fd_now();
   fd_prof[3] += tp1 - tp0;
@@ -1961,17 +1967,7 @@ int fd_step_rsf(struct fd_sys *s, struct fd_state *st, const struct fd_rsf *f, i
   fd_prof[2] += tp1 - tp0;
   tp0 = tp1;
   memcpy(st->psi, psi_s, sizeof(double) * N);
-  op_mult(op, N, st->V, Vs);
-  for(i = 0; i < N; i++)
-    st->tau[i] = st->H[i] + Vs[i];
-  if(st->normal_coupling){
-    dense_mult(op, N, op->Kn, st->V, sig);
-    for(i = 0; i < N; i++)
-      st->sigma[i] = st->sigma0[i] + s->nsign * (st->Hn[i] + sig[i]);
-  } else
-    for(i = 0; i < N; i++)
-      st->sigma[i] = st->sigma0[i];
-  sigma_apply_floor(st);
+  rsf_step_stress(s, st, op, Vs, sig);
   tp1 = fd_now();
   fd_prof[5] += tp1 - tp0;
   tp0 = tp1;

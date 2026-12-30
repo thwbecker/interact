@@ -74,6 +74,7 @@ const char *fd_opts_name(int k)
   return (k >= 0 && k < FD_NOPT) ? fd_opt_table[k].name : NULL;
 }
 
+/* set one setting by its option name; 1 done, 0 not a name of the table, -1 value not known */
 int fd_opts_set(const char *name, const char *val)
 {
   int k;
@@ -116,6 +117,7 @@ int fd_opts_set(const char *name, const char *val)
 static int fd_narg = 0;
 static const char *fd_arg_name[FD_NARG], *fd_arg_val[FD_NARG];
 
+/* the value given for a driver's switch, NULL if it was not given */
 const char *fd_arg(const char *name)
 {
   int k;
@@ -138,6 +140,8 @@ static int fd_is_option(const char *a)
   return 1;
 }
 
+/* a test driver's command line: settings go to fd_opts, other "-name value" pairs to fd_arg, the rest stays in argv; returns the
+   new argc */
 int fd_opts_args(int argc, char **argv)
 {
   int i, k;

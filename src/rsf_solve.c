@@ -203,7 +203,7 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
   }
   /* optional per-cell state evolution law, e.g. aging and slip law on parts of a fault */
   if(set->have_law){
-    PetscCheck((!rsf->two_state)&&(!rsf->fd),PETSC_COMM_WORLD,PETSC_ERR_SUP,"-state_law_file: not with -rsf_two_state or -fd_mode");
+    PetscCheck(!rsf->two_state,PETSC_COMM_WORLD,PETSC_ERR_SUP,"-state_law_file: not with -rsf_two_state"); /* -fd_mode: rsf_fd_setup */
     rsf->law_vec=(PetscInt *)malloc((size_t)n*sizeof(PetscInt));
     if(!rsf->law_vec){
       fprintf(stderr,"%s: per-cell state law alloc failed\n",argv[0]);

@@ -4954,3 +4954,17 @@ Numbers and reading in fd_2d_validation.md and cascadia_2d_qd_fd.md; settings in
 - Normal-stress floor, QD forgets and FD remembers what it held up: settled Cascadia means change by 0.6 percent or less (cascadia_2d_qd_fd.md, section 8, with the prepared 250 m set).
 - 3-D: TPV10 depends on the width of the virtual surface and is not converged; plan in fd_3d_notes.md, C and E.
 - What went wrong and how to avoid it: fd_checking_rules.md.
+
+### Clean-up of the FD code, shallow dips, BP7 (2026-12-29, Claude Code on walter, theo3, donny, maude)
+
+- fd_checks/fd_clean_20261229.patch (applied 2026-12-29): curved faults keep their elements as given (cascadia_2d_qd_fd.md, section 8); one least-squares fit (fd_fit.c) for 2-D and 3-D tables, one GMRES for surface and strips, one routine each for the history record, station files, friction and static tractions in rsf_fd.c; declarations at the top, no shadowed names, comments on all functions; 280 lines less.
+  Before and after: 100 of 103 output files identical, the other three (h6step) to rounding, and identical when compiled without fused multiply-add. Full suite 85 of 85.
+- -state_law_file with -fd_mode 1 is refused (test_fd_catalog.py).
+- BP3 thrust at 10 and 15 degrees (fd_checks/dip10), ours at 100 and 50 m. Event 1: onset within 0.05 yr, mean slip within 1 percent. The later FD events are not converged in time:
+  10 degrees 299.77, 414.39, 498.68 yr at 100 m and 311.49, 422.04 yr (no fourth event) at 50 m; 15 degrees 282.59, 403.44, 483.07 against 293.33, 407.26, 499.87 yr. QD events move by 0.7 yr at most.
+  Event 2 slips 10 to 15 percent more at 50 m. 25 m not run. Events of the 50 m runs in sem2dpack (fd_checks/ev_all, 10t and 15t; h0 0.2 km, largest cells 10 km across the fault, 20 km fail its resolution check):
+  15 degrees event 2, reaches the surface: slip at the surface 2.56 m against 2.57 m of ours, mean slip 0.998 against 1.001 m, 26 s after the onset (sem2dpack still slipping at 8 mm/s; stress and slip at equal times not compared yet). 15 degrees event 1: stops when the rupture reaches the surface, normal stress no longer compressive. 10 degrees: slip rates of 1e12 m/s and more during the start of both events, not usable.
+  Half the time step and finer meshes are running. sem2dpack returns 0 also after such a stop: look at the end of run.log.
+- BP7-FD-A to 5 m, 2.5 m running, and H-matrix statics: fd_3d_notes.md, D2. fd_checks/fd_hmat_20261229.patch (after fd_clean, applied 2026-12-29): -use_hmatrix with -fd_mode 1 for one 3-D plane; suite 85 of 85,
+  new test test_fd3d_hmatrix.py (whole space, vertical at the surface, buried thrust with evolving normal stress) on 1 and 3 ranks: same dynamic phases, later stress and slip within 2e-5 of the dense runs.
+- 2026-12-29 evening: both patches applied, bin/rsf_solve rebuilt, 86 of 86 tests pass. Cumulative moment against loading (plot_cascadia_moment.py) and a case with splays that rupture (make_active_splays.py): cascadia_2d_qd_fd.md, sections 9 and 10.

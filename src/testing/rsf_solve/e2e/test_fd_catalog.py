@@ -8,7 +8,7 @@ import sys,os,subprocess,shutil,warnings,numpy as np; warnings.filterwarnings('i
 exe=os.path.abspath(sys.argv[1]); mpi=sys.argv[2].split() if len(sys.argv)>2 else []; top='fd_checks/tests/fd_catalog'; os.makedirs(top,exist_ok=True); os.chdir(top); bad=0; ST=(25,40,95,110,130)
 dx=200.; n=150; x=-15e3+(np.arange(n)+.5)*dx; a=np.where(abs(x)<8e3,.010,.020); V0=1e-6; f0=.6; Vpl=1e-9; sig=50e6; psi=f0+.015*np.log(V0/Vpl); vi=Vpl*np.where(abs(x)<2e3,1.5,1.); tau=a*sig*np.arcsinh(vi/(2*V0)*np.exp(psi/a))
 open('geom.in','w').write(''.join('%.6e 0 0 90 90 %.6e 0 0\n'%(q,dx/2) for q in x)); np.savetxt('rsf.dat',np.c_[a,np.full(n,.015)],fmt='%.6f'); np.savetxt('ic.in',np.c_[tau,vi],fmt='%.8e')
-v2=np.where(abs(x)<2e3,.05,1e-9); np.savetxt('ic2.in',np.c_[a*sig*np.arcsinh(v2/(2*V0)*np.exp((f0+.015*np.log(V0/np.where(abs(x)<2e3,1e-8,1e-9)))/a)),v2],fmt='%.8e')
+np.savetxt('law.in',np.full(n,1),fmt='%d'); v2=np.where(abs(x)<2e3,.05,1e-9); np.savetxt('ic2.in',np.c_[a*sig*np.arcsinh(v2/(2*V0)*np.exp((f0+.015*np.log(V0/np.where(abs(x)<2e3,1e-8,1e-9)))/a)),v2],fmt='%.8e')
 B='-rsf_file ../rsf.dat -geom_file ../geom.in -dc 0.016 -sigma_init 50e6 -v0 1e-6 -f0 0.6 -vpl 1e-9 -shear_modulus 3.24e10 -s_wave_speed 3464 -full_space 1 -rtol 1e-6 -vel_event 1e-3 -dt_monitor_yr 50 -fd_mode 1 -rsf_catalog 1 -rsf_rupture_time 1'.split()+['-fd_stations',','.join(map(str,ST))]
 def run(d,*o):
     shutil.rmtree(d,ignore_errors=True); os.makedirs(d); q=subprocess.run(mpi+[exe]+B+list(o),cwd=d,capture_output=True,text=True); open(d+'/run.log','w').write(q.stdout+q.stderr); return q.returncode,q.stdout+q.stderr
@@ -41,6 +41,6 @@ r,_=run('restart','-rsf_ic_file','../ic.in','-stop_time_yr','40','-rsf_checkpoin
 q=subprocess.run(mpi+[exe]+B+'-rsf_ic_file ../ic.in -stop_time_yr 90 -rsf_restart rsf_checkpoint.bin'.split(),cwd='restart',capture_output=True,text=True); open('restart/run2.log','w').write(q.stdout+q.stderr)
 ck('restart: second part',q.returncode==0); ck('restart: files of phase 1 kept',open('restart/fd_phase_1_slip.dat').read()==f1); u,v=[np.loadtxt(k+'/fd_phase_2_slip.dat')[:,2] if os.path.exists(k+'/fd_phase_2_slip.dat') else np.zeros(n) for k in ('a','restart')]
 ck('restart: phase 2 as without the stop',abs(v).max()>.1 and abs(u-v).max()<1e-2*abs(u).max(),'largest difference %.1e of %.3f m'%(abs(u-v).max(),abs(u).max()))
-for o,w in (('-rd_fac 0.5','-rd_fac'),('-limit_sigma 1 -calc_sigma_dot 1','-limit_sigma'),('-fd_lmax 100','-fd_lmax'),('-use_hmatrix 4','-use_hmatrix'),('-fd_stations 150','-fd_stations')):
+for o,w in (('-rd_fac 0.5','-rd_fac'),('-limit_sigma 1 -calc_sigma_dot 1','-limit_sigma'),('-fd_lmax 100','-fd_lmax'),('-use_hmatrix 4','-use_hmatrix'),('-fd_stations 150','-fd_stations'),('-state_law_file ../law.in','-state_law_file')):
     r,s=run('refused','-rsf_ic_file','../ic.in','-stop_time_yr','1',*o.split()); ck('refused: '+o,r!=0 and any(w in l and 'ERROR' in l for l in s.split('\n')))
 print('test_fd_catalog: '+('PASS' if not bad else 'FAIL (%d)'%bad)); sys.exit(bad>0)

@@ -431,6 +431,7 @@ static void rsf_series_finalize(struct rsf_out_ctx *uc,struct med *medium)
   }
 }
 
+/* set up the output context: monitor thresholds, event detection and its initial state, group and field output */
 PetscErrorCode rsf_init_monitor_and_event(struct rsf_out_ctx *uc,struct interact_ctx *par,
 					  PetscReal dt_monitor,PetscReal adx_monitor,
 					  PetscReal rdx_monitor,PetscReal monitor_tmin,
@@ -716,6 +717,7 @@ static int rsf_init_catalog_groups(struct rsf_out_ctx *uc)
   return ng;
 }
 
+/* set up the event catalog, rupture time field and moment budget (-rsf_catalog, -rsf_rupture_time and related) */
 PetscErrorCode rsf_init_catalog(struct rsf_out_ctx *uc,struct interact_ctx *par,
 				struct rsf_solve_settings *set,
 				PetscReal shear_modulus_si,PetscReal vpl,
@@ -1203,6 +1205,7 @@ static PetscErrorCode rsf_global_max_slip_rate(Vec X,struct rsf_out_ctx *uc,Pets
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* write a checkpoint if the step count or the wall clock (decided on rank 0) says so */
 static PetscErrorCode rsf_checkpoint_if_due(TS ts,PetscInt step,Vec X,struct rsf_out_ctx *uc)
 {
   PetscBool do_ck;
@@ -1256,6 +1259,7 @@ static PetscErrorCode rsf_checkpoint_if_due(TS ts,PetscInt step,Vec X,struct rsf
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* TS monitor, called after every accepted step: checkpoint, event statistics, monitor line, field and group output */
 PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr)
 {
   const PetscScalar *x;
@@ -1516,7 +1520,7 @@ PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr
     PetscCall(VecScatterEnd(  uc->gather,X,uc->gathered,INSERT_VALUES,SCATTER_FORWARD));
     HEADNODE{
       PetscReal du1,du2,du3,vmax=0.0,vmin=1e30,vsum=0.0,vsqsum=0.0,ssum=0.0,vmean,vstd;
-      int ig,k,ip,nf = medium->nrflt;
+      int k,ip,nf = medium->nrflt;
       PetscCall(VecGetArray(uc->gathered,&fvals));
       for(ip=0;ip < nf;ip++){
 	PetscReal vabs,vv = vel_from_rsf(fvals[ip*rsf->dim+1],fvals[ip*rsf->dim+2],
@@ -1716,6 +1720,7 @@ PetscErrorCode rsf_track_after_phase(TS ts,struct rsf_out_ctx *uc,Vec X)
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+/* a dynamic phase, then what it did for the event statistics */
 static PetscErrorCode rsf_phase_then_track(TS ts,struct rsf_out_ctx *uc,PetscReal t,Vec X)
 {
   PetscFunctionBeginUser;
@@ -2008,12 +2013,12 @@ void rsf_write_group_geometry(const struct rsf_group_grid *g,struct flt *fault,
    small comparison helper and a robust estimate of the smallest
    positive coordinate spacing, used to guess the GMT grid increment
 */
-int rsf_dcmp(const void *a,const void *b)
+static int rsf_dcmp(const void *a,const void *b)
 {
   double d = *(const double *)a - *(const double *)b;
   return (d<0.0)?(-1):((d>0.0)?(1):(0));
 }
-double rsf_min_pos_spacing(const double *v,int n)
+static double rsf_min_pos_spacing(const double *v,int n)
 {
   double *c,m=1e30;int i;
   if(n < 2)return 0.0;
@@ -2035,7 +2040,7 @@ double rsf_min_pos_spacing(const double *v,int n)
    grid increment, extent, and whether the patches form a single
    regular grid (so the GMT -R/-I in the header can be used directly)
 */
-void rsf_group_coords(struct med *medium,struct flt *fault,struct rsf_group_grid *g)
+static void rsf_group_coords(struct med *medium,struct flt *fault,struct rsf_group_grid *g)
 {
   int k,l,ref,nlev;
   double ts[3],td[3],xmin=1e30,xmax=-1e30,arctot;
@@ -2174,6 +2179,7 @@ int rsf_build_groups(struct med *medium,struct flt *fault,struct rsf_group_grid 
   *pg=g;
   return ng;
 }
+/* free the group grids */
 void rsf_free_groups(struct rsf_group_grid *g,int ng)
 {
   int j;

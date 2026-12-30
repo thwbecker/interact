@@ -61,7 +61,26 @@ candidate, not tested). Without this solved, no 3-D result for a fault that brea
 - Boundary integrals need only the fault, which is what makes cycles affordable; volume codes have cost linear in volume and a true free surface at any dip. For a dipping, curved, surface-breaking megathrust with splays they are the ones shown to work for single ruptures.
 - No published 3-D FD cycle on faults that are not parallel, with any space-time boundary integral code, was found. Four or more relevant papers could not be read in full (Ando, 2016; Luo, Duan and Liu, 2020; Liu, Duan and Luo, 2020; Uphoff et al., 2017); nothing is taken from them.
 
+## D2. BP7-FD-A, a published 3-D FD cycle benchmark (2026-12-29)
+
+benchmarks/run_bp7.sh and cmp_bp7.py; one plane of 800 m in a whole space, 10 yr; reference: two runs of a spectral code on the SEAS platform (bwang.3, .4). The two published runs differ by 0.1 percent in the interval.
+
+| | cells | interval, last 5 events [yr] | peak slip rate [m/s] | slip at the centre [mm] | time |
+|---|---|---|---|---|---|
+| reference | 10 / 5 m | 0.8877 / 0.8886 | 0.223 / 0.219 | 28.02 / 28.04 | |
+| ours, FD | 20 / 10 / 5 / 2.5 m | 0.9201 / 0.8988 / 0.8876 / 0.8866 | 0.270 / 0.245 / 0.227 / 0.225 | 29.07 / 28.40 / 28.05 / 28.02 | 7 / 189 s, 16 ranks; with H-matrices 5 m 898 s, 16 ranks, 2.5 m 6453 s, 24 ranks |
+| ours, QD | 20 / 10 / 5 m | 0.8673 / 0.8368 / 0.8224 | 0.044 / 0.042 / 0.040 | 27.37 / 26.41 / 25.95 | 3 / 161 s; 5 m 708 s, 12 ranks, H-matrices |
+
+The interval changes by 0.0213, 0.0112 and 0.0010 yr when the cells are halved; at 2.5 m it is 0.2 percent below the 5 m reference and the peak slip rate 3 percent above it (the two reference runs differ by
+0.1 and 2 percent). An extrapolation from 20, 10 and 5 m alone gave 0.876 yr and was wrong. The slip of the settled events is the plate rate times the interval and is no separate check. Not the same as the benchmark: one slip component instead of two, and the stress perturbation of event 1 at once instead of within 1 s; effects not tested.
+Published time for 10 m on 16 cores: 15.5 h (Roy et al., 2026, another method and machine).
+
+H-matrix statics for one plane (-use_hmatrix with -fd_mode 1; in src since 2026-12-29): the static check compares 9 columns by products instead of all rows. BP7 at 10 m, hmmvp: 46 instead of 312 MB, 95 instead of 321 s (16 ranks, machine shared), event times within 1e-4 yr. Several planes still need dense matrices.
+
 ## E. Order proposed (replaces section 5)
+
+(2026-12-29: 1 done at 20 and 10 m, 2 done for one plane, see D2.)
+
 
 1. BP7-FD-A (one plane, whole space, the only published comparison of 3-D FD cycles found): a real cycle benchmark for what we have. Small.
 2. The static check through MatMult, so that H-matrices can carry the static part: one large plane at 250 to 500 m. Small.
