@@ -7,7 +7,7 @@ One column per outdir (geom/, qd/, fd_mpi/), and the numbers as text next to the
   top     all slip, creep and earthquakes: M(t) = mu sum(slip_i ds_i) per unit length along strike, all faults
   middle  earthquakes only (events of rsf_events.dat, the change between the records around each)
   bottom  the splays alone, all slip, on their own scale
-A missing run is left out. Line of the loading: mu sum(|vpl_i| ds_i) t, with vpl from geom/rsf_vpl.in, for the same faults as the curves of the panel. Slip counts positive in the
+A missing run is left out. Line of the loading: mu sum(|vpl_i| ds_i) t, with vpl from geom/rsf_vpl.in (without extra stress rates, rsf_stress_rate.in), for the same faults as the curves of the panel. Slip counts positive in the
 sense of the initial shear stress of its fault (thrust), so splays of either dip direction add up."""
 import argparse
 import glob

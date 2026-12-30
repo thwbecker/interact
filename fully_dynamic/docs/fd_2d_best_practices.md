@@ -171,3 +171,8 @@ sem2dpack (independent spectral-element code) unless stated.
 - Independent check of dipping cycles beyond the first event at 60 degrees (which agrees), and at 30 degrees: published BP3-FD results.
 - Non-parallel and joining faults against an independent code; dips below 10 degrees to the surface.
 - The reflected tail beyond its window (normal stress set to its static value there).
+
+## MPI runs can be killed from outside (2026-12-30)
+
+A run that ends with `Assertion failed in file ... socksm.c at line 565` was stopped by MPICH, not by rsf_solve: every rank listens on a TCP port on all network addresses, also in a run on one machine, and stops the job when something connects and sends bytes it does not know.
+Reproduced with a small test program by sending 80 bytes to such a port. What connected to the lost run (theo3, 02:17) is not known; a port scan would do it. `mpirun -iface lo` does not help, the ports are still open to all addresses. rsf_solve has no checkpoint, but a run can be continued from a record of rsf_series.bin between two events: tau, V and sigma of all elements as -rsf_ic_file and -rsf_sigma_file (done for BP3 by benchmarks/sem2dpack_bp3/mk_state_event.py; time and slip start again at zero, values in single precision). For the Cascadia sections there is no script for this yet.

@@ -4967,4 +4967,4 @@ Numbers and reading in fd_2d_validation.md and cascadia_2d_qd_fd.md; settings in
   Half the time step and finer meshes are running. sem2dpack returns 0 also after such a stop: look at the end of run.log.
 - BP7-FD-A to 5 m, 2.5 m running, and H-matrix statics: fd_3d_notes.md, D2. fd_checks/fd_hmat_20261229.patch (after fd_clean, applied 2026-12-29): -use_hmatrix with -fd_mode 1 for one 3-D plane; suite 85 of 85,
   new test test_fd3d_hmatrix.py (whole space, vertical at the surface, buried thrust with evolving normal stress) on 1 and 3 ranks: same dynamic phases, later stress and slip within 2e-5 of the dense runs.
-- 2026-12-29 evening: both patches applied, bin/rsf_solve rebuilt, 86 of 86 tests pass. Cumulative moment against loading (plot_cascadia_moment.py) and a case with splays that rupture (make_active_splays.py): cascadia_2d_qd_fd.md, sections 9 and 10.
+- 2026-12-29 evening: both patches applied, bin/rsf_solve rebuilt, 86 of 86 tests pass. Cumulative moment against loading (plot_cascadia_moment.py) and a case with splays triggered by the megathrust alone (make_active_splays.py): cascadia_2d_qd_fd.md, sections 9 and 10.

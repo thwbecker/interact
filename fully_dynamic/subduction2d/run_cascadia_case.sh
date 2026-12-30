@@ -5,7 +5,8 @@
 #   megathrust   the megathrust alone
 #   splays       the same megathrust elements and the four splay faults, as given: velocity strengthening and not loaded, they
 #                hardly slip after the first event
-#   active       the same faults, splays velocity weakening and loaded (make_active_splays.py), so that they rupture: a test case
+#   active       the same faults, splays velocity weakening and loaded by the slip of the megathrust alone (make_active_splays.py), so that
+#                the megathrust triggers them: a test case; elements of 125 m, 20000 yr
 #
 # usage, from the repository root: fully_dynamic/subduction2d/run_cascadia_case.sh case [rsf_solve options]
 #   run_cascadia_case.sh megathrust                 QD
@@ -27,25 +28,26 @@ h=250                             # element length, m
 years=5000
 splay_a=0.010                     # case active: friction of the splays,
 splay_b=0.015
-splay_dc=0.05                     # slip distance, m (0.05: break with the megathrust only; 0.01: also alone, needs h=125),
-splay_rate=0.1                    # and slip rate of each, fraction of the megathrust rate
+splay_dc=0.01                     # and slip distance, m (0.05: they slip in the first event only, in QD)
 nproc=12                          # MPI ranks, one thread each
 outdir=fd_checks/cascadia_cases
 bin=fd_checks/cascadia_250/rsf_solve   # private copy, so that a rebuild of bin/rsf_solve does not disturb a run
 
 root=`pwd`
 case=$1
+loading=
 shift
 case "$case" in
   megathrust) groups=0 ;;
-  splays|active) groups=0,1,2,3,4 ;;
+  splays) groups=0,1,2,3,4 ;;
+  active) h=125; years=20000; loading="-rsf_stress_rate_file ../geom/rsf_stress_rate.in" ;;
   *) echo "usage: $0 megathrust|splays|active [geometry | rsf_solve options, e.g. -fd_mode 1]" 1>&2; exit 1 ;;
 esac
 geom=`cd $section && ls geom_*.in`
 g=$outdir/$case/geom
 if [ ! -s $g/rsf_ab.in ]; then
   if [ $case = active ]; then
-    python3 fully_dynamic/subduction2d/make_active_splays.py $section $g $h $h $splay_a $splay_b $splay_dc $splay_rate || exit 1
+    python3 fully_dynamic/subduction2d/make_active_splays.py $section $g $h $h $splay_a $splay_b $splay_dc || exit 1
   else
     python3 fully_dynamic/subduction2d/coarsen_2d.py $section $g $h $geom $groups || exit 1
   fi
@@ -62,7 +64,7 @@ cmd="mpirun -np $nproc $root/$bin -geom_file ../geom/$geom -rsf_file ../geom/rsf
  -rsf_sigma_file ../geom/rsf_sigma.in -rsf_vpl_file ../geom/rsf_vpl.in -rsf_ic_file ../geom/rsf_ic.in \
  -state_law 1 -shear_modulus 3.0e10 -s_wave_speed 3464 -f0 0.6 -v0 1e-6 -vpl 1.2e-9 -calc_sigma_dot 1 \
  -vel_event 1e-3 -track_events 1 -ts_rk_type 3bs -rtol 1e-5 \
- -rsf_series_file rsf_series.bin -rsf_series_dt_yr 1 -stop_time_yr $years $*"
+ -rsf_series_file rsf_series.bin -rsf_series_dt_yr 1 -stop_time_yr $years $loading $*"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 echo "$cmd" > run.log
 s0=`date +%s`
