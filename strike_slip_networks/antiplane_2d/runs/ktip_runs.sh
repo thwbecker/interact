@@ -1,7 +1,7 @@
 #!/bin/bash
 # ktip_runs.sh: all-cell series on both sides of the onsets for ktip.py (jackie): short continuations
 # from the last checkpoint of finished runs (slip_profiles/prof1.sh), or repeats where there is none
-cd /home/twb/progs/src/interact/strike_slip_networks/antiplane_2d
+cd "$(dirname "$0")/.." || exit 1
 b=/tmp/rsf_solve_jackie
 one(){
  r=$1; np=$2

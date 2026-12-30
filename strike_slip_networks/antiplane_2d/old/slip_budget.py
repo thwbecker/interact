@@ -13,14 +13,14 @@ the slip S(t) at the loading point at the onsets of the (merged) events,
 after the first quarter of the run:
 
   S_1     median slip from a full rupture (>= 0.9 W) to the next event,
-          the first nucleation after a full rupture (her S_n)
+          the first nucleation after a full rupture (their S_n)
   S_full  median slip between consecutive full ruptures
   S_ev    median slip between consecutive events of any size (mixes
           intervals of different kinds once partial ruptures occur)
 
-Both are given in units of s* = pi (b-a) sigma L_inf / G, the form of her
+Both are given in units of s* = pi (b-a) sigma L_inf / G, the form of their
 S_n = pi dtau L_n / mu' with dtau and L_n replaced by (b-a) sigma and L_inf
-(a scale, not her estimate, which needs the stress drop and L_n of
+(a scale, not their estimate, which needs the stress drop and L_n of
 each event).
 
 Writes slip_budget.txt and slip_budget.png in the first directory given
@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
-import plot_antiplane as pa  # noqa: E402
+import antiplane as pa  # noqa: E402
 
 YR = 365.25 * 86400.0
 G, SIG = 30e9, 50e6

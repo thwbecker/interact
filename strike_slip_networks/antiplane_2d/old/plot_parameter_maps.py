@@ -3,7 +3,7 @@
 plot_parameter_maps.py [rundir]: regime maps from the runs of
 run_parameter_maps (directories <model>_<law>_ab<a/b>_X<X>), drawn like
 Wu & Chen (2014, their Figure 11: W/hc against b/a, regime by symbol)
-and Cattania (2019, her Figure 2a: W/L_inf against a/b, number of
+and Cattania (2019, their Figure 2a: W/L_inf against a/b, number of
 events per full-rupture cycle by colour), one panel per state
 evolution law.
 
@@ -36,7 +36,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
-import plot_antiplane as pa  # noqa: E402
+import antiplane as pa  # noqa: E402
 
 CATS = (("stable", "C0", "o"), ("slow", "orange", "o"), ("periodic", "0.5", "o"), ("centre", "red", "o"),
         ("side", "limegreen", "o"),

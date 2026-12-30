@@ -5,7 +5,7 @@
 #   fine      15.4 instead of 7.7 cells per min(L_inf, L_b)
 #   vsW2      creeping part 2 W instead of W
 #   vsab15    a - b 0.015 instead of 0.005 in the creeping part
-#   swapb     b 0.02 where she has 0.01, and the other way round (check of the symbols read off the figure)
+#   swapb     b 0.02 where that study has 0.01, and the other way round (check of the symbols read off the figure)
 ncpus=${1-80}
 bindir=${2-/tmp/rsf_solve_jackie}
 dry=${3-}

@@ -1,10 +1,10 @@
 #!/bin/bash
-# bench_num.sh ncpus bindir maxcells set ...: further tests of the comparison with Cattania (2019) Fig. 2a, her W in m, a - b
+# bench_num.sh ncpus bindir maxcells set ...: further tests of the comparison with Cattania (2019) Fig. 2a, the published W in m, a - b
 # mirrored in the creeping part (as bench_test.sh)
 #   rtol6    time-step tolerance 1e-6 instead of 1e-5, all cases, runs in bench_test/rtol6 (bench_test.py)
 #   abshift  a/b 0.015 smaller and larger at the same W in m, series 0.525 and 0.675 (b 0.01), runs in bench_test_abshift
 #            (W/L_inf goes with (1 - a/b)^2)
-#   vscell2  cells in the creeping part twice as large, as in her simulations, runs in bench_test/vscell2 (bench_test.py)
+#   vscell2  cells in the creeping part twice as large, as in the published simulations, runs in bench_test/vscell2 (bench_test.py)
 ncpus=$1
 bindir=$2
 maxcells=$3

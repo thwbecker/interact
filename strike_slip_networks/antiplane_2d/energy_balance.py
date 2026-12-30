@@ -22,7 +22,7 @@ K^2/(2 mu) can thus reach the surface if S exceeds
     S_c/dc = 0.876 (2 pi g W/L_b)^(1/2),  g = Gc/(b sigma dc), L_b = mu dc/(b sigma)
 
 This is Cattania's (2019) eq. 3 with a free-surface factor of 0.62 instead of
-her 0.71. There is no fitted constant. The slip below W is not uniform in the runs and
+the published 0.71. There is no fitted constant. The slip below W is not uniform in the runs and
 the stress on the fault is not that after the previous rupture, see
 tip_budget.py for the stress intensity with all terms.
 
@@ -38,6 +38,7 @@ the slip law, r = v theta_i/dc.
 
 Writes <name>.txt and <name>.png (default energy_balance).
 """
+import argparse
 import os
 import sys
 
@@ -48,11 +49,9 @@ import numpy as np
 from scipy.special import ellipk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import antiplane as pa              # noqa: E402
 import check_runs as cr             # noqa: E402
-import plot_antiplane as pa         # noqa: E402
-import plot_phase_diagram as pd     # noqa: E402
 
-YR = 365.25 * 86400
 E0 = np.linspace(0.01, 0.99, 9801)
 CF = 1.0 / (np.pi / (2 * ellipk(1 - E0 ** 2) * (E0 * (1 - E0 ** 2)) ** 0.5)).min()    # 0.876
 NEV = 6
@@ -121,6 +120,8 @@ def breakdown_cached(d, p, done):
 
 
 def collect(dirs, progress, laws=("aging", "slip")):
+    """{(law, b, a/b, W/L_inf): values} of the runs with at least three full ruptures; finished runs and the finest cells win.
+    s1: plate motion [dc] from each full rupture to the next event, stop: that event is partial, l1: its length [W], x: W/L_b"""
     res = {}
     for rd in dirs:
         for d in cr.runs(rd):
@@ -128,8 +129,7 @@ def collect(dirs, progress, laws=("aging", "slip")):
             if law not in laws:
                 continue
             c, _, fl = cr.resolution(d)
-            p = pa.params(d)
-            k = (law, p["b"], round(p["a"] / p["b"], 3), p["X"])
+            p, k = pa.params(d), pa.run_key(d)
             if fl:
                 continue
             if k in res and (res[k]["done"] >= 1.0, res[k]["cells"]) >= (pa.run_finished(d), c):
@@ -148,11 +148,11 @@ def collect(dirs, progress, laws=("aging", "slip")):
             if len(on) < 3:
                 continue
             i = np.flatnonzero(full[:-1])
-            s1 = (r["on"][i + 1] - r["on"][i]) * YR * p["vpl"] / p["dc"]
+            s1 = (r["on"][i + 1] - r["on"][i]) * pa.YR * p["vpl"] / p["dc"]
             stop = ~full[i + 1]
-            p["sigma"] = cr.option(d, "-sigma_init")
+            p["sigma"] = pa.option(d, "-sigma_init")
             res[k] = dict(d=d, p=p, cells=c, done=done, x=p["W"] / p["Lb"], alpha=len(ln) / len(on),
-                          S=np.diff(on).mean() * YR * p["vpl"] / p["dc"],
+                          S=np.diff(on).mean() * pa.YR * p["vpl"] / p["dc"],
                           s1=s1, stop=stop, l1=ln[i + 1])
     return res
 
@@ -179,27 +179,8 @@ def score(res, law):
             ((law,) + tuple(n))] + out
 
 
-def main():
-    args = sys.argv[1:]
-    if "-h" in args or "--help" in args:
-        sys.exit(__doc__)
-    progress, out = None, "energy_balance"
-    if "--progress" in args:
-        i = args.index("--progress")
-        progress = float(args[i + 1])
-        del args[i:i + 2]
-    if "-o" in args:
-        i = args.index("-o")
-        out = args[i + 1]
-        del args[i:i + 2]
-    two = pd.two_dirs(args)
-    if not args:
-        sys.exit(__doc__)
-    res = collect(args, progress)
-    if two:
-        res.update(collect(two, progress, ("two",)))
-    if not res:
-        sys.exit("no runs found, nothing written")
+def table(res):
+    """lines of <o>.txt; adds the breakdown work g and S_c to the values of each run"""
     lines = ["# S1: slip deficit at the first event after a full rupture [dc], largest that stops and smallest that breaks the whole fault"]
     lines.append("# %-5s %5s %6s %6s %7s %8s %6s %8s %8s %8s %6s %6s %6s %3s %5s" %
                  ("law", "b", "a/b", "W/Linf", "W/Lb", "S/dc", "alpha", "S1 stop", "S1 full", "S_c", "g", "ln(r)", "lgvmax", "nev", "done"))
@@ -211,9 +192,14 @@ def main():
         lines.append("  %-5s %5.2f %6.3f %6g %7.1f %8.1f %6.2f %8.1f %8.1f %8.1f %6.1f %6.1f %6.2f %3i %5.2f" %
                      (k + (s["x"], s["S"], s["alpha"], a.max() if len(a) else np.nan, b.min() if len(b) else np.nan, s["sc"],
                            s["g"], s["lnr"], s["vm"], s["ne"], s["done"])))
-    for law in ("aging", "slip", "two"):
+    for law in pa.LAWS:
         if any(k[0] == law for k in res):
             lines += score(res, law)
+    return lines
+
+
+def plot(res, fn):
+    """slip deficit over S_c against W/L_b for the aging and the slip law, and the breakdown work against ln(r)"""
     fig, ax = plt.subplots(1, 3, figsize=(16, 5))
     abs_all = sorted(set(k[2] for k in res))
     norm = matplotlib.colors.Normalize(min(abs_all), max(abs_all))
@@ -229,28 +215,35 @@ def main():
                 q = np.unique(np.round(s["s1"][sel] / s["sc"], 2))
                 a.plot(np.full(len(q), s["x"]), q, "s" if k[0] == "two" else "o" if k[1] == 0.02 else "D", ms=6, mfc=fc, mec=col,
                        mew=1.4, alpha=1.0 if s["done"] == 1.0 else 0.55)
-        a.set_xscale("log")
-        a.set_yscale("log")
-        a.set_xlim(0.7, 800)
-        a.set_ylim(0.015, 12)
-        a.set_xlabel("W/L$_b$")
-        a.set_ylabel("slip deficit at first event after a full rupture / S$_c$")
+        a.set(xscale="log", yscale="log", xlim=(0.7, 800), ylim=(0.015, 12), xlabel="W/L$_b$",
+              ylabel="slip deficit at first event after a full rupture / S$_c$")
         a.set_title("%s law (open: breaks the whole fault, filled: stops)" % law, fontsize=10)
-        g = [(s["lnr"], s["g"], k[2]) for k, s in res.items() if k[0] == law and np.isfinite(s["g"])]
-        if g:
-            g = np.array(g)
+        g = np.array([(s["lnr"], s["g"], k[2]) for k, s in res.items() if k[0] == law and np.isfinite(s["g"])])
+        if len(g):
             ax[2].scatter(g[:, 0], g[:, 1], c=g[:, 2], cmap=plt.cm.plasma, norm=norm, marker="os"[j], s=26,
                           edgecolor="k", lw=0.4, label=law + " law")
     xx = np.linspace(10, 40, 50)
     ax[2].plot(xx, 0.5 * xx ** 2, "k-", lw=1, label="ln(r)$^2$/2")
     ax[2].plot(xx, xx, "k--", lw=1, label="ln(r)")
-    ax[2].set_yscale("log")
-    ax[2].set_xlabel("ln(r), r = v$_{max}$ $\\theta_i$/d_c, surface cell")
-    ax[2].set_ylabel("breakdown energy / (b $\\sigma$ d_c)")
+    ax[2].set(yscale="log", xlabel="ln(r), r = v$_{max}$ $\\theta_i$/d_c, surface cell", ylabel="breakdown energy / (b $\\sigma$ d_c)")
     ax[2].legend(fontsize=8)
     fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=plt.cm.plasma), ax=ax, fraction=0.02, label="a/b")
-    fig.savefig(out + ".png", dpi=140, bbox_inches="tight")
-    open(out + ".txt", "w").write("\n".join(lines) + "\n")
+    fig.savefig(fn, dpi=140, bbox_inches="tight")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("dirs", nargs="+", help="directories with the runs with one state variable")
+    p.add_argument("--two", nargs="+", metavar="dir", default=[], help="directories with the runs with two state variables")
+    p.add_argument("--progress", type=float, metavar="F", help="also unfinished runs that have covered this fraction")
+    p.add_argument("-o", default="energy_balance", metavar="name", help="output files (default energy_balance)")
+    a = p.parse_args()
+    res = {**collect(a.dirs, a.progress), **collect(a.two, a.progress, ("two",))}
+    if not res:
+        sys.exit("no runs found, nothing written")
+    lines = table(res)
+    plot(res, a.o + ".png")
+    open(a.o + ".txt", "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 

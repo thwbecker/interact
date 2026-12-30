@@ -1,10 +1,10 @@
 #!/bin/bash
 # bench_mu.sh mu40|len40|len40_cs<speed> [ncpus] [bindir] [dry] [maxcells]: L_inf in Cattania (2019) Fig. S2 is 1.32 times that for 30 GPa, i.e. an elastic
-# modulus of 40 GPa. The cases of bench_cattania.sh up to 2000 cells, creeping part b - a of the velocity-weakening part (her
+# modulus of 40 GPa. The cases of bench_cattania.sh up to 2000 cells, creeping part b - a of the velocity-weakening part (the published
 # SI, section 6), with
 #   mu40   shear modulus 40 GPa
-#   len40  shear modulus 30 GPa, 40 GPa only in L_inf: her W/L_inf times 4/3
-#   len40_cs<speed>  as len40, with that shear wave speed in m/s (radiation damping mu/(2 cs); her cs is not stated)
+#   len40  shear modulus 30 GPa, 40 GPa only in L_inf: the published W/L_inf times 4/3
+#   len40_cs<speed>  as len40, with that shear wave speed in m/s (radiation damping mu/(2 cs); the published cs is not stated)
 # more than 2000 cells (default maximum): hmmvp, 1e-3; runs in bench_<set>, compared by bench_mu.py
 set=${1-mu40}
 ncpus=${2-40}

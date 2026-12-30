@@ -94,12 +94,12 @@ Cattania (2019), aging law:
 
 | W/L_inf | this model | Cattania |
 |---|---|---|
-| 3.2 | periodic full ruptures | periodic full ruptures (her Fig. 1a) |
+| 3.2 | periodic full ruptures | periodic full ruptures (their Fig. 1a) |
 | 6.5 | periodic full ruptures | onset of partial ruptures at W/L_inf 5 +- 2 |
-| 13 | two ruptures per cycle: a full one and one of 0.38 W, alternating intervals (0.62 and 1.38 times the mean) | two ruptures per cycle (her Fig. 1b, d) |
+| 13 | two ruptures per cycle: a full one and one of 0.38 W, alternating intervals (0.62 and 1.38 times the mean) | two ruptures per cycle (their Fig. 1b, d) |
 
-Her estimate is 0.45 (W/L_inf)^1/2 = 1.6 events per cycle at 13, and
-she found two in her simulations, as here. Positions along this fault
+Their estimate is 0.45 (W/L_inf)^1/2 = 1.6 events per cycle at 13, and
+they found two in their simulations, as here. Positions along this fault
 run from the free surface (0) to the bottom of the velocity-weakening
 part (1); at W/L_inf 3.2 the nucleation zone is a large fraction of the
 fault, so the position is only loosely defined.
@@ -126,7 +126,7 @@ for the Wu & Chen setup it predicts each run's regime from their
 boundaries and counts agreement (runs within 10 percent of a boundary
 match either neighbouring regime), and gives per b/a the W/h* interval
 of each transition between neighbouring grid points; for the Cattania
-setup it gives the ratio of events per full-rupture cycle to her
+setup it gives the ratio of events per full-rupture cycle to their
 estimate 0.45 (W/L_inf)^1/2 and the W/L_inf interval of the onset of
 partial ruptures. It writes comparison.txt, comparison_wuchen.png and
 comparison_cattania.png. plot_antiplane.py caches the events of each run
@@ -184,7 +184,7 @@ law.
 
 Cattania (2019) setup:
 
-| a/b | law | events per cycle / her estimate (W/L_inf 8, 16, 32) | onset of partial ruptures |
+| a/b | law | events per cycle / their estimate (W/L_inf 8, 16, 32) | onset of partial ruptures |
 |---|---|---|---|
 | 0.5 | aging | 0.79, 0.90, 0.79 | W/L_inf 8 to 16 |
 | 0.625 | aging | 0.79, 1.11, 0.81 | 8 to 16 |
@@ -193,11 +193,11 @@ Cattania (2019) setup:
 | 0.625 | slip | 0.79, 0.56, 0.39 | not up to 32 |
 | 0.75 | slip | 0.79, 0.60 | not up to 16 |
 
-(her onset: 5 +- 2; a ratio of 0.79 at W/L_inf 8 means one event per
-cycle where her estimate is 1.27.) With the aging law her estimate
+(their onset: 5 +- 2; a ratio of 0.79 at W/L_inf 8 means one event per
+cycle where their estimate is 1.27.) With the aging law their estimate
 matches the number of events per cycle to about 20 percent where
-partial ruptures occur, and her onset at a/b 0.75; at a/b 0.5 and 0.625
-the onset lies between W/L_inf 8 and 16, later than her 5 +- 2. With
+partial ruptures occur, and their onset at a/b 0.75; at a/b 0.5 and 0.625
+the onset lies between W/L_inf 8 and 16, later than their 5 +- 2. With
 the slip law no partial ruptures occurred up to W/L_inf 32.
 
 In both setups the slip law therefore leaves the onset of seismic
@@ -283,10 +283,10 @@ slip laws; two-state runs up to 64, 23 and 11.
   a/b 0.75 to 11 to 16 at a/b 0.5, against a single band of 5 +- 2 in
   Cattania's figure. Above the onset the number of events per cycle
   grows in steps: it stays at about 2 from W/L_inf 16 to 64 at a/b 0.5
-  and reaches 3 (2.95) only at 64 for a/b 0.625, whereas her estimate
+  and reaches 3 (2.95) only at 64 for a/b 0.625, whereas their estimate
   0.45 (W/L_inf)^1/2 grows to 3.6, so the ratio falls from about 1 near
   the onset to 0.55 at W/L_inf 64. CV grows to 0.4 to 0.6 for W/L_inf
-  23 to 64 (she reports up to 1.5 at W/L_inf 415, outside this range).
+  23 to 64 (they report up to 1.5 at W/L_inf 415, outside this range).
 - Slip law: no partial ruptures anywhere up to W/L_inf 64 (32 at a/b
   0.75); all events are full ruptures, and the few runs with CV 0.15 to
   0.16 have irregular timing between full ruptures. (An earlier entry
@@ -296,9 +296,9 @@ slip laws; two-state runs up to 64, 23 and 11.
   of events (partial plus full; e.g. 66 against 57 at a/b 0.5, W/L_inf
   64), i.e. events start about as often as with the aging law, but each
   one breaks the whole fault. In Cattania's terms the slip needed for a
-  full rupture stays below the slip needed to nucleate an event; she
+  full rupture stays below the slip needed to nucleate an event; they
   noted that the slip law's smaller fracture energy would favour full
-  ruptures, and here that effect wins over the whole range. Her
+  ruptures, and here that effect wins over the whole range. Their
   W/L_inf uses the aging-law nucleation length; the slip law nucleates
   at smaller sizes (Ampuero & Rubin 2008), so measured in its own
   nucleation length these faults are larger still.
@@ -322,7 +322,7 @@ estimate otherwise, about 15 MB for the slip-law runs). `slip_budget.py
 and reports, after the first quarter of each run, the median slip from a
 full rupture to the next event (S_1, the first nucleation after a full
 rupture), between full ruptures (S_full) and between any two events
-(S_ev), in units of s* = pi (b-a) sigma L_inf / G (a scale, not her
+(S_ev), in units of s* = pi (b-a) sigma L_inf / G (a scale, not their
 estimate). It writes slip_budget.txt and slip_budget.png.
 
 Test runs (a/b 0.5, W/L_inf 16 and 32, no series, 30 recurrence
@@ -344,19 +344,19 @@ estimates):
   most S_n over this range. The same holds for two state variables, at
   a larger, again W-independent, slip (166 s*).
 - With the aging law S_full grows with W (172 to 288 s*, a factor 1.67
-  for a doubling of W, against 1.41 for her S_full proportional to W^1/2
+  for a doubling of W, against 1.41 for their S_full proportional to W^1/2
   at constant fracture toughness), and so does S_1 (137 to 209 s*),
   i.e. here the first event after a full rupture does not come after a
   W-independent slip; the second event of a cycle follows after less
   slip (alpha = 2 at W/L_inf 32 with S_full/S_1 = 1.38), as expected
   when afterslip and the stress left by the partial rupture bring the
-  next one forward (her discussion of partial ruptures modifying the
+  next one forward (their discussion of partial ruptures modifying the
   stress field).
-- If S_full scales as K_c W^1/2 (her eq. 3), the slip-law runs need a
+- If S_full scales as K_c W^1/2 (their eq. 3), the slip-law runs need a
   fracture toughness at least a factor 288/105 = 2.7 smaller than the
   aging-law runs at W/L_inf 32 to stay at one event per cycle, i.e. a
   fracture energy at least about 7 times smaller; this is an inference
-  from her scaling, not a measurement of the fracture energy.
+  from their scaling, not a measurement of the fracture energy.
 
 ## Resolution check and slip budget at W/L_inf 64 (2026-11-13)
 
@@ -429,15 +429,15 @@ slip-law station file was thinned to every 10th line for transfer):
 - Aging law: S_full grows with W, by a factor 2.1 from W/L_inf 32 to 128,
   close to the factor 2 of Cattania's S_full proportional to W^1/2;
   the median slip between any two events at W/L_inf 128 (101 s*) is
-  close to the slip-law value at small W (104 s*), as her W-independent
+  close to the slip-law value at small W (104 s*), as their W-independent
   S_n would have it.
 - Slip law: one full rupture per event at all W, with the slip between
   events growing slowly (104 to 161 s* from W/L_inf 16 to 128) and far
   less than the aging law's S_full (161 against 605 s* at 128). If both
-  follow her S_full proportional to K_c W^1/2, the slip-law runs need a
+  follow their S_full proportional to K_c W^1/2, the slip-law runs need a
   fracture toughness smaller by a factor of at least 3.8 at W/L_inf
   128, a fracture energy smaller by a factor of at least about 14 (an
-  inference from her scaling, not a measurement).
+  inference from their scaling, not a measurement).
 
 Restarts: both W/L_inf 128 runs were restarted from checkpoints. The
 catalogs show no repeated or missing events at the restart (merged
@@ -456,8 +456,8 @@ to 85 kB and leaves the event statistics and slip budget unchanged.
 
 `cattania_checks.py rundir ...` (aging-law runs of the Cattania setup)
 writes cattania_checks.txt and cattania_distributions.png: rupture-length
-survival functions (her Figure 3a) and normalized interevent-time
-densities (her Figure 4a), and the events per full-rupture cycle for
+survival functions (their Figure 3a) and normalized interevent-time
+densities (their Figure 4a), and the events per full-rupture cycle for
 full-rupture thresholds of 0.9, 0.8 and 0.7 W.
 
 - Full-rupture threshold: the events per cycle are the same for 0.9, 0.8
@@ -472,14 +472,14 @@ full-rupture thresholds of 0.9, 0.8 and 0.7 W.
   128); in units of L_inf they grow, from about 6 to 8 L_inf at W/L_inf
   16 to 19 to 31 L_inf at 128. The truncated power law with slope -1/2
   that Cattania finds needs many events per cycle (more than 10, at
-  W/L_inf of 10^2 to 10^3 in her runs); the runs here reach 3.
+  W/L_inf of 10^2 to 10^3 in their runs); the runs here reach 3.
 - Interevent times: a few discrete values per run (repeating patterns of
   two or three events), with the shortest normalized interval falling
   from about 0.5 to 0.02 between W/L_inf 16 and 128. The Omori-like
-  power law at short times in her Figure 4a for W/L_inf 415 is not
+  power law at short times in their Figure 4a for W/L_inf 415 is not
   reached.
 
-Creeping-region extent (`run_creep_extent`; her paper does not state
+Creeping-region extent (`run_creep_extent`; their paper does not state
 it; the other runs here use W):
 
 | a/b | W/L_inf | creeping region | events (full) | events per cycle | CV |
@@ -496,13 +496,13 @@ it; the other runs here use W):
   Cattania's explanation of clustering by afterslip.
 - At a/b 0.75 and W/L_inf 16 a creeping region of 3 W removes the partial
   ruptures entirely, so the onset of partial ruptures depends on this
-  unstated parameter and moves further from her 5 +- 2 for a deeper
+  unstated parameter and moves further from their 5 +- 2 for a deeper
   creeping region. The runs at W/L_inf 6 and 8 with 3 W (in
   run_creep_extent) were not finished in this session. Single runs.
 
-## Cattania's Supporting Information and her own settings (2026-11-16)
+## Cattania's Supporting Information and their own settings (2026-11-16)
 
-Her supporting text S1 gives the setup: Fdra (radiation damping
+Their supporting text S1 gives the setup: Fdra (radiation damping
 mu/(2 cs)), aging law, velocity-weakening part of depth W over a
 velocity-strengthening part of depth W (W_vs = W, as in gen_antiplane.py),
 loaded by slip at Vpl = 1e-9 m/s at the bottom of the velocity-
@@ -511,18 +511,18 @@ strengthening part (as the backslip here), sigma 50 MPa, dc 0.1 mm, b =
 with min(L_inf, L_b)/dx >= 7.7 (half that resolution in the creeping
 part); spin-up removed by inspection. The shear modulus and the wave
 speed are not given (L_inf and L_b scale with the shear modulus, so the
-dimensionless results should not depend on it). She also reports that the
+dimensionless results should not depend on it). They also report that the
 mean number of ruptures per cycle does not change for creeping regions
 of 0, 1, 2, 5, 8 and 12 W, and that partial ruptures between 0.65 W and
 W should be absent because the stress intensity factor grows with crack
-length there (her Fig. S3).
+length there (their Fig. S3).
 
-Runs with her event threshold (0.1 m/s, passed as `-vel_event 0.1`
-after the eighth argument of run_antiplane) and her resolution criterion
+Runs with their event threshold (0.1 m/s, passed as `-vel_event 0.1`
+after the eighth argument of run_antiplane) and their resolution criterion
 (L_b/8, i.e. min(L_inf, L_b)/dx >= 8 for a/b >= 0.44), against the
 L_b/4, 1e-3 m/s runs:
 
-| a/b | W/L_inf | events per cycle, her settings | events per cycle, L_b/4 and 1e-3 m/s | CV, her settings / ours |
+| a/b | W/L_inf | events per cycle, their settings | events per cycle, L_b/4 and 1e-3 m/s | CV, their settings / ours |
 |---|---|---|---|---|
 | 0.5 | 8 | 1.00 | 1.00 | 0.000 / 0.000 |
 | 0.5 | 16 | 1.62 | 1.62 | 0.278 / 0.273 |
@@ -534,35 +534,35 @@ The event threshold and the resolution change the events per cycle by
 at most 0.08; the partial-rupture lengths measured at 0.1 m/s are
 shorter (e.g. 0.20 against 0.57 W at a/b 0.75, W/L_inf 8). All partial
 ruptures in these and the earlier runs are at most 0.67 W long,
-consistent with her energy-balance argument. Our aging-law values lie
-among her simulation points in her Figure 2b for W/L_inf up to 64 and at
-the low edge of them at 128 (an overlay on her figure, not included in
-the repository); the larger differences reported above were against her
-fitted estimate 0.45 (W/L_inf)^1/2, not against her simulations.
+consistent with their energy-balance argument. Our aging-law values lie
+among their simulation points in their Figure 2b for W/L_inf up to 64 and at
+the low edge of them at 128 (an overlay on their figure, not included in
+the repository); the larger differences reported above were against their
+fitted estimate 0.45 (W/L_inf)^1/2, not against their simulations.
 
-Her statement that the creeping-region extent does not change the mean
+Their statement that the creeping-region extent does not change the mean
 number of ruptures per cycle agrees with the a/b 0.5, W/L_inf 32 runs
 here, but not with the a/b 0.75, W/L_inf 16 runs (2.08 events per cycle
 with 1 W, 1.00 with 3 W); that pair lies close to the onset of partial
 ruptures and is a single run each, so it may be sensitive to the initial
 state, which has not been tested.
 
-Remaining differences from her setup: her Figure 2b combines many a/b
+Remaining differences from their setup: their Figure 2b combines many a/b
 and both values of b, while the runs here use b = 0.02 and a/b 0.5 to
-0.75; her results for large W/L_inf (Figures 3 and 4, a/b 0.75 up to
-W/L_inf 415) need about 5000 to 17000 cells at her resolution, beyond
+0.75; their results for large W/L_inf (Figures 3 and 4, a/b 0.75 up to
+W/L_inf 415) need about 5000 to 17000 cells at their resolution, beyond
 the dense single-core runs used here.
 
-## Her settings for the aging, slip and two-state slip laws (2026-11-17)
+## Their settings for the aging, slip and two-state slip laws (2026-11-17)
 
 `run_cattania_si.py [rundir] [maxcells] [ncycles] [laws]` runs the
-Cattania setup with the settings of her S1 for all three laws, keeping
+Cattania setup with the settings of their S1 for all three laws, keeping
 everything else the same: events above 0.1 m/s, cells with
 min(L_inf, L_b)/dx = 7.7 (`gen_antiplane.py --cmin 7.7`; two state
 variables keep G dc2/(b2 sigma)/32), b = 0.02 and 0.01
 (`gen_antiplane.py --b`), a/b = 0.3, 0.5, 0.625, 0.75 and W/L_inf = 1 to
 32, cost-ordered and restartable. `plot_cattania_si.py [rundir]` draws
-cattania_si.png (her Figures 2a, 2b and 4b, one column per law; circles
+cattania_si.png (their Figures 2a, 2b and 4b, one column per law; circles
 b = 0.02, diamonds b = 0.01) and writes cattania_si.txt.
 
 At the 0.1 m/s threshold the length above the threshold of a system-size
@@ -586,10 +586,10 @@ grid points; "none" up to the largest W/L_inf run):
 | 0.625 | 8 to 16 | 8 to 16 | none to 16 / 32 | none to 8 / 8 |
 | 0.75 | 4 to 8 | 8 to 16 | none to 16 / 16 | none to 8 / 8 |
 
-- Aging law: no events at W/L_inf 1 for any a/b and b (as in her Figure
+- Aging law: no events at W/L_inf 1 for any a/b and b (as in their Figure
   2a), periodic full ruptures from W/L_inf 2, and about 2 events per
   full-rupture cycle at W/L_inf 32 for all a/b and both b (1.94 to 2.06),
-  inside the range of her simulations (her Figure 2b has 2 events per
+  inside the range of their simulations (their Figure 2b has 2 events per
   cycle from about 8 to 100). The onset of partial ruptures moves to
   larger W/L_inf as a/b decreases (4 to 8 at a/b 0.75, b 0.02, to 16 to
   32 at a/b 0.3); b changes it only at a/b 0.75 (8 to 16 with b 0.01).
@@ -610,7 +610,7 @@ b.
 
 ## Extending the slip-law parameter space (`run_slip_space.py`, `plot_slip_space.py`)
 
-`run_slip_space.py` runs the Cattania setup with her S1 settings (as
+`run_slip_space.py` runs the Cattania setup with their S1 settings (as
 run_cattania_si.py) over any combination of laws, b, a/b, W/L_inf and,
 for two state variables, the ratios dc1/dc2 (`--rho`, default 0.048) and
 b2/b1 (`--b2b1`, default 0.84; both also new options of gen_antiplane.py),
@@ -665,7 +665,7 @@ an empty log.
 ## Final slip-law study (`run_slip_final`)
 
 `run_slip_final [np] [rundir]` runs `run_slip_space.py --plan final` (104
-runs, Cattania setup with her S1 settings) and writes the summary with
+runs, Cattania setup with their S1 settings) and writes the summary with
 plot_slip_space.py:
 
 - slip law, b 0.02, a/b 0.1, 0.2, 0.3, 0.4, 0.5, W/L_inf 16 to 256; a/b
@@ -729,7 +729,7 @@ were this deadlock; they can be rerun as they are.
 
 ## Final slip-law study: results (2026-12-12)
 
-All 104 runs of `run_slip_final` (Cattania setup with her S1 settings;
+All 104 runs of `run_slip_final` (Cattania setup with their S1 settings;
 table in slip_space.txt; single runs, 30 recurrence estimates each).
 W/L_inf interval in which partial ruptures begin (between grid points
 16, 32, 64, 128, 256), and the same in units of L_b = G dc/(b sigma)
@@ -780,7 +780,7 @@ W/L_inf interval in which partial ruptures begin (between grid points
 ## Regime diagrams for the three laws (`run_phase_diagram`)
 
 `run_phase_diagram [ncpus] [rundir]` runs everything needed for regime
-diagrams of the Cattania setup with her S1 settings, in the layout of her
+diagrams of the Cattania setup with their S1 settings, in the layout of their
 Figure 2a, for the aging law, the slip law and two state variables:
 W/L_inf = 1, 1.4, 2, 2.8, ... 512 (steps of about 2^(1/2)) against a/b =
 0.1, 0.2, 0.3, 0.4, 0.5, 0.625, 0.75, 0.875 with b = 0.02 (aging up to
@@ -991,12 +991,12 @@ This is eq. 12 of Cattania's (2019) Supporting Information. It is smallest at h 
 
     S_c/dc = 0.876 (2 pi g W/L_b)^(1/2),  g = Gc/(b sigma dc)
 
-i.e. her eq. 3 with a free-surface factor phi = 0.62. She gives 0.71 (minimum of
+i.e. their eq. 3 with a free-surface factor phi = 0.62. They give 0.71 (minimum of
 1.4 instead of 1.61 times the value without free surface). The likely reason,
 not confirmed, is that the elliptic integral was evaluated with k in place of k^2:
-this gives 1.43 at a crack length of 0.645 W (she states 1.4 at 0.65 W) and
-2.12 at 0.2 W, where her Fig. S3 shows about 2.15 and the exact value is
-2.36. With 0.62, her estimate for the events per cycle becomes about 0.39
+this gives 1.43 at a crack length of 0.645 W (they state 1.4 at 0.65 W) and
+2.12 at 0.2 W, where their Fig. S3 shows about 2.15 and the exact value is
+2.36. With 0.62, their estimate for the events per cycle becomes about 0.39
 (W/L_inf)^(1/2) instead of 0.45.
 
 **Plate motion since the last full rupture against S_c** (`load_slip.py`, medians per run of events
@@ -1128,15 +1128,15 @@ as with 15.4 cells (alternating since, run not finished), and from an alternatin
 where 15.4 cells alternate from event 21 on; alternating for 5 cycles from an alternating state (refine_checkpoint.py
 continues a run on other cells). The two-state sequence there depends on the starting state (other_starts.txt).
 
-**One-to-one comparison with Cattania (2019) Fig. 2a**, creeping part with a - b equal to b - a of the locked part as in her SI, section 6
+**One-to-one comparison with Cattania (2019) Fig. 2a**, creeping part with a - b equal to b - a of the locked part as in their SI, section 6
 (results in report/report.md, section 3.1):
 
-- Her L_inf is 1.32 times ours for mu 30 GPa, i.e. it contains 40 GPa. With her W in m and mu 30 GPa (her W/L_inf times 4/3 in our units) the
-  cycle times at a/b 0.75 agree with her Fig. S4 (W/L_inf 13: 2.38 yr, hers 2.29); with equal W/L_inf, for mu 30 or 40 GPa, they are 1.92 yr.
-  That her simulations have 30 GPa and only L_inf has 40 is inferred from this, not stated by her.
-- Her W in m, 75 of 88 cases finished: same kind of sequence in 69 of 73 with events, the other four at the onset; earthquakes per cycle within
+- Their L_inf is 1.32 times ours for mu 30 GPa, i.e. it contains 40 GPa. With their W in m and mu 30 GPa (their W/L_inf times 4/3 in our units) the
+  cycle times at a/b 0.75 agree with their Fig. S4 (W/L_inf 13: 2.38 yr, theirs 2.29); with equal W/L_inf, for mu 30 or 40 GPa, they are 1.92 yr.
+  That their simulations have 30 GPa and only L_inf has 40 is inferred from this, not stated by their.
+- Their W in m, 75 of 88 cases finished: same kind of sequence in 69 of 73 with events, the other four at the onset; earthquakes per cycle within
   25 percent in 28 of 36 cases with partial ruptures in both, median ratio 1.01.
-- The number of earthquakes per cycle jumps from 2 to more in her size interval in 4 of 9 series, one step earlier in 2 (b 0.02), one step
+- The number of earthquakes per cycle jumps from 2 to more in their size interval in 4 of 9 series, one step earlier in 2 (b 0.02), one step
   later in 3 (b 0.01). Shear wave speeds of 3000 and 1732 m/s do not change this where tested; the cause is open.
 - Scripts: bench_mu.sh and bench_cattania.sh (runs), bench_cattania.py (bench_cattania.txt, .png), bench_mu.py (bench_mu.txt: modulus, wave speed
   and cycle times), bench_variants*.sh and bench_variants.py (other settings, for equal W/L_inf and mostly a - b 0.005 in the creeping part).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 run_cattania_si.py [rundir] [maxcells] [ncycles] [laws ...]: the Cattania
-(2019) setup with the settings of her supporting text S1: earthquakes
+(2019) setup with the settings of their supporting text S1: earthquakes
 above 0.1 m/s (-vel_event 0.1), cells with min(L_inf, L_b)/dx = 7.7
 (gen_antiplane.py --cmin 7.7; for two state variables cells of at most
 L_inf/7.7),

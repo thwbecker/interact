@@ -1,7 +1,7 @@
 #!/bin/bash
 # bench_damp.sh ncpus bindir cs ...: the cases of bench_len40 that differ from Cattania (2019) Fig. 2a, with wave speed cs (m/s) in
 # the damping mu/(2 cs), a - b mirrored in the creeping part; runs in bench_test/cs<cs>, compared by bench_test.py. A wide range of
-# cs, to see if the damping, the only way b enters at equal a/b and W/L_inf, can give the difference between her two values of b
+# cs, to see if the damping, the only way b enters at equal a/b and W/L_inf, can give the difference between the two published values of b
 ncpus=$1
 bindir=$2
 shift 2

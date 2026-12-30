@@ -1,18 +1,10 @@
 #!/usr/bin/env python3
 """
-plot_phase_diagram.py [rundir ... | table.txt] [-o phase_diagram]
-[--progress F] [--two rundir ...]: regime
-diagrams of the Cattania setup for the aging law, the slip law and two
-state variables (b = 0.02), from the
-si_* run directories in rundir (plot_antiplane.stats) or from a table
-written by plot_slip_space.py (columns law b a/b W/Linf events full alpha
-CV nlen period). With several run directories the finished run with the most
-cells per min(L_inf, L_b) is used at each point. --progress F also uses runs that
-are not finished but have covered at least the fraction F of their length;
-they get an orange ring, and onsets that depend on them are marked with "*".
---two takes the runs with two state variables only from the directories that
-follow it (up to the next option), e.g. those matched to the slip law; give
-the other directories first.
+plot_phase_diagram.py rundir ... [--two rundir ...] [options]: regime diagrams for the aging law, the slip law and two state variables
+(b 0.02), from the si_* runs in the directories (antiplane.stats, check_runs.load). At each point the finished run with the most cells
+per min(L_inf, L_b) is used. --progress F also uses unfinished runs that have covered at least the fraction F of their length; they
+get an orange ring, and onsets that depend on them are marked with "*". --two takes the runs with two state variables only from the
+directories that follow it, e.g. those matched to the slip law. update_figures has the call for the report.
 
 --fd table adds the fully dynamic aging-law runs (fd_check/fd_table.py),
 --states file lists points where the sequence depends on the starting state.
@@ -42,7 +34,7 @@ W/L_b, all a/b of a law in one panel (colour: a/b), with the onset
 brackets as bars; if the onset of a law is set by one length scale, its
 curves and bars line up in that version.
 """
-import glob
+import argparse
 import math
 import os
 import sys
@@ -52,6 +44,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import antiplane as pa              # noqa: E402
+import check_runs as cr             # noqa: E402
 
 LAWS = (("aging", "aging law"), ("slip", "slip law"), ("two", "two state variables (slip law)"))
 
@@ -71,68 +67,47 @@ def read_all(srcs, progress=None):
     return res
 
 
-def two_dirs(args):
-    """take --two rundir ... out of args; None if not given"""
-    if "--two" not in args:
-        return None
-    i = args.index("--two")
-    j = i + 1
-    while j < len(args) and not args[j].startswith("-"):
-        j += 1
-    dirs = args[i + 1:j]
-    del args[i:j]
-    return dirs
-
-
 def read(src, progress=None):
+    """{(law, b, a/b, W/L_inf): statistics (check_runs.load)} of the runs in the directory src: finished ones, with progress also
+    those that have covered that fraction of their length"""
     res = {}
-    if src.endswith(".txt"):
-        for line in open(src).readlines()[1:]:
-            w = line.split()
-            if len(w) < 10:
-                continue
-            res[(w[0], float(w[1]), float(w[2]), float(w[3]))] = dict(
-                n=int(w[4]), nfull=int(w[5]), alpha=float(w[6]), cv=float(w[7]), nlen=int(w[8]), period=int(w[9]))
-        return res
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import check_runs as cr
-    for d in sorted(glob.glob(os.path.join(src, "si_*_b*_ab*_X*"))):
-        nm = os.path.basename(d)
-        law = nm.split("_")[1]
-        if not os.path.isdir(d) or ".failed." in nm:
-            continue
+    for d in cr.runs(src):
         try:
             s = cr.load(d, progress)
         except Exception as e:          # noqa: BLE001
-            print("%s: not read (%s)" % (nm, e), file=sys.stderr)
+            print("%s: not read (%s)" % (d, e), file=sys.stderr)
             continue
         if s is None:                   # not finished
             continue
         fl = cr.flags(s).split(",")
         s["coarse"] = any(f.startswith("coarse") for f in fl)
         s["short"] = "short" in fl
-        res[(law, float(nm.split("_b")[1].split("_ab")[0]), float(nm.split("_ab")[1].split("_X")[0]),
-             float(nm.split("_X")[1]))] = s
+        res[pa.run_key(d)] = s
     return res
 
 
 def coarse(s):
+    """under-resolved run"""
     return s.get("coarse", False)
 
 
 def unfinished(s):
+    """run that is still going on (--progress)"""
     return s.get("done", 1.0) < 1.0
 
 
 def short(s):
+    """run with events, none of which breaks the whole fault"""
     return s["n"] > 0 and s.get("short", False)
 
 
 def partial(s):
-    return s["n"] > 0 and not short(s) and np.isfinite(s["alpha"]) and s["alpha"] > 1.05
+    """run with partial ruptures, N > 1.05"""
+    return s["n"] > 0 and not short(s) and np.isfinite(s["alpha"]) and s["alpha"] > pa.N_PARTIAL
 
 
 def onsets(res, law, b):
+    """{a/b: (largest W/L_inf below the onset of partial ruptures, smallest with them, largest computed)}; None if there is none"""
     out = {}
     res = {k: v for k, v in res.items() if not coarse(v)}
     for ab in sorted(set(k[2] for k in res if k[0] == law and k[1] == b)):
@@ -163,6 +138,7 @@ XLIM = {"inf": (0.8, 1000), "b": (0.6, 1500), "nuc": (0.25, 700)}
 
 
 def style(a, mode):
+    """axes of a regime diagram"""
     a.set_xscale("log")
     a.set_xlim(*XLIM[mode])
     a.set_ylim(0.04, 0.94)
@@ -306,26 +282,18 @@ def compare(res, fd, both, fn):
 
 
 def read_fd(fn):
-    """table written by fd_check/fd_table.py"""
+    """fully dynamic runs in the table written by fd_check/fd_table.py, as read()"""
     r = {}
-    for line in open(fn):
-        w = line.split()
-        if line.startswith("#") or len(w) < 9:
-            continue
+    for w in pa.read_table(fn, 8):
         n, full = int(w[4]), int(w[5])
         r[("aging", 0.02, float(w[0]), float(w[1]))] = dict(n=n, nfull=full, alpha=float(w[6]), period=1, cv=float("nan"),
                                                             cells=float(w[2]), done=float(w[8]))
     return r
 
 
-def take(args, key):
-    """value of option key, removed from args; None if absent"""
-    if key not in args:
-        return None
-    i = args.index(key)
-    v = args[i + 1]
-    del args[i:i + 2]
-    return v
+def read_states(fn):
+    """points of other_starts.txt, where the kind of sequence depends on the starting state"""
+    return {(w[0], float(w[1]), float(w[2]), float(w[3])) for w in pa.read_table(fn, 3)}
 
 
 def collapse(res, mode, fn):
@@ -367,62 +335,49 @@ def collapse(res, mode, fn):
     fig.savefig(fn, dpi=150, bbox_inches="tight")
 
 
-def main():
-    args = [v for v in sys.argv[1:]]
-    if "-h" in args or "--help" in args:
-        sys.exit(__doc__)
-    out = "phase_diagram"
-    if "-o" in args:
-        i = args.index("-o")
-        out = args[i + 1]
-        del args[i:i + 2]
-    progress = None
-    if "--progress" in args:
-        i = args.index("--progress")
-        progress = float(args[i + 1])
-        del args[i:i + 2]
-    fdt = take(args, "--fd")
-    fd = read_fd(fdt) if fdt else {}
-    stf = take(args, "--states")
-    both = set()
-    if stf:
-        for line in open(stf):
-            w = line.split()
-            if len(w) > 3 and not line.startswith("#"):
-                both.add((w[0], float(w[1]), float(w[2]), float(w[3])))
-    two = two_dirs(args)
-    res = read_all(args if args else ["."], progress)
-    if two is not None:
-        res = {k: s for k, s in res.items() if k[0] != "two"}
-        res.update({k: s for k, s in read_all(two, progress).items() if k[0] == "two"})
-    if not res:
-        sys.exit("no runs found, no figures written")
-    draw(res, fd, both, "inf", out + ".png")
-    draw(res, fd, both, "b", out + "_Lb.png")
-    draw(res, fd, both, "nuc", out + "_Lnuc.png")
-    compare(res, fd, both, out + "_compare.png")
-    collapse(res, "nuc", out + "_collapse_Lnuc.png")
-    collapse(res, "b", out + "_collapse_Lb.png")
-    lines = ["%-6s %5s %6s %22s %22s %22s %8s" % ("law", "b", "a/b", "onset W/L_inf", "onset W/L_b", "onset W/L_nuc",
-                                                  "max X")]
+def onset_table(res):
+    """lines of <o>_onsets.txt; "*": rests on an unfinished run"""
+    lines = ["%-6s %5s %6s %22s %22s %22s %8s" % ("law", "b", "a/b", "onset W/L_inf", "onset W/L_b", "onset W/L_nuc", "max X")]
     for law, _ in LAWS:
         for b in (0.02, 0.01):
             for ab, (lo, hi, xm) in onsets(res, law, b).items():
-                r = ratio(ab)
-                q = xfac(ab, "nuc")
+                r, q = ratio(ab), xfac(ab, "nuc")
                 if hi is None:
-                    s1, s2, s3 = ("none up to %g" % xm, "none up to %.0f" % (xm * r), "none up to %.0f" % (xm * q))
+                    s1, s2, s3 = "none up to %g" % xm, "none up to %.0f" % (xm * r), "none up to %.0f" % (xm * q)
                 elif lo is None:
-                    s1, s2, s3 = ("at or below %g" % hi, "at or below %.0f" % (hi * r),
-                                  "at or below %.0f" % (hi * q))
+                    s1, s2, s3 = "at or below %g" % hi, "at or below %.0f" % (hi * r), "at or below %.0f" % (hi * q)
                 else:
-                    s1, s2, s3 = ("%g to %g" % (lo, hi), "%.0f to %.0f" % (lo * r, hi * r),
-                                  "%.1f to %.1f" % (lo * q, hi * q))
-                if any(x is not None and unfinished(res[(law, b, ab, x)]) for x in (lo, hi)) or \
-                        (hi is None and unfinished(res[(law, b, ab, xm)])):
+                    s1, s2, s3 = "%g to %g" % (lo, hi), "%.0f to %.0f" % (lo * r, hi * r), "%.1f to %.1f" % (lo * q, hi * q)
+                if any(x is not None and unfinished(res[(law, b, ab, x)]) for x in (lo, hi if hi else xm)):
                     s1 += "*"
                 lines.append("%-6s %5.2f %6.3f %22s %22s %22s %8g" % (law, b, ab, s1, s2, s3, xm))
-    open(out + "_onsets.txt", "w").write("\n".join(lines) + "\n")
+    return lines
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("dirs", nargs="+", help="directories with the runs")
+    p.add_argument("--two", nargs="+", metavar="dir", help="directories with the runs with two state variables (default: also dirs)")
+    p.add_argument("--progress", type=float, metavar="F", help="also unfinished runs that have covered this fraction")
+    p.add_argument("--fd", metavar="table", help="fully dynamic runs, fd_runs.txt")
+    p.add_argument("--states", metavar="file", help="points where the sequence depends on the starting state")
+    p.add_argument("-o", default="phase_diagram", metavar="name", help="output files (default phase_diagram)")
+    a = p.parse_args()
+    fd = read_fd(a.fd) if a.fd else {}
+    both = read_states(a.states) if a.states else set()
+    res = read_all(a.dirs, a.progress)
+    if a.two:
+        res = {k: s for k, s in res.items() if k[0] != "two"}
+        res.update({k: s for k, s in read_all(a.two, a.progress).items() if k[0] == "two"})
+    if not res:
+        sys.exit("no runs found, no figures written")
+    for mode, name in (("inf", ""), ("b", "_Lb"), ("nuc", "_Lnuc")):
+        draw(res, fd, both, mode, a.o + name + ".png")
+    compare(res, fd, both, a.o + "_compare.png")
+    for mode, name in (("nuc", "_Lnuc"), ("b", "_Lb")):
+        collapse(res, mode, a.o + "_collapse" + name + ".png")
+    lines = onset_table(res)
+    open(a.o + "_onsets.txt", "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 

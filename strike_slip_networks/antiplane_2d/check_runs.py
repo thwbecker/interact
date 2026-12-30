@@ -12,8 +12,9 @@ One directory: lists runs (all with --all) that need attention:
              the onset of partial ruptures at a/b 0.5 and 0.625 was too low
   coarse1    two state variables: fewer than 3 cells per L_b1 = G dc1/(b1
              sigma), the length of the first (short dc) state variable
-  short      no event reaches 0.9 W: the full ruptures of
-             plot_antiplane.stats are then relative to the longest event,
+  short      no event reaches 0.9 W or slips the surface (a full rupture
+             where the surface slip is known): the full ruptures of
+             antiplane.stats are then relative to the longest event,
              and events per cycle must not be read as full ruptures of W
 
 Two directories (e.g. slip_conv slip_space): compares runs of the same
@@ -31,34 +32,24 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import plot_antiplane as pa             # noqa: E402
-
-def option(d, key):
-    w = open(os.path.join(d, "run.opts")).read().split()
-    return float(w[w.index(key) + 1])
-
-
-def log_value(d, key):
-    """number after key in the log, None if absent"""
-    s = open(os.path.join(d, "rsf_solve.log")).read()
-    return float(s.split(key)[1].split()[0]) if key in s else None
+import antiplane as pa                  # noqa: E402
 
 
 def resolution(d):
     """cells per min(L_inf, L_b), cells per L_b1 (nan with one state
     variable) and the resolution flags, from params.txt, run.opts and
     rsf.dat"""
-    w = open(os.path.join(d, "params.txt")).read().split()
-    p = dict(zip(w[::2], w[1::2]))
-    ds = float(p["ds"])
-    s = dict(law=p["law"], cells=min(float(p["lscale"]), float(p["Lb"])) / ds, cells1=np.nan)
+    p = pa.params(d)
+    ds = p["ds"]
+    s = dict(law=p["law"], cells=min(p["lscale"], p["Lb"]) / ds, cells1=np.nan)
     if p["law"] == "two":
         b1 = float(open(os.path.join(d, "rsf.dat")).readline().split()[1])
-        s["cells1"] = option(d, "-shear_modulus") * option(d, "-dc") / (b1 * option(d, "-sigma_init")) / ds
+        s["cells1"] = pa.option(d, "-shear_modulus") * pa.option(d, "-dc") / (b1 * pa.option(d, "-sigma_init")) / ds
     return s["cells"], s["cells1"], coarse_flags(s)
 
 
 def coarse_flags(s):
+    """names of the resolution limits (see above) that a run does not meet"""
     f = []
     if s["cells"] < 5.9:
         f.append("coarse")
@@ -74,7 +65,7 @@ def in_progress(d, fmin):
     least the fraction fmin of its run length; None otherwise. As for a
     finished run, the first quarter of the full run length is discarded. The
     last event is left out, it may still be going on. Not cached."""
-    stop = log_value(d, "stop ")
+    stop = pa.log_value(d, "stop ")
     if stop is None:
         return None
     m = pa.read_monitor(d, (2,))
@@ -83,8 +74,8 @@ def in_progress(d, fmin):
     done = m[-1, 0] / stop
     if done < fmin:
         return None
-    p, r = pa._analyze(d)
-    k = r["on"] >= 0.25 * stop
+    p, r = pa.compute_events(d)
+    k = r["on"] >= pa.SKIP * stop
     k[-1:] = False
     return p, {q: r[q][k] for q in ("on", "ln", "nuc", "us")}, done
 
@@ -107,23 +98,41 @@ def load(d, progress=None):
     c, c1, _ = resolution(d)
     s.update(done=done, W=p["W"], ds=p["ds"], a=p["a"], b=p["b"], law=os.path.basename(d).split("_")[1].split("-")[0], cells=c, cells1=c1,
              longest=max(r["ln"]) / p["W"] if len(r["ln"]) else np.nan,
-             stop=log_value(d, "stop "), vth=log_value(d, "|v| = "))
+             surface=r.get("us") is not None and bool(np.any(np.nan_to_num(r["us"]) > pa.SURF_DC)),
+             stop=pa.log_value(d, "stop "), vth=pa.log_value(d, "|v| = "))
     return s
 
 
 def runs(rd):
+    """run directories in rd"""
     return [d for d in sorted(glob.glob(os.path.join(rd, "si_*_b*_ab*_X*"))) if os.path.isdir(d)
             and not d.endswith(".lock") and ".failed." not in d]
 
 
+def finest(dirs, laws=pa.LAWS, key=pa.run_key):
+    """{key(run directory): run directory} of the finished, resolved runs in dirs; of several at one point that with the finest cells"""
+    best = {}
+    for rd in dirs:
+        for d in runs(rd):
+            if os.path.basename(d).split("_")[1] not in laws or not pa.run_finished(d) or not os.path.exists(os.path.join(d, "rsf_catalog.dat")):
+                continue
+            cells, _, coarse = resolution(d)
+            k = key(d)
+            if not coarse and (k not in best or cells > best[k][0]):
+                best[k] = (cells, d)
+    return {k: v[1] for k, v in best.items()}
+
+
 def flags(s):
+    """all flags of a run read with load(), comma separated"""
     f = coarse_flags(s)
-    if s["longest"] < 0.9:
+    if s["longest"] < 0.9 and not s.get("surface"):
         f.append("short")
     return ",".join(f)
 
 
 def single(rd, everything):
+    """table of the runs in rd that need attention"""
     print("%-36s %6s %6s %7s %6s %6s %6s  %s" % ("run", "cells", "cells1", "longest", "events", "alpha", "period", "flags"))
     n = nf = 0
     for d in runs(rd):
@@ -140,6 +149,7 @@ def single(rd, everything):
 
 
 def pair(rd, ref):
+    """one line per run of rd, next to that of the same name in ref"""
     print("%-30s %5s %13s %13s %13s %9s %13s  %s" % ("run", "ratio", "events", "alpha", "CV", "period", "longest/W", ""))
     for d in runs(rd):
         name = os.path.basename(d)
@@ -152,7 +162,7 @@ def pair(rd, ref):
             print("%-30s not comparable: %s differ" % (name, ", ".join(bad)))
             continue
         few = max(s["n"], t["n"]) > 0 and not (np.isfinite(s["alpha"]) and np.isfinite(t["alpha"]))
-        same = (s["alpha"] > 1.05) == (t["alpha"] > 1.05) and not abs(s["alpha"] - t["alpha"]) > 0.1
+        same = (s["alpha"] > pa.N_PARTIAL) == (t["alpha"] > pa.N_PARTIAL) and not abs(s["alpha"] - t["alpha"]) > 0.1
         print("%-30s %5.2f %6i %6i %6.2f %6.2f %6.3f %6.3f %4i %4i %6.2f %6.2f  %s" %
               (name, t["ds"] / s["ds"], s["n"], t["n"], s["alpha"], t["alpha"], s["cv"], t["cv"], s["period"],
                t["period"], s["longest"], t["longest"], "few events" if few else "same" if same else "DIFFERENT"))

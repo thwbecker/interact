@@ -2,18 +2,18 @@
 """
 plot_cattania_space.py [rundir]: the Cattania (2019) setup for the
 aging law, the slip law and two state variables (slip law), from the
-runs of run_cattania_space.py, laid out after her figures:
+runs of run_cattania_space.py, laid out after their figures:
 
   row 1  W/L_inf against a/b, events per full-rupture cycle by colour
-         (her Figure 2a; white: no catalog events)
-  row 2  events per full-rupture cycle against W/L_inf with her estimate
-         0.45 (W/L_inf)^1/2 (her Figure 2b)
+         (their Figure 2a; white: no catalog events)
+  row 2  events per full-rupture cycle against W/L_inf with their estimate
+         0.45 (W/L_inf)^1/2 (their Figure 2b)
   row 3  coefficient of variation of all interevent times against
-         W/L_inf (her Figure 4b)
+         W/L_inf (their Figure 4b)
   row 4  survival function of rupture length / W for the a/b = 0.75 runs
-         (her Figure 3a; a/b 0.625 where 0.75 is missing)
+         (their Figure 3a; a/b 0.625 where 0.75 is missing)
 
-Events as in plot_antiplane.py (merged within one hour, first quarter
+Events as in ../antiplane.py (merged within one hour, first quarter
 discarded). Writes cattania_space.png and cattania_space.txt.
 """
 import glob
@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
-import plot_antiplane as pa  # noqa: E402
+import antiplane as pa  # noqa: E402
 
 LAWS = (("aging", "aging law"), ("slip", "slip law"), ("two", "two state variables, slip law"))
 ABCOL = {0.5: "C0", 0.625: "C1", 0.75: "C2", 0.875: "C3"}

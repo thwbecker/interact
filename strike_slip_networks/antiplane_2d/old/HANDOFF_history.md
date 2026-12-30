@@ -1,4 +1,5 @@
-Log up to 2026-12-26, superseded by ../HANDOFF.md where they differ. Scripts named here may now be in ../runs or ../old.
+Log up to 2026-12-29, superseded by ../HANDOFF.md where they differ. The names of scripts are those of the time: mklarge.py is now
+../map_state.py, late_events.py part of ../onset_quality.py, creep_test.py part of ../load_slip.py, plot_antiplane.py (functions) ../antiplane.py. Scripts named here may now be in ../runs or ../old.
 
 # Hand-off: regime diagrams of the 2-D antiplane fault for three evolution laws
 
@@ -390,7 +391,7 @@ for aging, attempts at theory; as .md and LaTeX, good enough to share with Catta
 
 - report/report.tex is the source, report/tex2md.py makes report.md from it, bench_text.tex holds the benchmark paragraph (interim numbers, to be
   replaced when bench_cattania.py has all runs). LaTeX only on walter: `latexmk -pdf report.tex` there. Do not install packages, ask.
-- cattania_fig2a.txt: 88 seismic simulations of her Fig. 2a, digitised. bench_cattania.sh reruns them: fix (a - b 0.005 in the creeping part) on
+- cattania_fig2a.txt: 88 seismic simulations of their Fig. 2a, digitised. bench_cattania.sh reruns them: fix (a - b 0.005 in the creeping part) on
   knox, mirror (b - a of the locked part) on smokey (32 cores, checked: same events as jackie). bench_cattania.py: table and figure.
   First 59 of 88 (fix): same class 49 of 54, the 5 others one size step from the onset.
 - onset_theory.py: S_n = S_full with measured g and L_n, no fitted constant: within a factor of about 2 for both laws. Worked out after the runs.
@@ -399,12 +400,12 @@ for aging, attempts at theory; as .md and LaTeX, good enough to share with Catta
 
 ### Benchmark, 14:20 (2026-12-25)
 - bench_fix 78 of 88 done, bench_mirror 73 of 88 (bench_cattania.txt updated). Same class: fix 67 of 73, mirror 63 of 69 cases with
-  events; all exceptions are one size step from an onset. N within 25 percent of hers: fix 26 of 35, mirror 22 of 31.
-- Open: she has N about 4 where we have 2 at a/b 0.225 (W/L_inf 62.8), 0.375 (80.6), 0.525 (46.1), 0.675 (41.9), all b 0.01, and 3
-  against 2 at 0.75 (52.4, b 0.02). Not a matter of counting: no two events within a day, exact FpFp cycles. Her symbols for b
+  events; all exceptions are one size step from an onset. N within 25 percent of theirs: fix 26 of 35, mirror 22 of 31.
+- Open: they have N about 4 where we have 2 at a/b 0.225 (W/L_inf 62.8), 0.375 (80.6), 0.525 (46.1), 0.675 (41.9), all b 0.01, and 3
+  against 2 at 0.75 (52.4, b 0.02). Not a matter of counting: no two events within a day, exact FpFp cycles. Their symbols for b
   were checked on the figure.
 - bench_variants.sh (jackie, bench_var/) changes one thing at a time for these five: starting state, cells, extent and friction of
-  the creeping part, b. Then `python3 bench_variants.py`. G, cs and the starting state are not given in her paper.
+  the creeping part, b. Then `python3 bench_variants.py`. G, cs and the starting state are not given in their paper.
 
 ### Benchmark, 20:20 (2026-12-25)
 - User: overall agreement of the systematics is sufficient; look for the cause of the remaining difference overnight.
@@ -416,7 +417,7 @@ for aging, attempts at theory; as .md and LaTeX, good enough to share with Catta
 
 ### Benchmark and a/b 0.2, 22:40 (2026-12-25)
 - N 2 here against about 4 (b 0.01): in between sizes (bench_var/sizes) show that ours also goes from 2 to 3 or 4, at larger W/L_inf:
-  0.225 90 to 105 (hers 31 to 63), 0.375 81 to 95 (41 to 81), 0.525 78 to 92 (24 to 46), 0.675 60 to 70 (22 to 42).
+  0.225 90 to 105 (theirs 31 to 63), 0.375 81 to 95 (41 to 81), 0.525 78 to 92 (24 to 46), 0.675 60 to 70 (22 to 42).
 - No change with starting state, b, coarse cells, rtol 1e-4 and 1e-6, a - b 0.0015 in the creeping part, or b 0.02 and 0.002 there
   (`--vs_b`, new in gen_antiplane.py; input files without it unchanged). fine and vsW2: 2 of 4 and 3 of 4 finished, no change.
   a - b 0.015 in the creeping part gives N 4 at a/b 0.375, 2 at the others. bench_variants4.sh: 0.03, 0.05, 0.15 (running).
@@ -427,19 +428,19 @@ for aging, attempts at theory; as .md and LaTeX, good enough to share with Catta
   cells (slip_profiles/cells/T0.2_512_c30.8, jackie, made by refine_checkpoint.py).
 
 ### Benchmark, 22:55 (2026-12-25)
-- Creeping part a - b 0.03, 0.05, 0.15 (b 0.01 cases): N 4 at a/b 0.225 (62.8) and 0.375 (80.6) as she has, still 2 at 0.525 (46.1) and
+- Creeping part a - b 0.03, 0.05, 0.15 (b 0.01 cases): N 4 at a/b 0.225 (62.8) and 0.375 (80.6) as they have, still 2 at 0.525 (46.1) and
   0.675 (41.9). bench_strong (all cases up to 1500 cells with 0.05): same class 43 of the 50 cases finished in all three sets, against
-  45 (0.005) and 44 (mirror); onsets move to larger W/L_inf and 0.75 (12.9) has full ruptures only, where she has 2 per cycle with 0.005.
+  45 (0.005) and 44 (mirror); onsets move to larger W/L_inf and 0.75 (12.9) has full ruptures only, where they have 2 per cycle with 0.005.
   So the friction of the creeping part changes N, but no single value tried explains the difference. The cause is open.
-- fine: 3 of 4 finished, vsW2: 4 of 4, no change. Not tested: other cell size in the creeping part only (she used twice the cell size
-  there and reports no effect), her time stepping, values of G and cs directly.
+- fine: 3 of 4 finished, vsW2: 4 of 4, no change. Not tested: other cell size in the creeping part only (they used twice the cell size
+  there and reports no effect), their time stepping, values of G and cs directly.
 - slip_fine_k 0.75, 128 finished with partial ruptures (30.8 cells): onset 90 to 128 confirmed. update_figures run 22:51; the two-state
   law at a/b 0.2 now shows no partial ruptures up to 512 (30.8 cells replace 15.4), see the runs from the other starts below 22:40.
 
 ### Benchmark, 00:30 (2026-12-26)
-- b 0.01, creeping part a - b 0.05 (bench_strong, bench_var/sizes50): N goes from 2 directly to 4, as in her Fig. 2a (3 occurs only with 0.005),
-  between W/L_inf 31 and 63 (a/b 0.225; hers 31 to 63), 41 and 81 (0.375; hers 41 to 81), 55 and 65 (0.525; hers 24 to 46), 50 and
-  60 (0.675; hers 22 to 42). With 0.005: 90 to 105, 81 to 95, 78 to 92, 60 to 70. The remaining offset is at least a factor 1.2
+- b 0.01, creeping part a - b 0.05 (bench_strong, bench_var/sizes50): N goes from 2 directly to 4, as in their Fig. 2a (3 occurs only with 0.005),
+  between W/L_inf 31 and 63 (a/b 0.225; theirs 31 to 63), 41 and 81 (0.375; theirs 41 to 81), 55 and 65 (0.525; theirs 24 to 46), 50 and
+  60 (0.675; theirs 22 to 42). With 0.005: 90 to 105, 81 to 95, 78 to 92, 60 to 70. The remaining offset is at least a factor 1.2
   at 0.525 and 0.675. The onset of partial ruptures fits worse with 0.05 (22:55), so this is not an explanation by itself.
 - fine and vsW2 finished for all four b 0.01 cases: no change.
 - Two-state law, a/b 0.2, W/L_inf 512, 30.8 cells, from the alternating state: still alternating after 3 cycles (not finished), full only
@@ -459,27 +460,151 @@ for aging, attempts at theory; as .md and LaTeX, good enough to share with Catta
   and README updated and compiled.
 - Still running: bench_fix 0.75 (416), 0.9 (66.7); bench_mirror 0.75 (213, 416), 0.9 (66.7); slip_fine_l; FD 0.2 at 80; dense variants 0.75 (52.4).
 
-### Cattania comparison reassessed from her SI, 07:45 (2026-12-26)
-- MISSED BEFORE: SI section 6 (p. X-11): "All simulations were run with (a-b)_vs = (b-a)_vw". bench_mirror is her setup, bench_fix is not. The
-  "not clear" passage and the question about the creeping part in report.tex/bench_text.tex are wrong; bench_strong (a-b 0.05) is not her setup.
-- L_inf in her Fig. S2 (and 20.5 m in Fig. 1c, W 66 m at W/L_inf 3.2) is 1.32 times ours: modulus 40 GPa in the length. Either she ran with 40 GPa
-  (bench_mu40) or the runs have an antiplane modulus of 30 and the length uses mu/(1 - nu) or similar (bench_len40: her W/L_inf times 4/3).
-  First 50 cases: len40 fits better in class and in cycle time (a/b 0.75, W/L_inf 13: 2.38 yr, hers 2.4, before 1.92); mu40 changes nothing.
+### Cattania comparison reassessed from their SI, 07:45 (2026-12-26)
+- MISSED BEFORE: SI section 6 (p. X-11): "All simulations were run with (a-b)_vs = (b-a)_vw". bench_mirror is their setup, bench_fix is not. The
+  "not clear" passage and the question about the creeping part in report.tex/bench_text.tex are wrong; bench_strong (a-b 0.05) is not their setup.
+- L_inf in their Fig. S2 (and 20.5 m in Fig. 1c, W 66 m at W/L_inf 3.2) is 1.32 times ours: modulus 40 GPa in the length. Either they ran with 40 GPa
+  (bench_mu40) or the runs have an antiplane modulus of 30 and the length uses mu/(1 - nu) or similar (bench_len40: their W/L_inf times 4/3).
+  First 50 cases: len40 fits better in class and in cycle time (a/b 0.75, W/L_inf 13: 2.38 yr, theirs 2.4, before 1.92); mu40 changes nothing.
   bench_mu.sh, bench_mu.py (bench_mu.txt); gen_antiplane.py has --mu, --cs. The larger cases (N 4 against 2) decide.
-- Her Fig. S3 solid curve is reproduced within 0.02 at 11 crack lengths with k passed as the parameter k^2 of the elliptic integral: phi 0.62, not 0.71.
+- Their Fig. S3 solid curve is reproduced within 0.02 at 11 crack lengths with k passed as the parameter k^2 of the elliptic integral: phi 0.62, not 0.71.
 - To do: len40 above 2000 cells; bench_cattania.py, bench_text.tex, Table n4, abstract, conclusions, README.
 
 ### 08:05 (2026-12-26)
 - FD a/b 0.2, W/L_inf 80 finished (22 events, 17 full): onset 64 to 80 confirmed; fd_runs.txt, figures updated, asterisk removed in report.tex.
 - bench_mu.txt, 59 cases: same class 53 (len40), 49 (mirror), 48 (mu40). N 4 against 2: len40 repairs a/b 0.375 (80.6) only, not 0.225 (62.8) or
-  0.525 (46.1), and gives 4 at 0.15 (76.5) where she has 2. mu40 has more radiation damping relative to b sigma and N 4 at 0.3 (101), 3.5 at 0.525 (91.6).
-- Running on jackie: bench_mu.sh len40 with up to 14000 cells, len40_cs3000 and len40_cs1732 (her c_s is not stated; damping mu/(2 cs)).
+  0.525 (46.1), and gives 4 at 0.15 (76.5) where they have 2. mu40 has more radiation damping relative to b sigma and N 4 at 0.3 (101), 3.5 at 0.525 (91.6).
+- Running on jackie: bench_mu.sh len40 with up to 14000 cells, len40_cs3000 and len40_cs1732 (their c_s is not stated; damping mu/(2 cs)).
 - report.tex: 1.3774 L_b explained, creeping part and phi corrected. Not yet rebuilt: benchmark section, table n4, abstract, conclusions wait for these runs.
 
 ### 10:00 (2026-12-26): Cattania comparison redone
 - c_s 3000 and 1732 m/s (len40): N unchanged at the 2/4 cases tested, class 54 and 53 of 57 against 53. Damping is not the reason there.
-- Reading adopted: her W in m with 30 GPa in the runs, 40 GPa only in L_inf (mu/(1-nu), nu 0.25, would give 40). Inferred, not stated by her. Cycle
+- Reading adopted: their W in m with 30 GPa in the runs, 40 GPa only in L_inf (mu/(1-nu), nu 0.25, would give 40). Inferred, not stated by their. Cycle
   times at a/b 0.75 agree at the five sizes finished. bench_cattania.py now uses bench_len40 (main) and bench_mirror; bench_fix is no longer used.
-- len40, 75 of 88: class 69 of 73, N 28 of 36. N jumps from 2 to more in her interval in 4 of 9 series, earlier in 2 (b 0.02), later in 3 (b 0.01). Open.
+- len40, 75 of 88: class 69 of 73, N 28 of 36. N jumps from 2 to more in their interval in 4 of 9 series, earlier in 2 (b 0.02), later in 3 (b 0.01). Open.
 - Running: 8 len40 cases on jackie, mirror 0.75 (213, 416), 0.9 (66.7) on smokey. Not started (above 14000 cells): len40 0.75 (213, 416), 0.825 (97.3),
   0.9 (33, 66.7). When they finish: bench_cattania.py, bench_mu.py, counts in bench_text.tex, abstract, conclusions, README.
+
+# Log of 2026-12-26 to 2026-12-29
+
+## Remaining differences from Cattania (2019), under test since 2026-12-26 11:00
+
+- Differences (their W in m, our N): onset one step earlier here at a/b 0.15, 0.3, 0.525, 0.675; change from 2 to more earthquakes per cycle earlier at
+  0.15, 0.3 (b 0.02), later at 0.225, 0.525, 0.675 (b 0.01). For equal a/b and W/L_inf, b enters our equations only through the damping.
+- Not the reason: merging of events (0 s to 1 h), wave speed where tested, a different length for one b (L_inf in their Fig. S2 has 40 GPa for both b).
+- Slow transients here: a/b 0.3, W/L_inf 12.5 has full ruptures only after 14 events (as theirs); 0.675, 41.9 drifts from 3 to 2 (theirs 4).
+- a - b 0.01 in the creeping part of all cases gives theirs at 0.225 (62.8) and 0.675 (10.7), but not a better agreement overall.
+- Running: runs/bench_test.sh (sets swap, ab0.005, ab0.02, ab0.05 on knox; ic3, vsW2 on smokey) -> bench_test.py; runs/bench_sizes.sh (sizes in between, jackie)
+  -> bench_sizes.py. The symbols at b 0.01 in Fig. S2 have L_inf up to 7 percent apart within one a/b (11.1 to 12.0, 24.2 to 24.7, 82 to 90 m), so their a may
+  not be exactly that of the series: not tested.
+
+### Test started 2026-12-26 14:18: one creeping part for all cases
+Seen in bench_test (three classes: full ruptures only, up to 2.5, more than 2.5 per cycle; cases above 5 L_inf finished so far):
+a - b 0.005 in the creeping part gives their class in 21 of 21 cases at b 0.02 (17 with the mirrored value), 16 of 21 at b 0.01;
+a - b 0.02 in 14 of 21 at b 0.02 and 19 of 21 at b 0.01 (16 mirrored). Picked after seeing the results, from four values per b.
+A single creeping part with a 0.025 would have a - b 0.005 at b 0.02 and 0.015 at b 0.01. It contradicts SI "(a-b)vs = (b-a)vw",
+except at a/b 0.75, b 0.02, the case given in the main text.
+Prediction, written before the runs: `runs/bench_creep.sh` with 0.005 at b 0.02 (a/b 0.15@150,297; 0.3@204; 0.6@133; 0.9@8.13,16.6,
+none of them used above) and 0.015 at b 0.01 (all up to 5000 cells) agrees better with their N than bench_len40 on the same cases.
+0.525@46.1 and 0.675@41.9 (theirs 4, here 2) are not repaired by any a - b tried. `fine` (15.4 cells, to 5400 cells) started on knox and `vsW2` up to 5400 cells on smokey at 17:15.
+Interim 17:15: b 0.01 with 0.015: full/partial class 31 of 31 (29 mirrored), rms of ln N 0.323 (0.409); not independent, since 0.01
+and 0.02 had been seen. New cases at b 0.02 with 0.005: 0.15@150 2.97 (theirs 3.53, mirrored 3.51), 0.9@8.13 1.20 (theirs 1.43, mirrored
+1.46): both slightly worse than mirrored. Four of the six still running.
+19:55: 0.3@204 (0.005) 4.00, theirs 3.91, mirrored 4.00. `fine`: onsets at 0.15, 0.525, 0.675 unchanged, 0.225@62.8 goes from 2.00 to 3.96 (theirs
+3.91): cases next to a change depend on the cell size. Their event threshold (0.1 m/s) is ours. Started on jackie: `runs/bench_num.sh`
+abshift (bench_abshift.py) and rtol6 (bench_test.py), log bench_num.log.
+2026-12-27 01:30: rtol 1e-6, 15.4 cells and a/b +-0.015 at the same W remove none of the onset differences at 0.15, 0.525, 0.675, and
+0.525@46.1 stays at 2; 0.675@41.9 is 3.05 with a/b 0.66. Against one creeping part: 0.375@164 with 0.015 gives 7.85 (theirs 4.02,
+mirrored 4.00). Started: `runs/bench_damp.sh`, wave speed 346 to 34640 m/s (damping 10 to 0.1 times ours) for the nine cases that
+differ (bench_damp_jackie.log, bench_damp_knox.log).
+02:15: damping 10 to 0.1 times ours does not explain the differences either; early cycles (bench_early.py) neither, except 0.675@41.9, which
+has 3 per cycle for the first 7 to 17 cycles. Report section 3.1 and README updated. Still to add: 0.6@133, 0.15@297, 0.9@16.6 with 0.005,
+rest of vsW2.
+02:45: cells twice as large in the creeping part (gen_antiplane.py --vs_cell 2, set vscell2): no difference removed except 0.3@12.5; 0.675@41.9
+3.00. One creeping part, new cases at b 0.02: 0.6@133 3.00 (theirs 3.91, mirrored 3.46); 0 of 4 closer to theirs than mirrored, 3 further away:
+the prediction failed. bench_len40: 83 of 88 finished; 0.825@47.7 2.15 (theirs 4.02) is a tenth case that differs, not tested further.
+02:50: runs/bench_tenth.sh on jackie: 0.825@47.7 with six of the changes (bench_tenth.log).
+05:20: vscell2 complete (68 cases, class 65, bench_len40 64). Started runs/bench_dense.sh (knox) and runs/bench_tenth_h.sh (jackie, knox).
+05:30: dense against H-matrix: 0.3@101 3.94 and 3.94, 0.675@41.9 2.44 and 2.38, so the table of tests is not affected; larger cases of the control still computing.
+07:38: stopped the six dense runs of 0.825 (47.7) (runs/bench_tenth.sh, superseded by bench_tenth_h.sh), agreed; files kept in bench_test/<set>. bench_test/dense complete.
+07:45: bench_len40 0.825@97.3 done, 3.49 (theirs 4.04): 84 of 88 finished, class 78 of 82, N 34 of 45. Report and README updated, report built.
+09:25: tenth case 0.825@47.7 (theirs 4.02, here 2.15): ab0.005 3.87, ab0.01 4.48, ab0.02 4.00; ic2 2.15, rtol6 2.12, vscell2 2.09: only the
+creeping part changes it. 0.9@33 3.06 (theirs 4.14), jump in their interval. 0.15@297 with 0.005 3.96 (theirs 4.14, mirrored 5.00). vsW2 0.45@125 4.00.
+13:00: vsW2 complete: 0.15@150 4.00 (theirs 3.53, W 3.51), 0.375@164 4.00; fixes 0.225@62.8, 0.3@12.5, 0.525@11.6, loses partial ruptures at 0.45@15.6 and 0.6@8.2; class 65 of 69 (64 of 68). In report.
+21:20: bench_len40 0.75@213 done: 6.96 (theirs 7.12), cycle 11.54 yr (theirs 11.27 to 13.10): 86 of 88, class 80 of 84, N 35 of 47. Left: ab0.005 0.9@16.6 on knox (93 percent). Then the final report and the email.
+03:00: ab0.005 0.9@16.6 2.29 (theirs 2.40, mirrored 2.00). Six new cases at b 0.02: 3 further, 1 equal, 2 closer. All benchmark runs done, final report built.
+2026-12-28: Gu et al. (1984) and Becker (2000) read, in papers/, cited. Becker eq. 10 lacks a plus sign before the root in print; gen_antiplane.py and ode_2sv_rsf have it right
+(checked against Gu eq. 12b and Table 1 and eigenvalues). All 114 two-state runs: critical stiffness and fracture energy equal to the one-state slip law.
+SEAS paper (Erickson et al., 2020) in papers/, cited. BP1-QD over 3000 yr 78.34 yr (the 78.2 quoted before was the second interval of a short run); BP2-QD 21 events as
+Cattania's code (bench_seas.txt). READMEs of the repository updated, rsf_solve_help.txt regenerated; fully_dynamic/docs left to the session working there.
+
+## Runs and results of 2026-12-28 and 2026-12-29
+
+Started 2026-12-28 19:42, to close the gaps named in the review of the report before it is sent out:
+- jackie, runs/mixed_law.sh (mixed_*.log): different evolution laws in the locked and creeping part, mixed_as_* (locked aging, creeping slip, all
+  a/b), mixed_sa_* (locked slip, creeping aging, a/b 0.5), each for a - b 0.0015, 0.005, 0.015. Controls: creep_*. Read with onsets_of.py.
+- jackie, since 08:27: review_slip, slip law a/b 0.875, W/L_inf 32 and 45 (onset predicted at 59 for beta 1, 26 for beta 1.5; partial if N > 1.05).
+- smokey, runs/start_states.sh (start_states*.log): largest size with full ruptures only, started from an alternating state, as long as the standard runs.
+  "p" in the name: the state before a partial rupture of the source.
+- smokey, runs/long_aging.sh: aging law on both sides of each onset, three times as long.
+- knox, fd_check/long.sh (fd_check/long.log): both sides of the FD onsets, three times as long. a0.3_45_c15v1long is done: 44 full ruptures after the first
+  quarter, so the onset there is 45 to 64, not 38 to 45 (one early partial rupture).
+- knox, runs/fine_slip_0.3_0.4.sh (slip_fine_n.log): slip law 0.3@362, 0.4@256 with 30.8 cells from the standard start, starts when cores are free.
+- smokey, start_states.sh ... fine: queued behind the other two (start_states_fine.log).
+Results 2026-12-28 23:00: long_aging leaves the seven onsets done (a/b 0.1 to 0.75) as they are. Alternating start: aging returns to full only at all eight
+  a/b. FD long: 0.4 (32 to 38), 0.5 (23 to 27), 0.625 (13.5 to 16), 0.75 (9.5 to 11) confirmed. mixed_as_0.005 is one (a/b 0.1, 0.5) or two steps (0.2, 0.3,
+  0.4, 0.625, 0.75) above the one-law aging onset, a factor of 1.2 to 1.4 between the interval centres; mixed_sa a/b 0.5: 64 to 90, 152 to 181, 90 to 128 for 0.0015, 0.005, 0.015 (one law: 128 to 152, 181 to 215, 128 to 152).
+  Stopped at 22:56, far above the onset, to free cores: mixed_sa_0.0015 256, mixed_sa_0.015 215 and 256 (FAILED in the logs, files kept).
+  2026-12-29 01:13: mixed_as_0.0015 and 0.015 run side by side (mixed_as_rest.log), mixed_law.sh changed accordingly. Slip law 0.4 at 256 partial also with 30.8
+  cells; slip law 0.875 at 32 full ruptures only.
+  03:50: slip law 0.875: full only at 32, partial at 45 (half finished, period of 4: FFFp): onset 32 to 45. Alternating start: slip law 0.2, 0.3, 0.4 full only.
+  slip_fine_n: 0.3 at 362 and 0.4 at 256 partial with 30.8 cells. analyze() leaves out the first quarter; count early events from rsf_catalog.dat.
+  report.tex has markers ...PENDING where runs are missing; none may be left when it is sent.
+  2026-12-29 05:25: FD a/b 0.2 at 64 (15.4 cells), full only in the standard run after the first quarter (16 events), has partial ruptures at 0.38 and 0.41 of the
+  long run (42 percent done): onset 54 to 64 or 64 to 80, open. Started on knox: fd_check/new_a0.2_54_c8v1long. FD 0.1 at 45: 36 of 36 full (long, done).
+  Locked aging, creeping slip, a - b 0.0015: 0.875 full only up to 13.5; only 0.75 at 54 still runs. Slip law 0.5 at 181, alternating start, 30.8 cells:
+  one partial rupture, then full only (11 percent done).
+  05:20: jackie, runs/long_creep.sh (long_creep.log; creep_long_0.0015, creep_long_0.015): both sides of the aging-law onsets of Table tab:vs, three times as long.
+  08:25: long_creep done, no onset changes (onset_quality.txt now uses these runs). long_aging 0.875 at 8 done, 41 full only; 9.5 still runs. All mixed_as sets done.
+  The user holds the report until the morning of 2026-12-30.
+  08:33: jackie, runs/mixed_check.sh sets (mixed_check.log: mixed_long_*, mixed_fine_*) and start (mixed_start.log): tests of Table tab:mixed. mixed_fine_0.015
+  done: a/b 0.3 partial at 16, full only at 19, partial at 23 also with 30.8 cells. knox: fd_check/a0.75_16_c15v1long (partial ruptures end at a third of the run).
+  08:45: audit of the report by a reader without the conclusions; 23 findings, corrected in report.tex, bench_text.tex, bench_app.tex, README.md.
+- 10:50: starting-state tests with two laws done (mixed_start): a - b 0.015, a/b 0.3, W/L_inf 16 has full ruptures only from the full state of 19, alternation from the
+  standard start; the sizes with full ruptures only above the onset (19; 23 and 27 at a - b 0.0015, a/b 0.75) stay full from both kinds of start. One law, aging: a/b 0.625 at 9.5
+  also has both (start_states/aging_0.625_9.5_above*; alternation from the standard start), 11 only alternation. Running: `runs/mixed_check.sh onsets 4` (jackie, mixed_onsets.log),
+  `runs/start_states.sh ... above` and `... creep` (knox, start_above.log, start_creep.log), long_aging_fine 0.625@9.5 with 30.8 cells (jackie).
+  Report: STARTPENDING2 and MIXSTARTPENDING mark the sentences to be rewritten.
+- 12:35: starting-state tests of all onsets done (sequences: next line when a table is written). Both sequences next to an onset: one law, aging: a/b 0.625, 0.875 at a - b 0.005;
+  0.2, 0.4, 0.625 (upper side full from a full state) and 0.875 (lower side alternating from an alternating state) at 0.015; none of six at 0.0015. Two laws: 0.1, 0.4 at 0.005;
+  0.1, 0.2, 0.3, 0.4, 0.625 at 0.015. Two laws, a - b 0.0015, a/b 0.75, W/L_inf 23: FFFp repeating with 30.8 cells, full only with 15.4 (80 events); 27 full with both.
+  The aging onsets had never been run with 30.8 cells. Running: `runs/fine_onsets.sh one` and `two` (jackie, fine_one.log, fine_two.log), `runs/mixed_check.sh next` (mixed_next.log),
+  `runs/start_states.sh ... next` (knox, start_next.log). Then rewrite section 3 "Starting state", the two-law paragraph, table captions, abstract and conclusions.
+- 13:20: FD: new_a0.875_11_c8v1long done, FFp to the end. new_a0.2_54_c8v1long done: 2 partial of 61 (0.54, 0.71 of the run), N 1.047: just below the limit, "any partial" would put the
+  onset below 54. Started new_a0.2_54_c15v1long (knox, 8 threads, about a day). a0.2_64_c15v1long at 57 percent: partial ruptures recur, so 64 is the partial side: onset 54 to 64
+  by N. Expected left at 13:15: 0.3@64 3 h, 0.75@16 9 h, 0.2@64 13 h, 0.1@64 48 h, 0.2@80 63 h. mixed_finer 23 about 17:30.
+- 13:20: `start_table.py` (start_table.txt) summarises all starting-state runs; report sections "Starting state" (new table), two laws, abstract, conclusions and README rewritten.
+  Left: FINER23PENDING (mixed_finer_0.0015, 61.6 cells), cell check of the onsets (fine_aging_*, fine_mixed_*; a - b 0.005 done for seven a/b, no change). New for git: start_table.py,
+  start_table.txt, runs/fine_onsets.sh.
+- 17:00: a/b 0.75, a - b 0.015: onset 13.5 to 16 (30.8 and 61.6 cells, 90 recurrence estimates), and 16 stays full from full ruptures: 7 of 22 one-law series have both. tab:vs, tab:start, README changed;
+  first_events.py, update_figures, onset_quality.py now read the fine_aging_* sets (not yet rerun: first_events.py, update_figures, late_events.py; do so when fine_aging_0.0015 0.875 is in).
+  Two laws, a - b 0.015, a/b 0.1: with 30.8 cells 23 and 27 are partial from full ruptures as well: not a series with both states; 6 of 17 after the runs below. Started:
+  jackie `runs/mixed_check.sh fine_all 8` (mixed_fine_all.log; 3 at a time since 16:50, xargs -USR1 raises it) and smokey `runs/start_states.sh ... fine_all` (start_fine_all.log): all starting-state tests
+  with 30.8 cells; then start_table.py, tab:start and text (5 places: abstract, starting state, two laws, conclusions, README) for 30.8 cells.
+  jackie `runs/fine_lower.sh slip`, knox `runs/fine_lower.sh two` (fine_lower_slip.log, fine_lower_two.log): largest full-only sizes of the slip and two-state law with 30.8 cells, 3 to 9 h each.
+- 16:15: cell check of the one-law and two-law aging onsets with 30.8 cells: a - b 0.005 complete (8 of 8, both laws all but 0.875 with two laws, running), a - b 0.015 two laws 7 of 7 unchanged,
+  one law 7 of 8 unchanged; **a/b 0.75, a - b 0.015: alternation at 16 with 30.8 cells, full only with 15.4 (also three times longer)**: onset below 16, tab:vs has to change. Running: knox, `runs/fine_onsets.sh next`
+  (fine_aging_0.015_next: 9.5, 11, 13.5 with 30.8 cells; finer_aging_0.015: 16 with 61.6; fine_next_knox.log); jackie, `... long` (fine_aging_long_0.015, 16, 90 recurrence estimates);
+  smokey, `runs/start_states.sh ... cells` (start_cells.log). fine_aging_0.0015 half done. The lock of run_phase_diagram.py is per host: never two hosts on one directory
+  (finer_aging_0.015/*.failed.1 is a duplicate stopped after a minute). mixed_finer 23 with 61.6 cells: FFFp to the end, as with 30.8. FD 0.3 at 64 long done: 22 partial of 58, onset 45 to 64 stays.
+- 10:50: `report_checks.py` (report_checks.txt): error of K, time of afterslip, merging of events; the statement that merging changes almost no case was wrong and is corrected. New for git: report_checks.py, report_checks.txt.
+onset_quality.py lists what each onset rests on (events, late partial ruptures, cells); FD a/b 0.1 at 64 has none in the last quarter either.
+Done: two-state law a/b 0.5, W/L_inf 215: partial ruptures, onset 181 to 215 as for the slip law. creep_work.py: g changes little with a - b of the
+creeping part. late_events.py: the quasi-dynamic onsets hold to the end of the runs. -state_law_file (rsf_solve) with one law gives the same catalogs as -state_law.
+When done: fd_check/fd_table.py, update_figures, first_events.py, late_events.py, onsets_of.py, then the report (Tables 6 to 8, sections 4, 5.2, open points).
+
+Nothing of the benchmark is running.
+
+bench_len40 has the hmmvp H-matrix (1e-3) above about 2000 cells, the sets of bench_test have the dense matrix; bench_test/dense separates the two.
+Not run: bench_len40 0.75 (416) and 0.9 (66.7), about 43000 cells each. Stopped on 2026-12-26 (FAILED in the logs), files and checkpoints kept:
+bench_fix and bench_mirror 0.75 (416) and 0.9 (66.7), not used in the report.

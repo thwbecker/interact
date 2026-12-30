@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 bench_sizes.py: earthquakes per cycle against W/L_inf (as given by Cattania) in the runs of runs/bench_sizes.sh together with
-bench_len40, and hers (cattania_fig2a.txt); last column: second half of the run only. Writes bench_sizes.txt
+bench_len40, and the published ones (cattania_fig2a.txt); last column: second half of the run only. Writes bench_sizes.txt.
 """
 import os
 import sys
@@ -11,43 +11,36 @@ import numpy as np
 
 warnings.simplefilter("ignore")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import plot_antiplane as pa             # noqa: E402
-import plot_phase_diagram as ppd        # noqa: E402
+import bench_common as bc           # noqa: E402
+import plot_phase_diagram as ppd    # noqa: E402
+
+NEW = "bench_test_sizes"
 
 
 def second_half(d):
-    q = pa.params(d)
-    on, ln, en = [], [], []
-    for r in np.loadtxt(d + "/rsf_catalog.dat", ndmin=2):
-        if on and (r[1] - en[-1]) * pa.YR < 3600:
-            ln[-1] = max(ln[-1], r[4] * q["ds"])
-            en[-1] = max(en[-1], r[2])
-            continue
-        on.append(r[1])
-        ln.append(r[4] * q["ds"])
-        en.append(r[2])
-    on = np.array(on)
-    f = pa.full_ruptures(q, dict(ln=np.array(ln), us=pa.surface_slip(d, q, on)))
-    i = np.where(f & (on >= on[-1] / 2))[0]
+    """events per full rupture between the first and the last full rupture in the second half of the run, nan with fewer than two"""
+    on, full = bc.full_times(d)
+    i = np.flatnonzero(full & (on >= on[-1] / 2))
     return (i[-1] - i[0]) / (len(i) - 1) if len(i) > 1 else np.nan
 
 
-her = {}
-for line in open("cattania_fig2a.txt"):
-    if line[0] != "#":
-        w = [float(q) for q in line.split()]
-        her[(w[0], w[1], float("%.4g" % (w[2] * 4 / 3)))] = w[3]
-res = {}
-for s in ("bench_len40", "bench_test_sizes"):
-    for (law, b, ab, x), v in ppd.read(s).items():
-        d = "%s/si_aging_b%g_ab%g_X%g" % (s, b, ab, x)
-        res[(ab, b, x)] = (v["n"] / v["nfull"] if v["nfull"] else np.nan, second_half(d) if v["nfull"] else np.nan)
-use = sorted(set(k[:2] for k in ppd.np.loadtxt("bench_test_sizes/list.txt").tolist() for k in [tuple(k)]))
-with open("bench_sizes.txt", "w") as f:
-    f.write("#  a/b    b  W/L_inf  Cattania  this study  second half\n")
-    for ab, b in use:
-        for k in sorted(set(q for q in list(res) + list(her) if q[:2] == (ab, b) and q[2] > 5)):
-            f.write("%6g %4g %8.3g %9s %11s %12s\n" % (ab, b, k[2] * 0.75, "%.2f" % her[k] if k in her else "",
-                    *(("%.2f" % v for v in res[k]) if k in res else ("-", "-"))))
-        f.write("\n")
-print(open("bench_sizes.txt").read())
+def main():
+    # by W/L_inf in our units, as the sizes in between are not in the figure
+    pub = {(k[0], k[1], bc.run_size(k, bc.SAME_W)): n for k, n in bc.published().items()}
+    num = {}
+    for rd in ("bench_len40", NEW):
+        for (_, b, ab, x), s in ppd.read(rd).items():
+            case = (ab, b, x)
+            num[case] = bc.events_per_cycle(s), second_half(bc.run_dir(rd, case, 1.0)) if s["nfull"] else np.nan
+    out = ["#  a/b    b  W/L_inf  Cattania  this study  second half"]
+    for series in sorted(set(tuple(v) for v in np.loadtxt(NEW + "/list.txt")[:, :2])):
+        for k in sorted(k for k in set(num) | set(pub) if k[:2] == series and k[2] > 5):
+            ours = tuple("%.2f" % v for v in num[k]) if k in num else ("-", "-")
+            out.append("%6g %4g %8.3g %9s %11s %12s" % (k[0], k[1], k[2] / bc.SAME_W, "%.2f" % pub[k] if k in pub else "", *ours))
+        out.append("")
+    open("bench_sizes.txt", "w").write("\n".join(out) + "\n")
+    print("\n".join(out))
+
+
+if __name__ == "__main__":
+    main()

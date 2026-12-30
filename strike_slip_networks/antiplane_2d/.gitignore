@@ -8,10 +8,24 @@
 !/test_hmat/run_hmat_check
 !/fd_check/
 /fd_check/*
+!/fd_check/fdev.py
 !/fd_check/fd_table.py
+!/fd_check/compare_qd.py
 !/fd_check/mkfd.py
+!/fd_check/fdfrom.py
+!/fd_check/run1.sh
+!/fd_check/long.sh
+!/slip_profiles/
+/slip_profiles/*
+!/slip_profiles/cells/
+/slip_profiles/cells/*
+!/slip_profiles/cells/swap.py
+# other output
 *.log
 *.out
+.nfs*
+/first_events.npz
+/ktip_runs.txt
 /check.txt
+/slip_budget.png
 __pycache__/
-bench_seas/

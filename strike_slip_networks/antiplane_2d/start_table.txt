@@ -1,0 +1,224 @@
+# law of the creeping part | a - b | a/b | W/L_inf | cells | start | earthquakes, partial, partial in the second half | run
+aging 0.0015   0.3    45  15.4 partial   43   0   0  start_states/aging_0.0015_0.3_45p
+aging 0.0015   0.3    54  15.4 full      45  11   5  start_states/aging_0.0015_0.3_54_above
+aging 0.0015   0.4    45  15.4 partial   39   1   0  start_states/aging_0.0015_0.4_45p
+aging 0.0015   0.4    54  15.4 full      43  11   5  start_states/aging_0.0015_0.4_54_above
+aging 0.0015   0.5    32  15.4 partial   31   1   0  start_states/aging_0.0015_0.5_32p
+aging 0.0015   0.5    38  15.4 full      40  14   7  start_states/aging_0.0015_0.5_38_above
+aging 0.0015 0.625    27  15.4 partial   33   1   0  start_states/aging_0.0015_0.625_27p
+aging 0.0015 0.625    32  15.4 full      41  14   7  start_states/aging_0.0015_0.625_32_above
+aging 0.0015  0.75    19  15.4 partial   27   1   0  start_states/aging_0.0015_0.75_19p
+aging 0.0015  0.75    23  15.4 full      33  11   5  start_states/aging_0.0015_0.75_23_above
+aging 0.0015 0.875    11  15.4 partial   19   1   0  start_states/aging_0.0015_0.875_11p
+aging 0.0015 0.875  13.5  15.4 full      28  14   7  start_states/aging_0.0015_0.875_13.5_above
+aging  0.005   0.1    32  15.4 partial   39   7   0  start_states/aging_0.1_32
+aging  0.005   0.1    32  30.8 partial   40   1   0  start_states/aging_0.1_32_c30.8
+aging  0.005   0.1    38  15.4 full      42  21  10  start_states/aging_0.1_38_above
+aging  0.005   0.1    38  30.8 full      44  22  11  start_states/aging_0.1_38_above_c30.8
+aging  0.005   0.2    27  15.4 partial   36   0   0  start_states/aging_0.2_27
+aging  0.005   0.2    27  15.4 partial   36   0   0  start_states/aging_0.2_27p
+aging  0.005   0.2    27  30.8 partial   36   0   0  start_states/aging_0.2_27p_c30.8
+aging  0.005   0.2    32  15.4 full      39  13   7  start_states/aging_0.2_32_above
+aging  0.005   0.2    32  30.8 full      37  12   6  start_states/aging_0.2_32_above_c30.8
+aging  0.005   0.3    19  15.4 partial   28   0   0  start_states/aging_0.3_19
+aging  0.005   0.3    19  30.8 partial   28   0   0  start_states/aging_0.3_19_c30.8
+aging  0.005   0.3    23  15.4 full      33   8   4  start_states/aging_0.3_23_above
+aging  0.005   0.3    23  30.8 full      33   8   4  start_states/aging_0.3_23_above_c30.8
+aging  0.005   0.4  13.5  15.4 partial   24   0   0  start_states/aging_0.4_13.5
+aging  0.005   0.4  13.5  30.8 partial   24   0   0  start_states/aging_0.4_13.5_c30.8
+aging  0.005   0.4    16  15.4 full      26   9   5  start_states/aging_0.4_16_above
+aging  0.005   0.4    16  30.8 full      26   9   5  start_states/aging_0.4_16_above_c30.8
+aging  0.005   0.5    11  15.4 partial   23   1   0  start_states/aging_0.5_11
+aging  0.005   0.5    11  30.8 partial   22   1   0  start_states/aging_0.5_11_c30.8
+aging  0.005   0.5  13.5  15.4 full      26   4   2  start_states/aging_0.5_13.5_above
+aging  0.005   0.5  13.5  30.8 full      26   4   2  start_states/aging_0.5_13.5_above_c30.8
+aging  0.005 0.625     8  15.4 partial   20   0   0  start_states/aging_0.625_8
+aging  0.005 0.625     8  30.8 partial   20   0   0  start_states/aging_0.625_8p_c30.8
+aging  0.005 0.625   9.5  15.4 full      20   0   0  start_states/aging_0.625_9.5_above
+aging  0.005 0.625   9.5  15.4 full      60   0   0  start_states/aging_0.625_9.5_above_n90
+aging  0.005 0.625   9.5  30.8 full      20   0   0  start_states/aging_0.625_9.5_above_c30.8
+aging  0.005 0.625   9.5  15.4 partial   20   0   0  start_states/aging_0.625_9.5p
+aging  0.005 0.625   9.5  30.8 partial   20   0   0  start_states/aging_0.625_9.5p_c30.8
+aging  0.005 0.625    11  15.4 full      26  13   7  start_states/aging_0.625_11_above
+aging  0.005 0.625    11  30.8 full      26  13   7  start_states/aging_0.625_11_above_c30.8
+aging  0.005  0.75   5.7  15.4 partial   16   0   0  start_states/aging_0.75_5.7
+aging  0.005  0.75   5.7  15.4 partial   16   0   0  start_states/aging_0.75_5.7p
+aging  0.005  0.75   5.7  30.8 partial   16   0   0  start_states/aging_0.75_5.7p_c30.8
+aging  0.005  0.75   6.7  15.4 full      16   1   1  start_states/aging_0.75_6.7_above
+aging  0.005  0.75   6.7  30.8 full      15   1   1  start_states/aging_0.75_6.7_above_c30.8
+aging  0.005 0.875     8  15.4 partial   19   0   0  start_states/aging_0.875_8
+aging  0.005 0.875   9.5  15.4 full      22   0   0  start_states/aging_0.875_9.5_above
+aging  0.005 0.875    11  15.4 full      29  14   8  start_states/aging_0.875_11_above
+aging  0.015   0.1    19  15.4 partial   33   1   0  start_states/aging_0.015_0.1_19p
+aging  0.015   0.1    19  30.8 partial   32   1   0  start_states/aging_0.015_0.1_19p_c30.8
+aging  0.015   0.1    23  15.4 full      38  19   9  start_states/aging_0.015_0.1_23_above
+aging  0.015   0.1    23  30.8 full      38  19   9  start_states/aging_0.015_0.1_23_above_c30.8
+aging  0.015   0.2    16  15.4 partial   27   1   0  start_states/aging_0.015_0.2_16p
+aging  0.015   0.2    16  30.8 partial   27   1   0  start_states/aging_0.015_0.2_16p_c30.8
+aging  0.015   0.2    19  15.4 full      32   0   0  start_states/aging_0.015_0.2_19_above
+aging  0.015   0.2    19  15.4 full      96   0   0  start_states/aging_0.015_0.2_19_above_n90
+aging  0.015   0.2    19  30.8 full      32   0   0  start_states/aging_0.015_0.2_19_above_c30.8
+aging  0.015   0.2    23  15.4 full      37  19  10  start_states/aging_0.015_0.2_23_above
+aging  0.015   0.3    16  15.4 partial   29   0   0  start_states/aging_0.015_0.3_16p
+aging  0.015   0.3    16  30.8 partial   29   0   0  start_states/aging_0.015_0.3_16p_c30.8
+aging  0.015   0.3    19  15.4 full      31  16   8  start_states/aging_0.015_0.3_19_above
+aging  0.015   0.3    19  30.8 full      31  16   8  start_states/aging_0.015_0.3_19_above_c30.8
+aging  0.015   0.4  13.5  15.4 partial   26   0   0  start_states/aging_0.015_0.4_13.5p
+aging  0.015   0.4  13.5  30.8 partial   26   0   0  start_states/aging_0.015_0.4_13.5p_c30.8
+aging  0.015   0.4    16  15.4 full      31   0   0  start_states/aging_0.015_0.4_16_above
+aging  0.015   0.4    16  15.4 full      93   0   0  start_states/aging_0.015_0.4_16_above_n90
+aging  0.015   0.4    16  30.8 full      31   0   0  start_states/aging_0.015_0.4_16_above_c30.8
+aging  0.015   0.4    19  15.4 full      34   0   0  start_states/aging_0.015_0.4_19_above
+aging  0.015   0.4    19  30.8 full      34   0   0  start_states/aging_0.015_0.4_19_above_c30.8
+aging  0.015   0.4    23  15.4 full      37  19  10  start_states/aging_0.015_0.4_23_above
+aging  0.015   0.4    27  15.4 full      40  20  10  start_states/aging_0.015_0.4_27_above
+aging  0.015   0.5  13.5  15.4 partial   27   0   0  start_states/aging_0.015_0.5_13.5p
+aging  0.015   0.5  13.5  30.8 partial   27   0   0  start_states/aging_0.015_0.5_13.5p_c30.8
+aging  0.015   0.5    16  15.4 full      29  15   8  start_states/aging_0.015_0.5_16_above
+aging  0.015   0.5    16  30.8 full      29  12   7  start_states/aging_0.015_0.5_16_above_c30.8
+aging  0.015 0.625    11  15.4 partial   22   0   0  start_states/aging_0.015_0.625_11p
+aging  0.015 0.625    11  30.8 partial   22   0   0  start_states/aging_0.015_0.625_11p_c30.8
+aging  0.015 0.625  13.5  15.4 full      26   0   0  start_states/aging_0.015_0.625_13.5_above
+aging  0.015 0.625  13.5  15.4 full      79   0   0  start_states/aging_0.015_0.625_13.5_above_n90
+aging  0.015 0.625  13.5  30.8 full      26   0   0  start_states/aging_0.015_0.625_13.5_above_c30.8
+aging  0.015 0.625    16  15.4 full      29   0   0  start_states/aging_0.015_0.625_16_above
+aging  0.015 0.625    16  30.8 full      29   0   0  start_states/aging_0.015_0.625_16_above_c30.8
+aging  0.015 0.625    19  15.4 full      33  17   9  start_states/aging_0.015_0.625_19_above
+aging  0.015 0.625    23  15.4 full      38  19   9  start_states/aging_0.015_0.625_23_above
+aging  0.015  0.75  13.5  30.8 full      27   1   0  start_states/aging_0.015_0.75_13.5_above_c30.8
+aging  0.015  0.75  13.5  30.8 partial   27   1   0  start_states/aging_0.015_0.75_13.5p_c30.8
+aging  0.015  0.75    16  30.8 full      30   0   0  start_states/aging_0.015_0.75_16_above_c30.8
+aging  0.015  0.75    16  15.4 partial   31   0   0  start_states/aging_0.015_0.75_16p
+aging  0.015  0.75    16  30.8 partial   30   0   0  start_states/aging_0.015_0.75_16p_c30.8
+aging  0.015  0.75    19  15.4 full      34  17   8  start_states/aging_0.015_0.75_19_above
+aging  0.015  0.75    19  30.8 full      33  17   9  start_states/aging_0.015_0.75_19_above_c30.8
+aging  0.015 0.875   9.5  15.4 partial   22   0   0  start_states/aging_0.015_0.875_9.5p
+aging  0.015 0.875    11  15.4 partial   29  15   8  start_states/aging_0.015_0.875_11p
+aging  0.015 0.875  13.5  15.4 full      30  11   7  start_states/aging_0.015_0.875_13.5_above
+slip  0.0015  0.75    16  15.4 partial   21   0   0  mixed_start/0.0015_0.75_X19_to_16p
+slip  0.0015  0.75    19  15.4 full      24   8   4  mixed_start/0.0015_0.75_X23_to_19
+slip  0.0015  0.75    23  15.4 partial   31   2   0  mixed_start/0.0015_0.75_X19_to_23p
+slip  0.0015  0.75    23  15.4 partial   31   2   0  mixed_start/0.0015_0.75_X32_to_23p
+slip  0.0015  0.75    27  15.4 partial   29   1   0  mixed_start/0.0015_0.75_X32_to_27p
+slip  0.0015  0.75    32  15.4 full      37  19  10  mixed_start/0.0015_0.75_X23_to_32
+slip   0.005   0.1    38  15.4 partial   38   1   0  mixed_start/0.005_0.1_X45_to_38p
+slip   0.005   0.1    38  30.8 partial   41   1   0  mixed_start/0.005_0.1_X45_to_38p_c30.8
+slip   0.005   0.1    45  15.4 full      45   0   0  mixed_start/0.005_0.1_X38_to_45
+slip   0.005   0.1    45  15.4 full     135   0   0  mixed_start/0.005_0.1_X38_to_45_n90
+slip   0.005   0.1    45  30.8 full      46   0   0  mixed_start/0.005_0.1_X38_to_45_c30.8
+slip   0.005   0.1    54  15.4 full      48  24  12  mixed_start/0.005_0.1_X38_to_54
+slip   0.005   0.2    38  15.4 partial   42   0   0  mixed_start/0.005_0.2_X45_to_38p
+slip   0.005   0.2    45  15.4 full      43  22  11  mixed_start/0.005_0.2_X38_to_45
+slip   0.005   0.2    45  30.8 full      42  21  10  mixed_start/0.005_0.2_X38_to_45_c30.8
+slip   0.005   0.3    27  15.4 partial   31   0   0  mixed_start/0.005_0.3_X32_to_27p
+slip   0.005   0.3    32  15.4 full      35  12   6  mixed_start/0.005_0.3_X27_to_32
+slip   0.005   0.4    19  15.4 partial   29   0   0  mixed_start/0.005_0.4_X23_to_19p
+slip   0.005   0.4    23  15.4 full      32   0   0  mixed_start/0.005_0.4_X19_to_23
+slip   0.005   0.4    23  15.4 full      97   0   0  mixed_start/0.005_0.4_X19_to_23_n90
+slip   0.005   0.4    23  30.8 full      32   0   0  mixed_start/0.005_0.4_X19_to_23_c30.8
+slip   0.005   0.4    27  15.4 full      34  15   8  mixed_start/0.005_0.4_X19_to_27
+slip   0.005   0.5  13.5  15.4 partial   22   0   0  mixed_start/0.005_0.5_X16_to_13.5p
+slip   0.005   0.5    16  15.4 full      26   7   4  mixed_start/0.005_0.5_X13.5_to_16
+slip   0.005 0.625    11  15.4 partial   24   0   0  mixed_start/0.005_0.625_X13.5_to_11p
+slip   0.005 0.625  13.5  15.4 full      27  14   7  mixed_start/0.005_0.625_X11_to_13.5
+slip   0.005  0.75     8  15.4 partial   19   0   0  mixed_start/0.005_0.75_X9.5_to_8p
+slip   0.005  0.75   9.5  15.4 full      24  10   6  mixed_start/0.005_0.75_X8_to_9.5
+slip   0.005 0.875     8  15.4 partial   20   0   0  mixed_start/0.005_0.875_X9.5_to_8p
+slip   0.005 0.875   9.5  15.4 full      27  13   7  mixed_start/0.005_0.875_X8_to_9.5
+slip   0.015   0.1    19  15.4 partial   31   1   0  mixed_start/0.015_0.1_X23_to_19p
+slip   0.015   0.1    19  30.8 partial   32   1   0  mixed_start/0.015_0.1_X23_to_19p_c30.8
+slip   0.015   0.1    23  15.4 full      36   0   0  mixed_start/0.015_0.1_X19_to_23
+slip   0.015   0.1    23  15.4 full     107   0   0  mixed_start/0.015_0.1_X19_to_23_n90
+slip   0.015   0.1    23  30.8 full      36  12   6  mixed_start/0.015_0.1_X19_to_23_c30.8
+slip   0.015   0.1    27  15.4 full      39   0   0  mixed_start/0.015_0.1_X19_to_27
+slip   0.015   0.1    27  30.8 full      40  20  10  mixed_start/0.015_0.1_X19_to_27_c30.8
+slip   0.015   0.1    32  15.4 full      46  23  12  mixed_start/0.015_0.1_X19_to_32
+slip   0.015   0.1    38  15.4 full      55  28  14  mixed_start/0.015_0.1_X19_to_38
+slip   0.015   0.2    16  15.4 partial   25   0   0  mixed_start/0.015_0.2_X23_to_16p
+slip   0.015   0.2    19  15.4 partial   31  16   8  mixed_start/0.015_0.2_X23_to_19p
+slip   0.015   0.2    19  15.4 partial   93  47  24  mixed_start/0.015_0.2_X23_to_19p_n90
+slip   0.015   0.2    19  30.8 partial   31  16   8  mixed_start/0.015_0.2_X23_to_19p_c30.8
+slip   0.015   0.2    23  15.4 full      35  18   9  mixed_start/0.015_0.2_X19_to_23
+slip   0.015   0.2    23  30.8 full      35  18   9  mixed_start/0.015_0.2_X19_to_23_c30.8
+slip   0.015   0.3  13.5  15.4 partial   22   0   0  mixed_start/0.015_0.3_X16_to_13.5p
+slip   0.015   0.3  13.5  30.8 partial   22   0   0  mixed_start/0.015_0.3_X16_to_13.5p_c30.8
+slip   0.015   0.3    16  15.4 full      78   0   0  mixed_start/0.015_0.3_X13.5_to_16_n90
+slip   0.015   0.3    16  15.4 full      26   0   0  mixed_start/0.015_0.3_X19_to_16
+slip   0.015   0.3    16  15.4 full      78   0   0  mixed_start/0.015_0.3_X19_to_16_n90
+slip   0.015   0.3    16  30.8 full      26   0   0  mixed_start/0.015_0.3_X13.5_to_16_c30.8
+slip   0.015   0.3    16  30.8 full      26   0   0  mixed_start/0.015_0.3_X19_to_16_c30.8
+slip   0.015   0.3    19  15.4 partial   31   1   0  mixed_start/0.015_0.3_X16_to_19p
+slip   0.015   0.3    19  15.4 partial   32   1   0  mixed_start/0.015_0.3_X23_to_19p
+slip   0.015   0.3    23  15.4 full      35  18   9  mixed_start/0.015_0.3_X19_to_23
+slip   0.015   0.4    16  15.4 partial   28   0   0  mixed_start/0.015_0.4_X19_to_16p
+slip   0.015   0.4    16  30.8 partial   28   0   0  mixed_start/0.015_0.4_X19_to_16p_c30.8
+slip   0.015   0.4    19  15.4 full      34   0   0  mixed_start/0.015_0.4_X16_to_19
+slip   0.015   0.4    19  15.4 full     101   0   0  mixed_start/0.015_0.4_X16_to_19_n90
+slip   0.015   0.4    19  30.8 full      34   0   0  mixed_start/0.015_0.4_X16_to_19_c30.8
+slip   0.015   0.4    23  15.4 full      35  18   9  mixed_start/0.015_0.4_X16_to_23
+slip   0.015   0.5  13.5  15.4 partial   26   0   0  mixed_start/0.015_0.5_X16_to_13.5p
+slip   0.015   0.5  13.5  30.8 partial   26   0   0  mixed_start/0.015_0.5_X16_to_13.5p_c30.8
+slip   0.015   0.5    16  15.4 full      28  14   7  mixed_start/0.015_0.5_X13.5_to_16
+slip   0.015   0.5    16  30.8 full      27  14   7  mixed_start/0.015_0.5_X13.5_to_16_c30.8
+slip   0.015 0.625  13.5  15.4 partial   25   0   0  mixed_start/0.015_0.625_X16_to_13.5p
+slip   0.015 0.625  13.5  30.8 partial   25   0   0  mixed_start/0.015_0.625_X16_to_13.5p_c30.8
+slip   0.015 0.625    16  15.4 full      29   0   0  mixed_start/0.015_0.625_X13.5_to_16
+slip   0.015 0.625    16  15.4 full      88   0   0  mixed_start/0.015_0.625_X13.5_to_16_n90
+slip   0.015 0.625    16  30.8 full      29   0   0  mixed_start/0.015_0.625_X13.5_to_16_c30.8
+slip   0.015 0.625    19  15.4 full      32  16   8  mixed_start/0.015_0.625_X13.5_to_19
+slip   0.015  0.75    16  15.4 partial   30   0   0  mixed_start/0.015_0.75_X19_to_16p
+slip   0.015  0.75    16  30.8 partial   30   0   0  mixed_start/0.015_0.75_X19_to_16p_c30.8
+slip   0.015  0.75    19  15.4 full      33  17   9  mixed_start/0.015_0.75_X16_to_19
+slip   0.015  0.75    19  30.8 full      33  17   9  mixed_start/0.015_0.75_X16_to_19_c30.8
+slip   0.015 0.875    11  15.4 partial   24   1   0  mixed_start/0.015_0.875_X13.5_to_11p
+slip   0.015 0.875  13.5  15.4 full      30  15   8  mixed_start/0.015_0.875_X11_to_13.5
+# not finished: start_states/aging_0.875_8_c30.8
+# not finished: start_states/aging_0.875_9.5_above_c30.8
+# not finished: start_states/aging_0.875_11_above_c30.8
+# not finished: start_states/aging_0.015_0.875_11p_c30.8
+# not finished: start_states/aging_0.015_0.875_13.5_above_c30.8
+# not finished: mixed_start/0.005_0.2_X45_to_38p_c30.8
+# not finished: mixed_start/0.015_0.875_X13.5_to_11p_c30.8
+# not finished: mixed_start/0.015_0.875_X11_to_13.5_c30.8
+
+# sizes with full ruptures only (f) or partial ones (p) in the second half, by start; star: with 30.8 cells
+# law, a - b, a/b | onset from the standard start | from full ruptures | from an alternating state
+aging 0.0015   0.3 | 45 to 54 | 54p | 45f
+aging 0.0015   0.4 | 45 to 54 | 54p | 45f
+aging 0.0015   0.5 | 32 to 38 | 38p | 32f
+aging 0.0015 0.625 | 27 to 32 | 32p | 27f
+aging 0.0015  0.75 | 19 to 23 | 23p | 19f
+aging 0.0015 0.875 | 11 to 13.5 | 13.5p | 11f
+aging  0.005   0.1 | 32 to 38 | 38*p | 32*f
+aging  0.005   0.2 | 27 to 32 | 32*p | 27*f
+aging  0.005   0.3 | 19 to 23 | 23*p | 19*f
+aging  0.005   0.4 | 13.5 to 16 | 16*p | 13.5*f
+aging  0.005   0.5 | 11 to 13.5 | 13.5*p | 11*f
+aging  0.005 0.625 | 8 to 9.5 | 9.5*f 11*p | 8*f 9.5*f
+aging  0.005  0.75 | 5.7 to 6.7 | 6.7*p | 5.7*f
+aging  0.005 0.875 | 8 to 9.5 | 9.5f 11p | 8f
+aging  0.015   0.1 | 19 to 23 | 23*p | 19*f
+aging  0.015   0.2 | 16 to 19 | 19*f 23p | 16*f
+aging  0.015   0.3 | 16 to 19 | 19*p | 16*f
+aging  0.015   0.4 | 13.5 to 16 | 16*f 19*f 23p 27p | 13.5*f
+aging  0.015   0.5 | 13.5 to 16 | 16*p | 13.5*f
+aging  0.015 0.625 | 11 to 13.5 | 13.5*f 16*f 19p 23p | 11*f
+aging  0.015  0.75 | 13.5 to 16 | 13.5*f 16*f 19*p | 13.5*f 16*f
+aging  0.015 0.875 | 11 to 13.5 | 13.5p | 9.5f 11p
+slip  0.0015  0.75 | 16 to 19 | 19p 32p | 16f 23f 27f
+slip   0.005   0.1 | 38 to 45 | 45*f 54p | 38*f
+slip   0.005   0.2 | 38 to 45 | 45*p | 38f
+slip   0.005   0.3 | 27 to 32 | 32p | 27f
+slip   0.005   0.4 | 19 to 23 | 23*f 27p | 19f
+slip   0.005   0.5 | 13.5 to 16 | 16p | 13.5f
+slip   0.005 0.625 | 11 to 13.5 | 13.5p | 11f
+slip   0.005  0.75 | 8 to 9.5 | 9.5p | 8f
+slip   0.005 0.875 | 8 to 9.5 | 9.5p | 8f
+slip   0.015   0.1 | 19 to 23 | 23*p 27*p 32p 38p | 19*f
+slip   0.015   0.2 | 19 to 23 | 23*p | 16f 19*p
+slip   0.015   0.3 | 13.5 to 16 | 16*f 23p | 13.5*f 19f
+slip   0.015   0.4 | 16 to 19 | 19*f 23p | 16*f
+slip   0.015   0.5 | 13.5 to 16 | 16*p | 13.5*f
+slip   0.015 0.625 | 13.5 to 16 | 16*f 19p | 13.5*f
+slip   0.015  0.75 | 16 to 19 | 19*p | 16*f
+slip   0.015 0.875 | 11 to 13.5 | 13.5p | 11f

@@ -5,7 +5,7 @@
 #   two-state law, a/b 0.5, W/L_inf 215, 30.8 cells, as in slip_fine_j for the slip law
 dry=${1-}
 export OMP_NUM_THREADS=1 PATH=/tmp/rsf_solve_jackie:/home/twb/progs/src/petsc/build/bin:$PATH
-cd /home/twb/progs/src/interact/strike_slip_networks/antiplane_2d || exit 1
+cd "$(dirname "$0")/.." || exit 1
 c="python3 ./run_phase_diagram.py --plan grid --maxcells 45000 --maxnp 8 --ncpus 84 --xmax 1000"
 [ "$dry" = dry ] && c="$c --dry"
 h="-use_hmatrix 4 -hmmvp_tol 1e-3"

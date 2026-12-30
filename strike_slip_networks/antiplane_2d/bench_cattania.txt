@@ -89,7 +89,7 @@
 0.900  0.02      33     4.14  |           3.06      49    16   0.57 |           2.60      39    15   0.60
 0.900  0.02    66.7     7.12  |              -       -     -      - |              -       -     -      -
 
-# change from 2 to more earthquakes per cycle (more than 2.5), largest W/L_inf (hers) below and smallest above
+# change from 2 to more earthquakes per cycle (more than 2.5), largest W/L_inf (published) below and smallest above
 0.150  0.02  Cattania   76.5 to  150.0   len40   37.2 to   76.5   mirror   76.5 to  150.0
 0.225  0.01  Cattania   31.0 to   62.8   len40   62.8 to  124.0   mirror   62.8 to  124.0
 0.300  0.02  Cattania  101.0 to  204.0   len40   50.7 to  101.0   mirror  101.0 to  204.0
@@ -102,7 +102,7 @@
 0.825  0.01  Cattania   24.0 to   47.7   len40   47.7 to   97.3   mirror   24.0 to   47.7
 0.900  0.02  Cattania   16.6 to   33.0   len40   16.6 to   33.0   mirror   16.6 to   33.0
 
-# onset of partial ruptures (more than 1.05 earthquakes per cycle), largest W/L_inf (hers) below and smallest above
+# onset of partial ruptures (more than 1.05 earthquakes per cycle), largest W/L_inf (published) below and smallest above
 0.150  0.02  Cattania   18.9 to   37.2   len40   9.17 to   18.9   mirror   9.17 to   18.9
 0.225  0.01  Cattania   7.65 to   15.1   len40   7.65 to   15.1   mirror   15.1 to   31.0
 0.300  0.02  Cattania   12.5 to   25.0   len40   6.17 to   12.5   mirror   12.5 to   25.0
@@ -116,13 +116,13 @@
 0.900  0.02  Cattania   4.09 to   8.13   len40   4.09 to   8.13   mirror   4.09 to   8.13
 
 # summary over all cases finished here
-bench_len40: 86 of 88 cases; no events here 2; same class (full only or partial) 80 of 84; with partial ruptures in both (47): N within 25 percent of hers 35, median ratio 1.01, range 0.50 to 1.99
+bench_len40: 86 of 88 cases; no events here 2; same class (full only or partial) 80 of 84; with partial ruptures in both (47): N within 25 percent of the published 35, median ratio 1.01, range 0.50 to 1.99
    other class: a/b 0.15 b 0.02 W/L_inf 18.9: Cattania 1.00, here 2.07
    other class: a/b 0.3 b 0.02 W/L_inf 12.5: Cattania 1.00, here 1.16
    other class: a/b 0.525 b 0.01 W/L_inf 11.6: Cattania 1.00, here 2.00
    other class: a/b 0.675 b 0.01 W/L_inf 10.7: Cattania 1.00, here 2.00
    no events: a/b 0.45 b 0.02 W/L_inf 0.898, a/b 0.75 b 0.02 W/L_inf 0.77
-bench_mirror: 86 of 88 cases; no events here 4; same class (full only or partial) 76 of 82; with partial ruptures in both (44): N within 25 percent of hers 31, median ratio 0.99, range 0.48 to 1.40
+bench_mirror: 86 of 88 cases; no events here 4; same class (full only or partial) 76 of 82; with partial ruptures in both (44): N within 25 percent of the published 31, median ratio 0.99, range 0.48 to 1.40
    other class: a/b 0.15 b 0.02 W/L_inf 18.9: Cattania 1.00, here 2.08
    other class: a/b 0.225 b 0.01 W/L_inf 15.1: Cattania 1.99, here 1.00
    other class: a/b 0.525 b 0.01 W/L_inf 11.6: Cattania 1.00, here 1.91
@@ -132,13 +132,13 @@ bench_mirror: 86 of 88 cases; no events here 4; same class (full only or partial
    no events: a/b 0.375 b 0.01 W/L_inf 1.15, a/b 0.45 b 0.02 W/L_inf 0.898, a/b 0.6 b 0.02 W/L_inf 0.992, a/b 0.75 b 0.02 W/L_inf 0.77
 
 # summary over cases finished in both sets
-bench_len40: 86 of 88 cases; no events here 2; same class (full only or partial) 80 of 84; with partial ruptures in both (47): N within 25 percent of hers 35, median ratio 1.01, range 0.50 to 1.99
+bench_len40: 86 of 88 cases; no events here 2; same class (full only or partial) 80 of 84; with partial ruptures in both (47): N within 25 percent of the published 35, median ratio 1.01, range 0.50 to 1.99
    other class: a/b 0.15 b 0.02 W/L_inf 18.9: Cattania 1.00, here 2.07
    other class: a/b 0.3 b 0.02 W/L_inf 12.5: Cattania 1.00, here 1.16
    other class: a/b 0.525 b 0.01 W/L_inf 11.6: Cattania 1.00, here 2.00
    other class: a/b 0.675 b 0.01 W/L_inf 10.7: Cattania 1.00, here 2.00
    no events: a/b 0.45 b 0.02 W/L_inf 0.898, a/b 0.75 b 0.02 W/L_inf 0.77
-bench_mirror: 86 of 88 cases; no events here 4; same class (full only or partial) 76 of 82; with partial ruptures in both (44): N within 25 percent of hers 31, median ratio 0.99, range 0.48 to 1.40
+bench_mirror: 86 of 88 cases; no events here 4; same class (full only or partial) 76 of 82; with partial ruptures in both (44): N within 25 percent of the published 31, median ratio 0.99, range 0.48 to 1.40
    other class: a/b 0.15 b 0.02 W/L_inf 18.9: Cattania 1.00, here 2.08
    other class: a/b 0.225 b 0.01 W/L_inf 15.1: Cattania 1.99, here 1.00
    other class: a/b 0.525 b 0.01 W/L_inf 11.6: Cattania 1.00, here 1.91

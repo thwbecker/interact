@@ -1,30 +1,39 @@
 #!/bin/bash
 #
-# update_figures [progress]: all tables and figures of the report: regime
-# diagrams and energy balance (one-state runs and two-state runs matched
-# to the slip law), predicted onsets, and the benchmark against Cattania (2019)
+# update_figures [progress]: all tables and figures of the report, in the order in which they use each other: fully dynamic runs, regime
+# diagrams, energy balance, benchmark against Cattania (2019), nucleation lengths, predicted onsets, first events after full ruptures,
+# quality of the onsets, starting states. Takes about two minutes on 24 cores. Not included: `tip_table.py --run N` (after new runs with
+# an all-cell series) and the figures of single benchmark tests (bench_early.py).
 #
 #   progress   also use unfinished runs that have covered this fraction of
 #              their length (0.3; 1: finished runs only); not for the benchmark
 #
 progress=${1-0.3}
 cd "$(dirname "$0")" || exit 1
-one="slip_space aging_half creep_aging_0.005 slip_conv slip_half slip_conv_h slip_x512 slip_fine_h slip_fine_k creep_slip_0.005 slip_fine_i slip_fine_j slip_fine_l"
-two="two_r0.2 two_matched two_grid two_fine_h two_fine_i two_fine_j two_fine_l"
-./plot_phase_diagram.py $one --progress $progress --fd fd_runs.txt --states other_starts.txt --two $two -o phase_diagram > phase_diagram.log 2>&1 &
-p1=$!
-./energy_balance.py --progress $progress $one --two $two > energy_balance.log 2>&1 &
-p2=$!
-python3 bench_cattania.py > bench_cattania.log 2>&1 &
-p3=$!
-python3 bench_mu.py > bench_mu.log 2>&1 &
-p4=$!
-rc=0
-for p in $p1 $p2 $p3 $p4; do
-    wait $p || rc=1
-done
-if [ $rc -eq 0 ]; then
-    python3 onset_theory.py > onset_theory.log 2>&1 || rc=1
-fi
-[ $rc -eq 0 ] || echo "$0: failed, see phase_diagram.log, energy_balance.log, bench_cattania.log, bench_mu.log and onset_theory.log"
-exit $rc
+export OMP_NUM_THREADS=1
+failed=0
+together() {
+    # name,command ...: run at the same time, output to <name>.log
+    names=()
+    for job in "$@"; do
+        name=${job%%,*}
+        ${job#*,} > $name.log 2>&1 &
+        names+=("$name:$!")
+    done
+    for q in "${names[@]}"; do
+        wait ${q#*:} || { echo "$0: ${q%%:*} failed, see ${q%%:*}.log"; failed=1; }
+    done
+    [ $failed -eq 0 ] || exit 1
+}
+# directories with the runs of the maps
+one=$(python3 run_sets.py one)
+two=$(python3 run_sets.py two)
+together "fd_table,python3 fd_check/fd_table.py"
+together "phase_diagram,./plot_phase_diagram.py $one --progress $progress --fd fd_runs.txt --states other_starts.txt --two $two -o phase_diagram" \
+         "energy_balance,./energy_balance.py --progress $progress $one --two $two" \
+         "nucleation_length,python3 nucleation_length.py" \
+         "bench_cattania,python3 bench_cattania.py" "bench_mu,python3 bench_mu.py" "bench_test,python3 bench_test.py" \
+         "bench_sizes_table,python3 bench_sizes.py" "bench_abshift,python3 bench_abshift.py" "bench_late,python3 bench_late.py"
+together "onset_theory,python3 onset_theory.py" "first_events,python3 -W ignore first_events.py" "onset_quality,python3 -W ignore onset_quality.py" \
+         "creep_work,python3 creep_work.py" "tip_table,python3 tip_table.py" "report_checks,python3 -W ignore report_checks.py"
+together "load_slip,python3 -W ignore load_slip.py" "start_table,python3 -W ignore start_table.py"

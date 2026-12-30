@@ -1,7 +1,7 @@
 #!/bin/bash
-# bench_sizes.sh ncpus bindir: sizes between those of Cattania (2019) Fig. 2a, her setup and W in m (as bench_mu.sh len40), to
-# locate the onset of partial ruptures and the change from 2 to more earthquakes per cycle where they are not in her interval;
-# runs in bench_test_sizes (names in our W/L_inf, 4/3 of hers), listed by bench_sizes.py
+# bench_sizes.sh ncpus bindir: sizes between those of Cattania (2019) Fig. 2a, the published setup and W in m (as bench_mu.sh len40), to
+# locate the onset of partial ruptures and the change from 2 to more earthquakes per cycle where they are not in the published interval;
+# runs in bench_test_sizes (names in our W/L_inf, 4/3 of the published), listed by bench_sizes.py
 ncpus=$1
 bindir=$2
 export OMP_NUM_THREADS=1 LD_LIBRARY_PATH=/home/twb/progs/src/gmt/build//lib/ PATH=$bindir:/home/twb/progs/src/petsc/build/bin:$PATH

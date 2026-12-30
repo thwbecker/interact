@@ -1,6 +1,6 @@
 #!/bin/bash
-# bench_test.sh ncpus bindir maxcells set ...: all cases of Cattania (2019) Fig. 2a up to maxcells cells with her W in m
-# (her W/L_inf times 4/3, as bench_mu.sh len40) and one thing changed per set; runs in bench_test/<set>, compared by bench_test.py
+# bench_test.sh ncpus bindir maxcells set ...: all cases of Cattania (2019) Fig. 2a up to maxcells cells with the published W in m
+# (the published W/L_inf times 4/3, as bench_mu.sh len40) and one thing changed per set; runs in bench_test/<set>, compared by bench_test.py
 #   swap        a and b exchanged in the creeping part (a - b still mirrored, but b differs there)
 #   ab<value>   the same a - b in the creeping part of all cases
 #   ic2, ic3    other starting states (seed 2, 3; amplitude of the perturbation 0.5, 0.9)

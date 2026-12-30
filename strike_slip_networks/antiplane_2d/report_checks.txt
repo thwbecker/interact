@@ -1,0 +1,39 @@
+# 1 stress intensity of tip_budget.py (900 cells) over the closed-form solution
+deep crack, uniform traction                        1.0217
+crack from 0.20 L to L, uniform slip below L         1.0221
+crack from 0.35 L to L, uniform slip below L         1.0226
+crack from 0.50 L to L, uniform slip below L         1.0228
+crack from 0.65 L to L, uniform slip below L         1.0229
+crack from 0.80 L to L, uniform slip below L         1.0230
+crack from 0.90 L to L, uniform slip below L         1.0230
+
+# 2 bench_len40: 85 finished runs with events; cases that differ from merging within 1 h (events, full ruptures after the first quarter)
+merged within      0 s: 6 differ
+    si_aging_b0.01_ab0.525_X122.1                 (125, 37) against (123, 37)
+    si_aging_b0.01_ab0.675_X225.3                 (309, 62) against (286, 47)
+    si_aging_b0.01_ab0.675_X55.87                 (67, 31) against (62, 26)
+    si_aging_b0.02_ab0.15_X200                    (220, 82) against (193, 55)
+    si_aging_b0.02_ab0.15_X396                    (438, 146) against (365, 73)
+    si_aging_b0.02_ab0.15_X802.7                  (949, 276) against (752, 79)
+merged within     60 s: 4 differ
+    si_aging_b0.01_ab0.675_X225.3                 (297, 54) against (286, 47)
+    si_aging_b0.02_ab0.15_X200                    (220, 82) against (193, 55)
+    si_aging_b0.02_ab0.15_X396                    (438, 146) against (365, 73)
+    si_aging_b0.02_ab0.15_X802.7                  (831, 158) against (752, 79)
+merged within   3600 s: 0 differ
+merged within  86400 s: 11 differ
+    si_aging_b0.01_ab0.225_X165.3                 (135, 45) against (180, 45)
+    si_aging_b0.01_ab0.375_X107.5                 (78, 26) against (104, 26)
+    si_aging_b0.01_ab0.525_X249.3                 (216, 54) against (243, 54)
+    si_aging_b0.01_ab0.675_X225.3                 (253, 47) against (286, 47)
+    si_aging_b0.02_ab0.15_X102                    (86, 29) against (115, 29)
+    si_aging_b0.02_ab0.15_X200                    (165, 55) against (193, 55)
+    si_aging_b0.02_ab0.15_X802.7                  (673, 79) against (752, 79)
+    si_aging_b0.02_ab0.3_X134.7                   (103, 35) against (138, 35)
+    si_aging_b0.02_ab0.3_X272                     (198, 66) against (264, 66)
+    si_aging_b0.02_ab0.45_X166.7                  (138, 39) against (152, 39)
+    si_aging_b0.02_ab0.75_X284                    (268, 45) against (313, 45)
+
+# 3 days from max slip rate 1e-2 m/s to the first record below 1e-3 and 1e-4 m/s, 451 full ruptures in 63 series: min, quartiles, max
+1e-3 m/s     3.653    3.666    3.680    3.735    3.983
+1e-4 m/s     3.653    3.666    3.680    3.735    3.983

@@ -5,10 +5,10 @@ cattania_checks.py rundir [rundir ...]: further comparisons of Cattania
 rsf_catalog.dat; events as in plot_antiplane.py, merged within one hour,
 first quarter of each run discarded):
 
-  distributions  survival function of rupture length / W (her Figure 3a,
-                 with the slope -1/2 that she derives for large W/L_inf)
+  distributions  survival function of rupture length / W (their Figure 3a,
+                 with the slope -1/2 that they derive for large W/L_inf)
                  and probability density of the normalized interevent
-                 time lambda*dt (her Figure 4a, lambda the mean event
+                 time lambda*dt (their Figure 4a, lambda the mean event
                  rate), with an exponential (Poisson) and a 1/x decay
                  for reference
   full threshold events per full-rupture cycle when a full rupture is
@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
-import plot_antiplane as pa  # noqa: E402
+import antiplane as pa  # noqa: E402
 
 
 def main():

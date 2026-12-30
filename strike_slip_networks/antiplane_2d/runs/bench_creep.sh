@@ -1,5 +1,5 @@
 #!/bin/bash
-# bench_creep.sh ncpus bindir maxcells b vs_ab: the cases of one b of Cattania (2019) Fig. 2a (her W in m, as bench_test.sh) with
+# bench_creep.sh ncpus bindir maxcells b vs_ab: the cases of one b of Cattania (2019) Fig. 2a (the published W in m, as bench_test.sh) with
 # the same a - b = vs_ab in the creeping part of all of them; a/b 0.75, b 0.02 is left out for vs_ab 0.005, where it is the
 # mirrored value. Tests one creeping part for all cases, a 0.025: vs_ab 0.005 at b 0.02, 0.015 at b 0.01
 # runs in bench_test/ab<vs_ab>, those there already are kept

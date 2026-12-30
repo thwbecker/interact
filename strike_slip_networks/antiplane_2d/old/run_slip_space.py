@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-run_slip_space.py [options]: Cattania-setup runs with her S1 settings (as
+run_slip_space.py [options]: Cattania-setup runs with their S1 settings (as
 run_cattania_si.py: events above 0.1 m/s, min(L_inf, L_b)/dx = 7.7 for one
 state variable, and for two state variables cells of at most L_inf/7.7, creeping region of depth W, no all-cell series), either
 over user-chosen ranges or for the predefined final study (--plan final);

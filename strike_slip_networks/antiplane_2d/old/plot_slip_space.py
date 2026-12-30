@@ -11,7 +11,7 @@ two-r<rho>-q<b2/b1>) and b:
          neighbours differ by more than 0.05 W)
   row 4  repeat period of the event sequence (0: no period up to 16)
 
-Events as in plot_antiplane.py (merged within one hour, first quarter
+Events as in ../antiplane.py (merged within one hour, first quarter
 discarded, full rupture at least 0.9 W or 0.9 times the longest event).
 Writes slip_space.png and slip_space.txt.
 """
@@ -24,8 +24,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import plot_antiplane as pa  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import antiplane as pa  # noqa: E402
 
 
 def main():

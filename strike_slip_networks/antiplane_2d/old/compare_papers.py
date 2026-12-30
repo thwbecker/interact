@@ -11,8 +11,8 @@ predicted regime, the mismatches, and per b/a the W/h* interval (between
 neighbouring grid points) of each transition seen here, against their
 value.
 
-Cattania: her estimate alpha = 0.45 (W/L_inf)^1/2 events per full-rupture
-cycle (at least 1) and her onset of partial ruptures at W/L_inf = 5 +- 2;
+Cattania: their estimate alpha = 0.45 (W/L_inf)^1/2 events per full-rupture
+cycle (at least 1) and their onset of partial ruptures at W/L_inf = 5 +- 2;
 reported are alpha(model)/alpha(estimate) per run and per a/b the
 W/L_inf interval in which partial ruptures (alpha > 1.2) set in.
 

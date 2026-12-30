@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
 plot_cattania_si.py [rundir | table.txt]: the runs of run_cattania_si.py (Cattania
-setup with her S1 settings, b 0.02 and 0.01, aging, slip and two-state
+setup with their S1 settings, b 0.02 and 0.01, aging, slip and two-state
 slip laws), one column per law:
 
   row 1  W/L_inf against a/b, events per full-rupture cycle by colour,
-         circles b = 0.02, diamonds b = 0.01, white: no events (as in her
+         circles b = 0.02, diamonds b = 0.01, white: no events (as in their
          Figure 2a)
-  row 2  events per full-rupture cycle against W/L_inf with her estimate
-         0.45 (W/L_inf)^1/2 (her Figure 2b)
-  row 3  CV of the interevent times against W/L_inf (her Figure 4b)
+  row 2  events per full-rupture cycle against W/L_inf with their estimate
+         0.45 (W/L_inf)^1/2 (their Figure 2b)
+  row 3  CV of the interevent times against W/L_inf (their Figure 4b)
 
-Events as in plot_antiplane.py (merged within one hour, first quarter
+Events as in ../antiplane.py (merged within one hour, first quarter
 discarded). Writes cattania_si.png and cattania_si.txt in rundir; given
 a cattania_si.txt written earlier instead, it redraws cattania_si.png
 from that table (in the directory of the table).
@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
-import plot_antiplane as pa  # noqa: E402
+import antiplane as pa  # noqa: E402
 
 LAWS = (("aging", "aging law"), ("slip", "slip law"), ("two", "two state variables, slip law"))
 MK = {0.02: "o", 0.01: "D"}
@@ -116,7 +116,7 @@ def main():
             ax[i, j].minorticks_off()
             ax[i, j].set_xlabel("W/L_inf")
     fig.text(0.01, 0.003, "Settings of Cattania's S1: events above 0.1 m/s, min(L_inf, L_b)/dx = 7.7 (two state "
-             "variables: G dc2/(b2 sigma)/32), creeping region of depth W. Grey band: her onset W/L_inf 5 +- 2; "
+             "variables: G dc2/(b2 sigma)/32), creeping region of depth W. Grey band: their onset W/L_inf 5 +- 2; "
              "line in row 1: a/b 0.378.", fontsize=8, color="0.4")
     fig.tight_layout(rect=(0, 0.01, 1, 1))
     fig.savefig(os.path.join(rd, "cattania_si.png"), dpi=110)

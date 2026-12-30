@@ -1,5 +1,5 @@
 # Cattania (2019, GRL, doi 10.1029/2019GL083628) Fig. 2a, filled symbols (runs with earthquakes), digitised from the published figure:
-# position (axis set by the sizes 3.2, 13, 415 stated in her text) and colour (scale ends at 10; 0.75 at 415 has about 12, text)
+# position (axis set by the sizes 3.2, 13, 415 stated in the text) and colour (scale ends at 10; 0.75 at 415 has about 12, text)
 # a/b   b   W/L_inf   earthquakes per cycle
 0.150 0.02    2.24  1.00
 0.150 0.02    4.53  1.00

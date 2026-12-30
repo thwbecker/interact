@@ -1,6 +1,6 @@
 #!/bin/bash
 # bench_cattania.sh fix|mirror [ncpus] [bindir] [dry]: the simulations of Cattania (2019) Fig. 2a (cattania_fig2a.txt,
-# digitised) one to one, aging law, her settings (7.7 cells per min(L_inf, L_b), events above 0.1 m/s), with the
+# digitised) one to one, aging law, the published settings (7.7 cells per min(L_inf, L_b), events above 0.1 m/s), with the
 # friction of the creeping part read in two ways: a - b = 0.005 throughout (fix) or b - a of the velocity-weakening
 # part (mirror); runs in bench_<set>, one host per set; bindir has rsf_solve
 set=${1-fix}

@@ -4,7 +4,7 @@
 # same W/L_inf as a control (jackie)
 dry=${1-}
 export PATH=/tmp/rsf_solve_jackie:/home/twb/progs/src/petsc/build/bin:$PATH OMP_NUM_THREADS=1
-cd /home/twb/progs/src/interact/strike_slip_networks/antiplane_2d
+cd "$(dirname "$0")/.." || exit 1
 c="python3 ./run_phase_diagram.py --cmin 15.4"
 [ "$dry" = dry ] && c="$c --dry"
 h="-use_hmatrix 4 -hmmvp_tol 1e-3"

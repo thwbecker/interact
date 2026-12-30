@@ -1,6 +1,6 @@
 #!/bin/bash
 # bench_variants5.sh [ncpus] [bindir] [dry]: a - b 0.05 in the creeping part for all cases of Cattania (2019) Fig. 2a up to 1500 cells
-# (bench_strong, read by bench_variants.py) and for the sizes in between of bench_variants2.sh (bench_var/sizes50)
+# (bench_strong, read by ../old/bench_variants.py) and for the sizes in between of bench_variants2.sh (bench_var/sizes50)
 ncpus=${1-60}
 bindir=${2-/tmp/rsf_solve_jackie}
 dry=${3-}
