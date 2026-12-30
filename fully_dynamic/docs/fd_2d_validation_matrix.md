@@ -297,7 +297,7 @@ A trap: stress interpolated between records together with the slip rate of the n
 So between 0.01 and 5 MPa it changes slip by less than 0.1 percent and the time of event 2 by 0.06 yr, and it does not explain the difference to sem2dpack. Tension itself (opening) is in neither code; one dip and one element size only. The new build repeats the events of the old one at 1 MPa. 
 15 degrees at 100, 50 and 25 m (2026-12-30): event 1 at 206.31, 206.29, 206.30 yr; its slip differs from that at 25 m by 0.88 (100 m) and 0.20 percent (50 m) rms above 20 km, the stress 1 yr later by 0.04 to 0.10 MPa below 1 km and 0.014 to 0.020 MPa. So event 1 converges.
 Event 2 follows after 87 yr at 50 m; at 25 m not by 300 yr, and after 107.8 yr by HBI from the 25 m state (from the 50 m state HBI gives our 87.0): 0.02 MPa move the next event by 21 yr. So the interval of 90 against 114 yr after event 2 (stress difference to sem2dpack 0.2 to 0.3 MPa) is no test of either code, and event 2 of the cycle runs is not the same event at 50 and 25 m.
-The test of event 2 is the start from one state: fd_checks/state15 (100, 50, 25 m), running.
+The test of event 2 is the start from one state: fd_checks/state15 (25 m running). 1 yr later 100 against 50 m: slip 0.47 percent rms above 20 km, stress 0.025, 0.012, 0.103, 0.126 MPa (0 to 1, 1 to 8, 8 to 14, 14 to 20 km); 50 m against sem2dpack h0 0.2 km from the same state: 1.44 percent, 0.041, 0.266, 0.230, 0.141 MPa.
 Where sem2dpack stops at 15 degrees (h0 0.2 and 0.133 km): in the last 0.1 s as the rupture comes to the surface; the last records have the tip at 0 to 0.6 km and, where it has arrived, -6 and -16 MPa at the surface node.
 
 ## Code paths
