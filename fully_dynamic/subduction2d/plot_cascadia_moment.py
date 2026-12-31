@@ -10,7 +10,6 @@ One column per outdir (geom/, qd/, fd_mpi/), and the numbers as text next to the
 A missing run is left out. Line of the loading: mu sum(|vpl_i| ds_i) t, with vpl from geom/rsf_vpl.in (without extra stress rates, rsf_stress_rate.in), for the same faults as the curves of the panel. Slip counts positive in the
 sense of the initial shear stress of its fault (thrust), so splays of either dip direction add up."""
 import argparse
-import glob
 import os
 import sys
 import numpy as np
@@ -18,7 +17,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from plot_cascadia_cycles import read_series, read_geometry, events   # noqa: E402
+from plot_cascadia_cycles import read_series, read_geometry, events, moment_weights   # noqa: E402
 
 QD, FD, INK, INK2 = "#257de0", "#f47230", "#191919", "#666666"
 YR = 3.15576e7
@@ -36,13 +35,8 @@ txt = []
 for a, d in zip(ax.T, o.outdirs):
     gdir = os.path.join(d, "geom")
     x, y, grp, names = read_geometry(gdir)
-    ds = 2.0*np.loadtxt(sorted(glob.glob(os.path.join(gdir, "geom_*.in")))[0])[:, 5]
     vpl = np.loadtxt(os.path.join(gdir, "rsf_vpl.in"))
-    tau0 = np.loadtxt(os.path.join(gdir, "rsf_ic.in"))[:, 0]
-    w = np.zeros(len(grp))                      # weight of the slip of an element in the moment, with the thrust sense of its fault
-    for g in set(grp):
-        el = grp == g
-        w[el] = o.mu*ds[el]*np.sign(np.sum(tau0[el]*ds[el]))
+    w = moment_weights(gdir, grp, o.mu)
     if np.any(w*vpl < 0.0):
         sys.exit(f"{d}: loading against the initial shear stress")
     sp = grp > 0

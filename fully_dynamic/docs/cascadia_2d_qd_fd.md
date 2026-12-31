@@ -255,3 +255,28 @@ FD, 1 cm (125 m throughout, since FD needs element sizes within 25 percent), 600
 Floor of the normal stress, QD, 1 cm (m_dc01, 20000 yr): the lowest normal stress is 1.6 MPa, so 0.1 and 1 MPa give the same run, 11 splay earthquakes. With 3 MPa the first three stay the same, later ones shift: 12 in all, other times and splays after 9556 yr. The later splay sequence is thus sensitive to the shallow normal stress; compare counts and sizes, not single events.
 The FD run does reach 1 MPa between events, so the floor has to be varied there too (open, untested).
 FD, 1 cm: the first run stopped during event 2 (805 yr) on 2026-12-30 02:17, not by our code (fd_2d_best_practices.md, MPI ports); repeated from the start on walter, 24 ranks.
+FD, 1 cm, floor 1 MPa, to 4804 yr (2026-12-31, preliminary, still running): no splay earthquake after event 1; QD has one by then (4252 yr, 3 yr after a megathrust event) and ten more to 20000 yr. Event 1 releases twice as much on the splays in FD (1.37e15 against 0.70e15 N m/m), so they start
+the settled cycles with different stress; from then to 4770 yr 0.02e15 (FD) and 0.17e15 N m/m (QD). Splay slip during FD events 2 to 6: mean at most 9 mm, largest element 0.10 m (event 3), falling to 1 and 15 mm at event 6. Megathrust interval, events 4 to 7: 797 yr (QD 529).
+Figure of the megathrust alone and with splays, QD and FD: `subduction2d/plot_cascadia_overview.py`, fd_checks/cascadia_active/overview.png and .txt.
+
+## 11. Splays rooted at the megathrust (test case, 2026-12-31)
+
+Why: the PD13 splays end 2 to 3 km above the megathrust. In the picks of PD06 all ten splays end within 0.25 km (vertically) of the interface, of PD07 six of ten and one just below it; make_faults_cascadia.py cuts them back to 0.5 km. Geometry approved by Thor
+from a draft (fd_checks/cascadia_rooted/draft.png): PD13 megathrust unchanged, splays 1 and 2 dip landward (20 to 35, 22 to 38 degrees, roots at 4.9 and 6.7 km depth), splay 3 dips seaward (36 to 42 degrees, root at 8.4 km), all 0.25 km from the megathrust.
+Inputs: `subduction2d/make_rooted_splays.py`, then make_active_splays.py (a 0.010, b 0.015, slip distance 1 cm, loading by the slip of the megathrust alone); runs fd_checks/cascadia_active/r_g<gap m>_h<element m>, summary rooted.py.
+Net long-term stress per m of plate motion, shear on splays 1, 2, 3: +0.025, -0.004, -0.049 MPa (positive: thrust), normal +0.011, -0.016, +0.002 MPa.
+
+QD, 125 m, 20000 yr, floor 1 MPa (preliminary):
+
+| gap | megathrust interval, 500 to 5600 / 6000 to 13000 / 13000 to 20000 yr | own earthquakes of splay 1 / 2 / 3 | delay after the last megathrust event |
+|---|---|---|---|
+| 0.5 km | 522 / 522 / 587 yr | 4 / 2 / 0 | 8 to 45 yr |
+| 0.25 km | 520 / 621 / 587 yr | 4 / 3 / 0 | 3 to 93 yr |
+| 0.125 km (one element) | 638 / 619 / 578 yr | 5 / 3 / 0 | 1 to 39 yr |
+| PD13 splays, for comparison | 529 / 531 / 536 yr | 11 on splays 1 to 3 | |
+
+Splays 1 and 2 (landward) break on their own, in thrust sense, up to 1.8 m, years to decades after a megathrust event, never during one after event 1 (5 mm at most). Splay 3 (seaward) has no earthquake of its own; it slips during megathrust events, backwards (normal sense), up to 0.29 m on
+average per event, 3.3 to 3.4 m in all. That is the sense the slip of the megathrust loads it in, opposite to the thrusts of PD06 and PD07; so in this elastic model slip of the megathrust alone does not explain those.
+The megathrust cycle depends on the gap: its normal stress next to the root of splay 1 drops by 10, 18, 32 MPa in 5000 yr (0.5, 0.25, 0.125 km). It grows with time since nothing relaxes it. So the time from which the interval of the megathrust changes (520 to about 600 yr) is not a converged result.
+At the floor for short times: 3 to 4 of the shallowest elements of splay 1, and 24 elements of splay 3, 0 to 2 percent of the time.
+Running: 62.5 m, QD, gap 0.25 km. Queued: FD, gap 0.25 km, 125 m, 6000 yr.

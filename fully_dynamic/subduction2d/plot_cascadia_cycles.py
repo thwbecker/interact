@@ -85,6 +85,18 @@ def events(rundir, t, merge_s=86400.0):
         out.append((k0, k1, t0))
     return out
 
+def moment_weights(gdir, grp, mu):
+    """weight of the slip of each element in the moment per unit length along strike [N/m], mu ds with the sign that counts
+    slip in the sense of the initial shear stress of its fault (thrust) positive, so that splays of either dip direction add up"""
+    ds = 2.0*np.loadtxt(sorted(glob.glob(os.path.join(gdir, "geom_*.in")))[0])[:, 5]
+    tau0 = np.loadtxt(os.path.join(gdir, "rsf_ic.in"))[:, 0]
+    w = np.zeros(len(grp))
+    for g in set(grp):
+        el = grp == g
+        w[el] = mu*ds[el]*np.sign(np.sum(tau0[el]*ds[el]))
+    return w
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("outdir")
