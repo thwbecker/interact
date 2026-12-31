@@ -267,12 +267,11 @@ The groups, in the order `-h` prints them, are:
   out-of-domain trial steps, default 5000, `<= 0` disables; such rejection
   storms bypass the PETSc rejection limits and previously could grind a run
   indefinitely), and `-domain_check_vmax` (> 0: also reject trial states with a
-  slip rate above this; default off).  One solver caution from the slider benchmark, specific to
-  the configurations tested there: the 5dp method showed a failure band at
-  loose tolerances (rtol 1e-4 to 1e-5), dying at nucleation in exactly such
-  storms, and generally runs at a much higher rejection rate than 3bs, which
-  completed every benchmark run; where robustness matters, 3bs has been the
-  safer choice, consistent with experience on BP5.
+  slip rate above this; default off).  The default is `5dp` with `-rtol 1e-7`
+  (`-imex`: 1e-4) since 2026-12-31. With 1e-4 or 1e-5, `5dp` can stop at nucleation in
+  exactly such storms (slider benchmark, and the slip law on 2-D faults) or shift
+  earthquakes by a large part of a cycle; keep 1e-6 or less with it. Benchmark
+  and best practice: `strike_slip_networks/antiplane_2d/accuracy/README.md`.
 - monitor and event detection: `-print_interval_yr`, `-dt_monitor_yr`,
   `-rdx_monitor`, `-adx_monitor`, `-monitor_tmin_yr`, `-track_events`,
   `-vel_event`, `-vel_event_hyst`, `-event_tmin_yr`.
@@ -412,10 +411,10 @@ Based on the scaling and compression studies (`scaling_tests/rsf_solve_scaling_t
   accuracy. (A strongly-coupled two-fault test did stall at 2 km when stepping
   through its first event, but that reflects that more aggressive coupled
   nucleation, not the single BP5 fault.)
-- Integrator: `5dp` (the default) when matching HBI or minimizing phase error,
-  `-ts_rk_type 3bs` for production (roughly 24 to 41 percent fewer matvecs, more
-  at finer resolution, at a recurrence-interval error well under 0.02 yr). ODE
-  `-rtol 1e-4`.
+- Integrator: on BP5 every setting tried is accurate, so `5dp` with `-rtol 1e-4` as in
+  HBI is enough (at 2 km the default of 1e-7 costs 2.3 times as much), and `-ts_rk_type 3bs`
+  saves roughly 24 to 41 percent of the matvecs. This does not hold for other faults
+  (`strike_slip_networks/antiplane_2d/accuracy/README.md`).
 - Backend and H-matrix tolerance: see `test_hmatrix/README.md`; in short, dense
   below about 2,000 cells, hmmvp (`-use_hmatrix 4`) in 2-D, HTOOL or HACApK in 3-D,
   with the default tolerances or tighter ones. Looser ones can change the
@@ -763,18 +762,22 @@ within ~0.005-0.02 yr (<~0.01% of the ~230 yr interval) at every resolution trie
 meshes take more steps, so the cheaper-per-step method compounds. These are single-host
 serial runs over one event sequence, so confirm for your own case.
 
+BP5 is a regular sequence that is insensitive to the time steps. On 2-D faults with partial
+ruptures or the slip law the order is reversed: `5dp` with 1e-7 has 12 to 28 times
+smaller errors than `3bs` with 1e-6 at a similar number of matvecs
+(`strike_slip_networks/antiplane_2d/accuracy/README.md`, 2026-12-31).
+
 Practical guidance (also captured in comments in `src/rsf_solve.c`):
 
-- Keep `5dp` (the default) for anything compared against HBI, and where you want the most
-  converged recurrence.
-- Consider `-ts_rk_type 3bs` for production where a recurrence error of order ~0.02 yr is
-  acceptable; it stacks with the step controller `-ts_adapt_type dsp` (which trims
-  rejected steps at equal accuracy).
+- Keep the default, `5dp` with `-rtol 1e-7`, unless a test on the same problem shows that less is
+  enough. For runs compared against HBI give its `-rtol 1e-4` explicitly.
+- Faults without a creeping part can amplify any error; see the best practice there.
+- The step controller `-ts_adapt_type dsp` trims rejected steps (tested on BP5 only).
 - Do **not** loosen `-rtol` below ~1e-4: at 1e-3 the rejection rate climbs enough that the
   run is both less accurate and not faster, and over long runs can make very slow progress.
 - `2a` (RK2(1)) needed far more matvecs here; `5bs` behaved poorly on the stiff coseismic
   phase; higher order (`8vr`) only repaid its per-step cost for very tight *absolute* event
-  times, not long multi-cycle runs.
+  times, not long multi-cycle runs, and skipped earthquakes with the slip law.
 
 ---
 

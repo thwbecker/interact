@@ -57,6 +57,15 @@ gaining to 24 ranks, partly because it is slow on one rank. A single urgent
 run may still gain from up to about 16 ranks. HACApK gives the same result on
 any number of ranks; hmmvp and HTOOL differ by rounding.
 
+## Which faults are sensitive (2026-12-31)
+
+Velocity-weakening faults without a creeping part amplify small errors
+exponentially before an earthquake, by five orders of magnitude or more. With a
+creeping part they do not: a tolerance of 1e-6 (hmmvp) shifted events by less than 1e-6
+of a cycle, against 0.1 to 0.5 cycles without one (W/L_inf 22; mechanism, tests and time
+steps in `../strike_slip_networks/antiplane_2d/accuracy/README.md`). The next section is for a fault
+without a creeping part, the most sensitive case found. The defaults are chosen for it.
+
 ## Tolerance: errors of 1e-6 can change the sequence (2026-12-31)
 
 A uniform antiplane fault in a whole space without creeping parts, after

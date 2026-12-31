@@ -39,6 +39,9 @@ were deleted because they were too coarse or not comparable.
     ./update_figures                                 # all tables and figures, about a minute
     report/make_report [host with LaTeX]             # report.md and report.pdf
 
+Time steps: `5dp` with `-rtol 1e-7` since 2026-12-31, `3bs` with 1e-5 before, which is good enough with a creeping part and the
+aging law, but not for the uniform fault of Wu & Chen ([accuracy/README.md](accuracy/README.md)).
+
 rsf_solve and mpirun are taken from the PATH or from ../config.sh. Larger faults use the hmmvp H-matrix, `--rsf_opts="-use_hmatrix 4 -hmmvp_tol 1e-9"`.
 Runs until 2026-12-30 had a tolerance of 1e-3, which can produce partial ruptures that the dense matrix does not have; the runs next to
 an onset are being repeated (choice of the matrix: [../../test_hmatrix/README.md](../../test_hmatrix/README.md)). Each set of runs was started by a script in `runs/`

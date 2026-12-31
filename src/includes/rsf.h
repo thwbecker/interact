@@ -34,6 +34,11 @@
    separately: it is controlled by mu, already in column 7 */
 #define MGRP_NSUM 3
 
+/* default relative tolerances of the time steps: 5dp (explicit, default), and
+   the second order -imex, for which each factor of 100 costs 10 times the
+   steps; see strike_slip_networks/antiplane_2d/accuracy/README.md */
+#define RSF_RTOL_DEF 1e-7
+#define RSF_RTOL_IMEX_DEF 1e-4
 #define RSF_AERROR_PSI 1e-12 /* psi */
 #define RSF_AERROR_TAU 1e-3 /* tau [Pa] */
 #define RSF_AERROR_SIGMA 1e-3 /* sigma [Pa] */

@@ -100,8 +100,9 @@ These options exist largely because of the benchmarks; see
   `read_geometry` now warns when neighbouring same-group patches with
   parallel normals are off each other's plane by more than 1e-6 of
   the element size.
-- **Integrator.**  The explicit RK path (`-ts_rk_type 3bs`) is
-  usually fastest and most robust.  The exception is BP3 with
+- **Integrator.**  The explicit RK path (`-ts_rk_type 3bs`) was
+  usually fastest and most robust on these benchmarks (for other faults see
+  `../strike_slip_networks/antiplane_2d/accuracy/README.md`).  The exception is BP3 with
   normal-stress coupling, where trial stages can drive sigma
   through zero at the near-trace cells during large events; `-imex`
   integrates through those stretches (or raise

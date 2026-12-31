@@ -303,8 +303,9 @@ threshold; on BP5-FD this halves the phase with afterslip unchanged to 1e-4 m
 rate has fallen below vback; fd_plan.md, L3); 2-D defaults are unchanged. The
 traction criterion applies up to the re-entry threshold, so slow nucleation above vsw
 is carried by QD until the rate exceeds 10 vsw (fd_plan.md, P4). For 3-D models at
-500 m or finer, `-ts_rk_type 3bs` was needed for the QD part (the default scheme can
-stop in a rejection storm during QD coseismic phases).
+500 m or finer, `-ts_rk_type 3bs` was needed for the QD part (`5dp` could stop in a rejection
+storm during QD coseismic phases with the looser `-rtol` of these runs; not tested with the
+default of 1e-7 since 2026-12-31).
 `-fd_kmax3 1` enables steps of several substeps in 3-D (experimental, see
 fd_plan.md). The 3-D phase station files have a fifth column, the number
 of substeps of the step.

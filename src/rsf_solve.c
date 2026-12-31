@@ -24,13 +24,11 @@
 
   time integration: adaptive embedded Runge-Kutta (default
   Dormand-Prince 5(4), HBI uses Cash-Karp 5(4)) with a pure-relative
-  infinity error norm and rtol = eps_r as in HBI's rkqs, step growth
+  infinity error norm (rtol = eps_r) as in HBI's rkqs, step growth
   limited to 2x, shrink to 0.5x per rejection
 
-  alternative: use 3bs, shows good performance, fewer rejected steps -
-  might be a better defaults these is also an implicit version, see
-  -imex and rsf_solve.md for more general comments, as well as
-  rsf_solve -h for options
+  there is also an implicit version, see -imex, rsf_solve.md for more
+  general comments, and rsf_solve -h for options
 
   units are SI: Pa, m, s; geometry input (geom.in) must hence be in meters
 
@@ -501,41 +499,24 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
     /*
       adaptive embedded Runge-Kutta; HBI uses Cash-Karp RK5(4), which
       PETSc does not provide, Dormand-Prince 5(4) is the equivalent
-      default here (override with -ts_rk_type) (see comments above,
-      3bs might be better
+      default here (override with -ts_rk_type)
     */
     PetscCall(TSSetType(ts,TSRK));
     PetscCall(TSRKSetType(ts,TSRK5DP));
   }
   /*
-     NOTE on the integrator order: after the step-size controller (see the
-     longer note further down), the RK order is the other large production
-     lever.  5DP is kept as the default because its 5(4) order matches HBI's
-     Cash-Karp for the cross-code comparison.  A lower-order embedded pair
-     does fewer stage matvecs per accepted step -- 3BS (Bogacki-Shampine
-     RK3(2)) costs 3 vs 6 for 5DP -- and, although it takes more (and more
-     frequently rejected) steps, in our tests it still nets FEWER matvecs.
-     Judged by the physically meaningful metric, the event RECURRENCE
-     interval (which is far better converged than the absolute event phase:
-     the phase drifts by ~rtol run-to-run, the interval does not),
-       -ts_rk_type 3bs
-     reproduced the 5DP recurrence to within ~0.005-0.02 yr (<~0.01% of the
-     ~230 yr interval) at every resolution we tried -- BP5 2 km dense, 1 km
-     dense AND HACApK, 0.5 km HACApK -- while reducing matvecs by very roughly
-     24% (2 km), 35% (1 km) and 41% (0.5 km).  The saving appears to grow with
-     resolution because finer meshes take more steps, so the cheaper-per-step
-     method compounds.  Guidance (all specific to these single-host serial
-     tests and one event sequence, so confirm per case): keep 5DP for anything
-     compared against HBI; consider -ts_rk_type 3bs for production where a
-     recurrence error of order 0.02 yr is acceptable (it stacks with
-     -ts_adapt_type dsp below).  Do NOT loosen rtol below ~1e-4: at 1e-3 the
-     rejection rate climbed enough that the run was both less accurate and not
-     faster, and over long runs could make very slow progress.  In our runs
-     2a (RK2(1)) needed far more matvecs (tiny steps) and 5bs did not behave
-     well on the stiff coseismic phase; higher order (8vr) only repaid its
-     per-step cost for very tight ABSOLUTE event times, not long multi-cycle
-     runs.  A different problem, mesh, or machine could of course rank these
-     differently.
+     NOTE on order and tolerance (tests and tables:
+     strike_slip_networks/antiplane_2d/accuracy/README.md): 5DP with rtol 1e-7
+     is the default.  On 2-D faults with a creeping part it gave event times 12
+     to 28 times closer to the converged ones than 3BS (Bogacki-Shampine
+     RK3(2), 3 instead of 6 products per step) with 1e-6, at a similar number of
+     products.  5DP with 1e-4, the default up to 2026-12-31 and that of HBI,
+     shifted events by up to a large part of a cycle or stopped in a rejection
+     storm.  On BP5 with 2 km cells all settings from 1e-4 on were accurate, and
+     1e-7 costs 2.3 times as much as 1e-4: there a looser one is fine.  8VR
+     finished without a message but skipped earthquakes with the slip law.
+     Faults without a creeping part are a special case, since smallest errors
+     grow exponentially before an earthquake: no tolerance is enough by itself.
   */
   /*
     Set the initial time and the initial timestep given above.

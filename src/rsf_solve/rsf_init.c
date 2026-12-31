@@ -175,7 +175,9 @@ static void rsf_print_help(const char *prog)
   fprintf(stderr,"\n");
 
   fprintf(stderr,"time stepping\n");
-  fprintf(stderr,"  -rtol <val>             ODE relative tolerance (default 1e-4)\n");
+  fprintf(stderr,"  -rtol <val>             ODE relative tolerance (default %g, with -imex %g). 1e-4 with 5dp can\n",
+	  RSF_RTOL_DEF,RSF_RTOL_IMEX_DEF);
+  fprintf(stderr,"                          shift earthquakes by a large part of a cycle or stop the run\n");
   fprintf(stderr,"                          absolute tolerances for tau: %e sigma %e psi %e\n",
 	  RSF_AERROR_TAU,RSF_AERROR_SIGMA, RSF_AERROR_PSI);
   fprintf(stderr,"  -atol_slip <m>          absolute tolerance for slip entries (default 1e-3)\n");
@@ -396,7 +398,8 @@ static void rsf_print_help(const char *prog)
   print_hmat_help();		/* interaction matrix, with the defaults */
   fprintf(stderr,"\n");
   fprintf(stderr,"relevant PETSc options (a full list is printed by -help)\n");
-  fprintf(stderr,"  -ts_rk_type <3bs|5dp|...>   Runge-Kutta variant (rsf uses an explicit RK)\n");
+  fprintf(stderr,"  -ts_rk_type <5dp|3bs|...>   Runge-Kutta variant (default 5dp; at equal cost 3bs is less accurate,\n");
+  fprintf(stderr,"                          8vr skipped earthquakes with the slip law)\n");
   fprintf(stderr,"  -ts_adapt_type <basic|none> step-size adaptation\n");
   fprintf(stderr,"  -ts_max_steps <n>           cap the number of accepted steps\n");
   fprintf(stderr,"  -ts_monitor                 print time and step at every accepted step\n");
@@ -504,7 +507,7 @@ PetscErrorCode rsf_get_settings(int argc,char **argv,struct interact_ctx *par,
   rand_amp = 0;			/* random multiplier amplitude for initial state, e.g. 0.05 */
   
   /* time stepping controls, can override below */
-  rtol = 1e-4;			/* HBI eps_r default */
+  rtol = RSF_RTOL_DEF;		/* HBI has eps_r 1e-4 */
   atol_psi  = RSF_AERROR_PSI;	/* default: effectively zero, pure relative
 				   control on psi */
   atol_slip = 1e-3;		/* [m] absolute tolerance for the slip entries,
@@ -685,7 +688,6 @@ PetscErrorCode rsf_get_settings(int argc,char **argv,struct interact_ctx *par,
   if(rsf->kt_vc < 0)
     rsf->kt_vc = 1e-2 * rsf->v0;
   
-  PetscCall(PetscOptionsGetReal(NULL,NULL,"-rtol",&rtol,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-atol_slip",&atol_slip,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-atol_psi",&atol_psi,NULL));
   PetscCall(PetscOptionsGetReal(NULL,NULL,"-dt_init",&dt_init,NULL));
@@ -720,6 +722,9 @@ PetscErrorCode rsf_get_settings(int argc,char **argv,struct interact_ctx *par,
   PetscCall(PetscOptionsGetBool(NULL,NULL,"-rsf_monitor_by_group",&set->monitor_by_group,NULL));
   set->use_imex = PETSC_FALSE;
   PetscCall(PetscOptionsGetBool(NULL,NULL,"-imex",&set->use_imex,NULL));
+  if(set->use_imex)
+    rtol = RSF_RTOL_IMEX_DEF;
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-rtol",&rtol,NULL));
   if(set->use_imex && rsf->two_state){
     if(medium->comm_rank == 0)
       fprintf(stderr,"rsf_get_settings: -rsf_two_state is not implemented for -imex\n");

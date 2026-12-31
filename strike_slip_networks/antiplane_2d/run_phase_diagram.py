@@ -240,7 +240,7 @@ def launch(a, d, job, ranks, restart):
     rsf_solve, mpirun = programs()
     cmd = ["/usr/bin/time", "-f", "wall %e s"] + (mpirun.split() + ["-np", str(ranks)] if ranks > 1 else [])
     cmd += [rsf_solve] + open(os.path.join(d, "run.opts")).read().split()
-    cmd += ["-stop_time_yr", repr(a.cycles * t), "-rtol", "1e-5", "-ts_rk_type", "3bs", "-dt_monitor_yr", repr(t / 20), "-rdx_monitor", "0.1",
+    cmd += ["-stop_time_yr", repr(a.cycles * t), "-rtol", "1e-7", "-ts_rk_type", "5dp", "-dt_monitor_yr", repr(t / 20), "-rdx_monitor", "0.1",
             "-rsf_catalog", "-vel_event", "0.1", "-rsf_stations", "stations.in", "-rsf_station_dt_yr", repr(t / 500), "-rsf_station_vdense", "1e-3",
             "-rsf_checkpoint_wall", repr(a.checkpoint_wall)] + a.rsf_opts.split()
     if restart:

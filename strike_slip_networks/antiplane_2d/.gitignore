@@ -30,3 +30,7 @@
 /check.txt
 /slip_budget.png
 __pycache__/
+# benchmark of the time steps: scripts and readme, not the runs and logs
+!/accuracy/
+/accuracy/*/
+/accuracy/*.log

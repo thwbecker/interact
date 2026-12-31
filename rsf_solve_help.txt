@@ -86,7 +86,8 @@ state evolution
   -rsf_dc2 <m>            dc of the second state variable [m] (uniform)
 
 time stepping
-  -rtol <val>             ODE relative tolerance (default 1e-4)
+  -rtol <val>             ODE relative tolerance (default 1e-07, with -imex 0.0001). 1e-4 with 5dp can
+                          shift earthquakes by a large part of a cycle or stop the run
                           absolute tolerances for tau: 1.000000e-03 sigma 1.000000e-03 psi 1.000000e-12
   -atol_slip <m>          absolute tolerance for slip entries (default 1e-3)
   -atol_psi <val>         absolute tolerance for psi entries (default 1.000000e-12, i.e.
@@ -320,7 +321,8 @@ interaction matrix (default values in brackets)
       the default compare the sequence with that of the dense matrix
 
 relevant PETSc options (a full list is printed by -help)
-  -ts_rk_type <3bs|5dp|...>   Runge-Kutta variant (rsf uses an explicit RK)
+  -ts_rk_type <5dp|3bs|...>   Runge-Kutta variant (default 5dp; at equal cost 3bs is less accurate,
+                          8vr skipped earthquakes with the slip law)
   -ts_adapt_type <basic|none> step-size adaptation
   -ts_max_steps <n>           cap the number of accepted steps
   -ts_monitor                 print time and step at every accepted step
