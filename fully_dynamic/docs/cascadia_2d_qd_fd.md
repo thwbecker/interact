@@ -199,7 +199,7 @@ Results, 250 m, 5000 yr (2026-12-30, all 12 runs complete). Settled part, FD in 
 PD06 and PD07 evolving agree with the settled 500 m ratios of section 7 (1.18, 1.07 and 1.21 to 1.22, 1.09), so the settled ratios hold at both element sizes. They rest on one or two pairs of events. The alternation is there at both sizes; QD has one event size on every section.
 PD07 fixed is different at the two sizes: at 500 m 28.7, 4.6, 36.9, 3.8, 30.1, 4.3 m in turn, at 250 m the small events stop after event 3. So with fixed normal stress the FD sequences of PD06 and PD07 are not converged and give no ratio; longer and finer runs would be needed.
 During FD events of PD06 and PD07 evolving 3 to 15 elements are at the floor of the normal stress (held up by up to 22 MPa); the effect of the floor value on these runs is untested.
-Test started 2026-12-30: PD06 and PD07, evolving, 500 m, 5000 yr, FD with a floor of 0.1, 1 and 5 MPa, one program (fd_checks/cascadia_prep/floor2.sh, PD0*_floor*), running.
+Test started 2026-12-30: PD06 and PD07, evolving, 500 m, 5000 yr, FD with a floor of 0.1, 1 and 5 MPa, one program (fd_checks/cascadia_prep/floor2.sh, PD0*_floor*). PD06, 5 against 1 MPa (phases 6 to 9, as events 5 to 8): mean slip +0.02 percent (14.52 m), mean interval +0.2 percent (581.3 and 580.1 yr); single events up to 1.9 percent in slip (phase 4), 0.6 percent or less from phase 6 on. 0.1 MPa and all but one of PD07 still running.
 
 ## 9. Two simple cases, QD by default and FD with one flag (2026-12-29)
 

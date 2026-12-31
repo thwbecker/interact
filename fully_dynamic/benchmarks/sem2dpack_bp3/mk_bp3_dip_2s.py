@@ -33,7 +33,9 @@ sem2dpack, 1, leaves grid-scale noise in the creeping part) and opening=.false.,
 01-closed-fault.patch. Use Lx = Ly = 1200 km there: 400 km makes the normal stress drift.
 Wy > 0: spacing h0 across the fault to Wy km on each side before it grows. With 0 the elements grow from the fault on, reach 1 km at about 5.5 km whatever h0 is, and
 waves they cannot carry return to the fault.
-usage: mk_bp3_dip_2s.py rundir dip_deg h0_km tend_yr eqmax [Lx_km Ly_km g hmax_km kv Tpc_s dts Wy_km]   (400 400 1.15 20 0.2 0 0 0)"""
+across > 0: horizontal element length across the fault is across*h0 instead of h0/sin(dip). At a shallow dip h0/sin(dip) is long (1.15 km at 10 degrees for h0 0.2 km) and
+samples the wave field along the fault that coarsely; the shortest height of the element, h0 sin(dip), and so the time step stay about the same down to across 1.
+usage: mk_bp3_dip_2s.py rundir dip_deg h0_km tend_yr eqmax [Lx_km Ly_km g hmax_km kv Tpc_s dts Wy_km across]   (400 400 1.15 20 0.2 0 0 0 0)"""
 import os
 import sys
 import numpy as np
@@ -51,6 +53,7 @@ kv = float(sys.argv[10]) if len(sys.argv) > 10 else 0.2
 Tpc = float(sys.argv[11]) if len(sys.argv) > 11 else 0.0
 dts = float(sys.argv[12]) if len(sys.argv) > 12 else 0.0
 Wy = 1e3*float(sys.argv[13]) if len(sys.argv) > 13 else 0.0
+across = float(sys.argv[14]) if len(sys.argv) > 14 else 0.0
 here = os.path.dirname(os.path.abspath(__file__))
 sd, cd = np.sin(np.radians(dip)), np.cos(np.radians(dip))
 Wf = 40e3
@@ -68,7 +71,7 @@ def graded(start_fine, L, h00):
 
 
 etas = graded(Wf + 5e3, Lx, h0)
-xp = graded(Wy, Ly, h0)/sd                       # perpendicular spacing -> horizontal offsets
+xp = graded(Wy, Ly, across*h0*sd if across > 0.0 else h0)/sd   # perpendicular spacing -> horizontal offsets
 xis = np.concatenate([-xp[::-1], xp[1:]])
 nx, ne = len(xis) - 1, len(etas) - 1
 i0 = len(xp) - 1
