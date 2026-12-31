@@ -258,9 +258,10 @@ FD, 1 cm (125 m throughout, since FD needs element sizes within 25 percent), 600
 Floor of the normal stress, QD, 1 cm (m_dc01, 20000 yr): the lowest normal stress is 1.6 MPa, so 0.1 and 1 MPa give the same run, 11 splay earthquakes. With 3 MPa the first three stay the same, later ones shift: 12 in all, other times and splays after 9556 yr. The later splay sequence is thus sensitive to the shallow normal stress; compare counts and sizes, not single events.
 The FD run does reach 1 MPa between events, so the floor has to be varied there too (open, untested).
 FD, 1 cm: the first run stopped during event 2 (805 yr) on 2026-12-30 02:17, not by our code (fd_2d_best_practices.md, MPI ports); repeated from the start on walter, 24 ranks.
-FD, 1 cm, floor 1 MPa, to 4804 yr (2026-12-31, preliminary, still running): no splay earthquake after event 1; QD has one by then (4252 yr, 3 yr after a megathrust event) and ten more to 20000 yr. Event 1 releases twice as much on the splays in FD (1.37e15 against 0.70e15 N m/m), so they start
-the settled cycles with different stress; from then to 4770 yr 0.02e15 (FD) and 0.17e15 N m/m (QD). Splay slip during FD events 2 to 6: mean at most 9 mm, largest element 0.10 m (event 3), falling to 1 and 15 mm at event 6. Megathrust interval, events 4 to 7: 797 yr (QD 529).
-Figure of the megathrust alone and with splays, QD and FD: `subduction2d/plot_cascadia_overview.py`, fd_checks/cascadia_active/overview.png and .txt.
+FD, 1 cm, floor 1 MPa, 125 m, to 6000 yr (done 2026-12-31): no splay earthquake after event 1; QD has two by then (4252 and 5871 yr, 3 and 38 yr after a megathrust event) and nine more to 20000 yr. Event 1 releases twice as much on the splays in FD (1.36e15 against 0.69e15 N m/m), so they start
+the settled cycles with different stress; that this is why FD has none is not tested, nor whether they come after 6000 yr. After event 1 the splays release 0.08e15 (FD) and 0.36e15 N m/m (QD). Splay slip during FD events 2 to 8: mean at most 9 mm. Megathrust interval from event 3 on: 803 yr (events 6 to 8: 795 yr), QD 528 yr. One element size in FD (125 m).
+The runs with the floor at 0.1 and 3 MPa were stopped at 800 yr on 2026-12-31 for the runs of section 11: the effect of the floor on triggered splays is untested in FD.
+Figure of the megathrust alone, the PD13 splays and the rooted splays (section 11), QD and FD, with the net moment of each splay and the moment from the absolute value of slip: `subduction2d/plot_cascadia_overview.py`, fd_checks/cascadia_active/overview.png and .txt.
 
 ## 11. Splays rooted at the megathrust (test case, 2026-12-31)
 

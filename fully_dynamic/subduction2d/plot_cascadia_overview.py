@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Overview of QD against FD cycles for several cases, one column per case: the geometry, event magnitude against time,
-cumulative moment of all slip against the loading, and that of the splays alone.
+cumulative moment of all slip against the loading, the net moment of each splay (thrust positive, so it drops where a splay
+slips backwards), and the moment of all splays from the absolute value of slip, which can only grow.
 
 Usage: plot_cascadia_overview.py figure.png "title|geomdir|qddir|fddir" ... [--tmax yr] [--mu 3.0e10] [--strike_km 1000]
 geomdir holds geom_*.in, rsf_ab.in, rsf_ic.in, rsf_vpl.in; qddir and fddir hold rsf_series.bin and rsf_events.dat. The numbers go
@@ -45,7 +46,8 @@ p.add_argument("--mu", type=float, default=3.0e10)
 p.add_argument("--strike_km", type=float, default=1000.0)
 o = p.parse_args()
 
-fig, ax = plt.subplots(4, len(o.cases), figsize=(7.4*len(o.cases), 13.5), squeeze=False, height_ratios=[1.05, 1, 1.15, 0.9])
+fig, ax = plt.subplots(5, len(o.cases), figsize=(7.4*len(o.cases), 16.5), squeeze=False, height_ratios=[1.05, 1, 1.15, 0.9, 0.9])
+STYLE = ["-", "--", ":", "-."]
 txt = []
 for a, c in zip(ax.T, o.cases):
     title, gdir, qdir, fdir = c.split("|")
@@ -91,29 +93,45 @@ for a, c in zip(ax.T, o.cases):
         k = t <= o.tmax
         a[2].plot(t[k], m[k]/1e18, color=col, lw=2, label=lab)
         if sp.any():
-            a[3].plot(t[k], ms[k]/1e15, color=col, lw=2, label=lab)
+            ma = np.concatenate(([0.0], np.cumsum(np.abs(np.diff(slip[:, sp], axis=0)) @ np.abs(w[sp]))))
+            for g in sorted(set(grp[sp])):
+                mg = slip[:, grp == g] @ w[grp == g]
+                a[3].plot(t[k], (mg[k] - mg[0])/1e15, STYLE[(g - 1) % 4], color=col, lw=1.6, label=f"{lab}, splay {g}")
+            a[4].plot(t[k], ma[k]/1e15, color=col, lw=2, label=lab)
         if t[-1] < 0.99*o.tmax:
-            for b in a[1:]:
+            for b in (a[1:] if sp.any() else a[1:3]):
                 b.axvline(t[-1], color=col, lw=1, ls=":")
-            (a[3] if sp.any() else a[2]).annotate(f"{lab} run so far: {t[-1]:.0f} yr", (t[-1], 0.08), xycoords=("data", "axes fraction"), xytext=(-5, 0), textcoords="offset points", ha="right", va="center", fontsize=8, color=INK2)
+            (a[4] if sp.any() else a[2]).annotate(f"{lab} run ends: {t[-1]:.0f} yr", (t[-1], 0.08 if lab == "QD" else 0.16), xycoords=("data", "axes fraction"), xytext=(-5, 0), textcoords="offset points", ha="right", va="center", fontsize=8, color=INK2)
         txt.append(f"  {lab} ({r}): {len(ev)} events to {min(t[-1], o.tmax):.0f} yr, {int((~big).sum())} of them on splays; moment at the end {m[k][-1]:.4e} N m/m, {m[k][-1]/(rate*t[k][-1]):.3f} of the loading; earthquakes {dm.sum():.4e}")
         for e, b, q, s in zip(te, mw, dm, dms):
             txt.append(f"     {e:9.2f} yr  Mw {b:.2f}  M0' {q:.4e}, splays {s:.3e} N m/m")
+        for g in sorted(set(grp[sp])):
+            mg = slip[:, grp == g] @ w[grp == g]
+            txt.append(f"     splay {g}: net moment at the end {mg[k][-1] - mg[0]:.3e} N m/m")
+        if sp.any():
+            txt.append(f"     all splays: net {ms[k][-1]:.3e}, from the absolute value of slip {ma[k][-1]:.3e} N m/m")
     tl = np.array([0.0, o.tmax])
     a[2].plot(tl, rate*tl/1e18, "--", color=INK, lw=1.3, label="plate loading", zorder=1)
     a[0].set_title(title, loc="left", fontsize=12, color=INK, fontweight="bold")
     a[1].set_title("earthquake magnitude", loc="left", fontsize=10, color=INK)
-    a[2].set_title("cumulative moment, all slip (earthquakes and creep)", loc="left", fontsize=10, color=INK)
+    a[2].set_title("cumulative net moment, all slip (earthquakes and creep)", loc="left", fontsize=10, color=INK)
     a[1].set_ylabel(f"Mw (if {o.strike_km:g} km long)", color=INK2)
     a[2].set_ylabel("moment [$10^{18}$ N m per m]", color=INK2)
     a[-1].set_xlabel("time [yr]", color=INK2)
     if sp.any():
-        a[3].set_title("cumulative moment of the splays alone (scale 1000 times smaller)", loc="left", fontsize=10, color=INK)
+        a[3].set_title("net moment of each splay, thrust positive (scale 1000 times smaller)", loc="left", fontsize=10, color=INK)
         a[3].set_ylabel("moment [$10^{15}$ N m per m]", color=INK2)
-        a[3].set_ylim(0, None)
-        a[3].legend(frameon=False, fontsize=9, loc="lower left", bbox_to_anchor=(0.03, 0.0), labelcolor=INK)
+        a[3].axhline(0, color=INK2, lw=0.6)
+        lo, hi = a[3].get_ylim()
+        a[3].set_ylim(lo, hi + 0.45*(hi - lo))
+        a[3].legend(frameon=False, fontsize=8, loc="upper left", ncol=2, labelcolor=INK)
+        a[4].set_title("moment of all splays from the absolute value of slip (same units)", loc="left", fontsize=10, color=INK)
+        a[4].set_ylabel("moment [$10^{15}$ N m per m]", color=INK2)
+        a[4].set_ylim(0, None)
+        a[4].legend(frameon=False, fontsize=9, loc="lower right", labelcolor=INK)
     else:
         a[3].set_axis_off()
+        a[4].set_axis_off()
         a[3].text(0.5, 0.5, "no splays in this case", transform=a[3].transAxes, ha="center", fontsize=10, color=INK2)
         a[2].set_xlabel("time [yr]", color=INK2)
     a[2].legend(frameon=False, fontsize=9, loc="upper left", labelcolor=INK)
