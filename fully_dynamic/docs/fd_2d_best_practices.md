@@ -79,7 +79,7 @@ sem2dpack (independent spectral-element code) unless stated.
 - Spectral codes: ask for the length of the wave history. Windows of one period per mode (Lapusta et al., 2000) halve the peak slip rate of fast antiplane ruptures here (9.8 against 15.3 m/s) and change the
   sequence; windows of rc >= 100 (Lapusta and Liu, 2009) do not. The periodic copies count too: 480 km period, 160 km rupture: 2.3 percent more slip.
 - A dynamic phase that does not end: put stations on the shallowest splay elements and compare the slip rate with the growth of slip, and the signs of stress and slip rate. If the rate flips from step to step and the stress is opposite
-  to it, the friction solve sees a tensile normal stress (cascadia_2d_qd_fd.md, section 6: -sigma_floor was not applied there before 2026-12-24). Runs of older binaries with the warning "normal stress at the floor" are to be redone.
+  to it, the friction solve sees a tensile normal stress (cascadia_2d_qd_fd.md, section 6: -sigma_floor was not applied there before 2026-12-24). Runs of older binaries with the warning "normal stress at the floor" are to be redone. -sigma_floor takes Pa (1e6, not 1); a value like 1 or 5 means no floor in practice, and the run becomes slow (steps of seconds) or looks normal. Check the value in the line "normal stress at the floor (-sigma_floor .. MPa)" of run.log before using a run.
 - Compare two binaries with the same number of ranks and threads. The QD part differs in rounding between 8 and 12 ranks, and between ranks and threads; on PD13 at 500 m the first event then starts 3.5 s earlier or later,
   its peak slip rate changes by 0.5 percent, its slip by less than 1 mm of 29 m, and the second event comes up to 0.3 yr (of 857) apart. With equal ranks identical binaries give identical bytes. How far this grows over a
   long sequence of marginal events is not tested.
@@ -181,3 +181,6 @@ Reproduced with a small test program by sending 80 bytes to such a port. What co
 
 The static factorization of sem2dpack (PETSc LU, one core) takes 25 to 60 GB for 100,000 to 210,000 spectral elements, but one mesh of 262,000 elements (10 degrees, 15 km fine zone, 2026-12-30) grew to 890 GB and nearly filled theo3. Start it with
 `ulimit -v 130000000` (130 GB; fd_checks/close2d/sem.sh) and keep the mesh below about 200,000 elements.
+
+## Recurrence times are a poor check
+- Slip law (60 degrees thrust): 0.01 MPa of change in shear stress 1 yr after an event moves the next one by up to 17 yr of 98; aging law up to 1 yr of 85. At 10 and 15 degrees (aging) element sizes of 100 to 25 m, 0.02 to 0.1 MPa apart, give 73 to 109 yr. Compare slip and stress of single events from one state; quote recurrence only as a mean with its spread. (fd_2d_validation_matrix.md, close2d/slip_noise.py)
