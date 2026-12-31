@@ -14,7 +14,8 @@ from first_events import B, CREEP, FULL, LAW, S, S_C, S_TOP, W_LB, W_MIN, class_
 def main():
     table = np.load("first_events.npz")["E"]
     table = table[(table[:, W_LB] >= W_MIN) & np.isfinite(table[:, S_C]) & np.isfinite(table[:, S_TOP])]
-    out = ["# law, b, a - b of the creeping part, measure | medians of full ruptures and of ruptures that stop | best threshold, right | smallest full, largest that stops | wrong"]
+    out = ["# law, b, a - b of the creeping part, measure | medians of full ruptures and of ruptures that stop | "
+           "best threshold, right | smallest full, largest that stops | wrong"]
     for law, b, creep in sorted(set(map(tuple, table[:, [LAW, B, CREEP]]))):
         q = table[(table[:, LAW] == law) & (table[:, B] == b) & (table[:, CREEP] == creep)]
         runs = points(q)
@@ -27,8 +28,10 @@ def main():
                 continue
             best, right = cuts_of_medians(x, is_full)
             where = [(ab, size) for ab, size, g in runs for c in (full, ~full) if (g & c).any()]
-            wrong = ["%g, %g: %.2f %s" % (where[i] + (x[i], "full" if is_full[i] else "stops")) for i in np.flatnonzero((x >= best[0]) != is_full)]
-            out.append(head + "%.2f to %.2f, %i of %i | %.2f %.2f | %s" % (min(best), max(best), right, len(x), x[is_full].min(), x[~is_full].max(), "; ".join(wrong) or "-"))
+            wrong = ["%g, %g: %.2f %s" % (where[i] + (x[i], "full" if is_full[i] else "stops"))
+                     for i in np.flatnonzero((x >= best[0]) != is_full)]
+            out.append(head + "%.2f to %.2f, %i of %i | %.2f %.2f | %s" % (min(best), max(best), right, len(x),
+                                                                         x[is_full].min(), x[~is_full].max(), "; ".join(wrong) or "-"))
     open("load_slip.txt", "w").write("\n".join(out) + "\n")
     print("\n".join(out))
 

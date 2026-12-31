@@ -74,7 +74,8 @@ def main():
     q = write_state(out, p, tau, log_v)
     open(os.path.join(out, "stop_yr"), "w").write("%.6f\n" % (recurrences * interval / pa.YR))
     print("%s from %s: law %s, %d cells, %.1f per L_b, interval %.3f yr, max slip rate at the start %.1e m/s, last events of the source [W] %s" %
-          (out, src, law_of(src), q["nvw"] + q["nvs"], q["Lb"] / q["ds"], interval / pa.YR, 10 ** log_v.max(), " ".join("%.2f" % v for v in length[-6:])))
+          (out, src, law_of(src), q["nvw"] + q["nvs"], q["Lb"] / q["ds"], interval / pa.YR, 10 ** log_v.max(),
+           " ".join("%.2f" % v for v in length[-6:])))
 
 
 if __name__ == "__main__":

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
-report_checks.py: three numbers used in the report that no other script writes; writes report_checks.txt
+report_checks.py: five numbers used in the report that no other script writes; writes report_checks.txt
   1 error of the stress intensity of tip_budget.py against closed-form solutions
   2 earthquakes per full rupture of the benchmark runs (bench_len40) with other times within which events are merged
   3 time between the two definitions of the end of a full rupture in tip_table.txt (max slip rate 1e-2 m/s, and 1e-3 or 1e-4 m/s)
+  4 runs of the onset maps with full ruptures only after the first quarter that have partial ruptures in it
+  5 runs of the maps (b 0.02, a - b 0.005) with full ruptures only whose intervals are not all equal
 """
 import glob
 import os
@@ -14,12 +16,16 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import antiplane as pa              # noqa: E402
+import check_runs as cr             # noqa: E402
 import crack_tip as ct              # noqa: E402
+import run_sets                     # noqa: E402
 import tip_budget as tb             # noqa: E402
 
 MERGE = (0.0, 60.0, 3600.0, 86400.0)    # merging times [s]
 USED = MERGE.index(pa.MERGE_S)
 DAY = 86400.0
+EQUAL = 0.01                            # intervals are equal within this fraction of their mean
+LAGS = 16                               # longest cycle looked for [events]
 
 
 def counts(d):
@@ -49,6 +55,28 @@ def afterslip(d):
         if ct.breaks_surface(f[max(0, i - 1), pa.SLIP], f[k[0], pa.SLIP], p):
             out.append(((t[k[1]] - t[k[0]]) / DAY, (t[k[2]] - t[k[0]]) / DAY))
     return out
+
+
+def early_partial(d):
+    """times of the partial ruptures in the first quarter as fractions of the run; None if not only full ruptures follow"""
+    r = pa.whole_sequence(d)
+    t = r["on"] / pa.end_time(d)
+    late = r["full"][t >= pa.SKIP]
+    if not len(late) or not late.all():
+        return None
+    return t[~r["full"]]
+
+
+def intervals(d):
+    """number of intervals after the first quarter, after how many events they repeat (0: not) and their coefficient of variation;
+    None if there are partial ruptures or fewer than 3 events"""
+    r = pa.whole_sequence(d)
+    late = r["on"] >= pa.SKIP * pa.end_time(d)
+    if not pa.run_finished(d) or late.sum() < 3 or not r["full"][late].all():
+        return None
+    dt = np.diff(r["on"][late])
+    lags = [k for k in range(1, min(LAGS, len(dt) // 2) + 1) if np.all(np.abs(dt[k:] - dt[:-k]) <= EQUAL * dt.mean())]
+    return len(dt), min(lags) if lags else 0, dt.std() / dt.mean()
 
 
 def stress_intensity_lines():
@@ -84,13 +112,39 @@ def afterslip_lines(result):
     return out
 
 
+def early_lines(runs, result):
+    """part 4; runs: (a - b of the creeping part, run directory)"""
+    full = [(creep, d, t) for (creep, d), t in zip(runs, result) if t is not None]
+    early = [v for v in full if len(v[2])]
+    out = ["\n# 4 %i runs of the maps (run_sets.py, finest cells), %i with full ruptures only after the first quarter, %i of them with "
+           "partial ruptures before: a - b, number, time of the last one (fraction of the run)" % (len(runs), len(full), len(early))]
+    return out + ["    %-6s %-45s %i %.4f" % (creep, d, len(t), t.max()) for creep, d, t in early]
+
+
+def interval_lines(result):
+    """part 5; result: ((law, b, a/b, W/L_inf), intervals())"""
+    out = ["\n# 5 runs with full ruptures only, b 0.02, a - b 0.005: law, runs, number with intervals that are not all equal (within %g of the "
+           "mean), largest coefficient of variation; repeat after how many events: runs" % EQUAL]
+    for law in pa.LAWS:
+        v = [q for key, q in result if q and key[0] == law and key[1] == 0.02]
+        lag = [q[1] for q in v]
+        out.append("%-5s %4i %4i %6.3f  " % (law, len(v), len(v) - lag.count(1), max(q[2] for q in v)) +
+                   ", ".join("%s: %i" % (k or "not", lag.count(k)) for k in sorted(set(lag))))
+    return out
+
+
 def main():
     bench = sorted(d for d in glob.glob("bench_len40/*") if os.path.isdir(d))
     series = sorted(os.path.dirname(fn) for fn in glob.glob("slip_profiles/*_si_*/series.bin"))
-    with ProcessPoolExecutor(12) as pool:
+    maps = [(creep, d) for creep, dirs in run_sets.by_creep() for d in cr.finest(dirs).values()]
+    standard = [kd for creep, dirs in run_sets.by_creep() if creep == "0.005" for kd in cr.finest(dirs).items()]
+    with ProcessPoolExecutor(24) as pool:
         merging = pool.map(counts, bench)
         ends = pool.map(afterslip, series)
+        early = pool.map(early_partial, [d for _, d in maps], chunksize=8)
+        equal = pool.map(intervals, [d for _, d in standard], chunksize=8)
         out = stress_intensity_lines() + merging_lines(bench, merging) + afterslip_lines(list(ends))
+        out += early_lines(maps, early) + interval_lines(list(zip([k for k, _ in standard], equal)))
     open("report_checks.txt", "w").write("\n".join(out) + "\n")
     print("\n".join(out))
 

@@ -37,7 +37,8 @@ def events(d):
             continue
         q = fast[int(0.2 * len(fast)):max(int(0.8 * len(fast)), 1)]
         speed = abs(np.polyfit(x[q, 6], depth[q], 1)[0]) if len(q) > 20 else np.nan
-        out.append((float(m[2]), len(fast) / nv, depth[fast[0]] / w, depth[fast[-1]] / w, x[:nv, 2].mean() / p["dc"], float(m[5]), speed, float(m[6])))
+        out.append((float(m[2]), len(fast) / nv, depth[fast[0]] / w, depth[fast[-1]] / w, x[:nv, 2].mean() / p["dc"],
+                    float(m[5]), speed, float(m[6])))
     return np.array(out).reshape(-1, 8), p.__getitem__
 
 

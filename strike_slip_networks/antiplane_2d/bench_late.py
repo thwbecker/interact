@@ -50,7 +50,8 @@ def main():
     with Pool(12) as pool:
         rows = sorted(r for r in pool.map(late, cr.runs(rd)) if r)
     flags = [flag(r) for r in rows]
-    out = ["# a/b b W/L_inf | full after 1/4, after 1/2 | N used | quarters 2, 3, 4 | last half | flag: class or N (25 percent) differs in the last half"]
+    out = ["# a/b b W/L_inf | full after 1/4, after 1/2 | N used | quarters 2, 3, 4 | last half | "
+           "flag: class or N (25 percent) differs in the last half"]
     out += ["%5.3f %.2f %7.2f | %3i %3i | %5.2f | %5.2f %5.2f %5.2f | %5.2f | %s" % (r + (f,)) for r, f in zip(rows, flags)]
     out.append("# %i runs, %i with another class or N in the last half, %i with fewer than 4 full ruptures there" %
                (len(rows), sum(f in ("class", "N") for f in flags), flags.count("few")))

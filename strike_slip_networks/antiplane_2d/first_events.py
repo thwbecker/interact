@@ -36,6 +36,7 @@ import run_sets                     # noqa: E402
 COLUMNS = ("creep", "law", "b", "ab", "x", "w_lb", "s_c", "s", "s_onset", "s_top", "full", "length")
 CREEP, LAW, B, AB, X, W_LB, S_C, S, S_ONSET, S_TOP, FULL, LENGTH = range(len(COLUMNS))
 W_MIN = 9.0                             # W/L_b above which nucleation does not fill the fault
+X_FIT = 5.6                             # smallest W/L_inf in the fits of S_top
 MEDIAN_CUT = {"aging": 0.97, "slip": 1.45, "two": 1.89}     # cuts of S/S_c in README.md, from medians per run (load_slip.py)
 
 
@@ -92,7 +93,8 @@ def onset_lines(runs):
     for series in sorted(set(k[:4] for k in runs)):
         a, b = bracket(runs, series, "N"), bracket(runs, series, "any")
         out.append("%7s  %-5s %5.2f %6.3f   %6s to %-6s    %6s to %-6s    %s" % (series + a + b + ("DIFFERENT" if a != b else "",)))
-    out.append("# runs where the rules differ, or where a rupture is longer than 0.9 W without surface slip or the reverse: events, full by surface slip, by length")
+    out.append("# runs where the rules differ, or where a rupture is longer than 0.9 W without surface slip or the reverse: events, full by "
+               "surface slip, by length")
     for k in sorted(k for k in runs if runs[k]):
         r = runs[k]
         differ = (ratio(r) > pa.N_PARTIAL) != (r["n"] > r["nf"])
@@ -147,47 +149,82 @@ def points(q):
     return [(ab, x, (q[:, AB] == ab) & (q[:, X] == x)) for ab, x in sorted(set(map(tuple, q[:, [AB, X]])))]
 
 
+def right(x, full, v):
+    """percent of the full ruptures with x of at least v, and of the events that stop with x below v"""
+    return 100 * (x[full] >= v).mean(), 100 * (x[~full] < v).mean()
+
+
+def spread(x):
+    """number, range and median"""
+    return len(x), x.min(), x.max(), np.median(x)
+
+
+def threshold_of_set(name, q, old_cut):
+    """lines for the events q of one law, b and creeping part: every event counted, then one median per run and class"""
+    x, full = q[:, S] / q[:, S_C], q[:, FULL] > 0
+    if full.all() or not full.any():
+        return ["%s: %i events, all %s" % (name, len(x), "full" if full.all() else "stop")]
+    runs = points(q)
+    both = [(ab, size, x[g & ~full], x[g & full]) for ab, size, g in runs if (g & full).any() and (g & ~full).any()]
+    reverse = ["    a/b %g W/L_inf %g: stops up to %.2f (%i), full from %.2f (%i)" % (ab, size, stop.max(), len(stop), broke.min(), len(broke))
+               for ab, size, stop, broke in both if stop.max() > broke.min()]
+    cut = best_cut(x, full)                                                     # both classes have the same weight
+    cut_events = max(np.unique(x), key=lambda v: ((x >= v) == full).sum())      # all events have the same weight
+    mx, mfull = class_medians(x, full, [g for _, _, g in runs])
+    best, n_right = cuts_of_medians(mx, mfull)
+    out = ["%s: full %i, S/S_c %.2f to %.2f (median %.2f); stop %i, %.2f to %.2f (median %.2f); " % ((name,) + spread(x[full]) + spread(x[~full])) +
+           "cut %.2f: full right %.0f, stop right %.0f percent; both %i, reversed %i" % ((cut,) + right(x, full, cut) + (len(both), len(reverse)))]
+    out += reverse
+    out.append("    cut with the most events right %.3f: full right %.0f, stop right %.0f percent" % ((cut_events,) + right(x, full, cut_events)))
+    out.append("    medians per run and class: full %i, stop %i; best cut %.2f to %.2f, right %i of %i; " %
+               (mfull.sum(), (~mfull).sum(), min(best), max(best), n_right, len(mfull)) +
+               "cut %.2f: full %i, stop %i right; full from %.2f, stop up to %.2f" %
+               (old_cut, (mx[mfull] >= old_cut).sum(), (mx[~mfull] < old_cut).sum(), mx[mfull].min(), mx[~mfull].max()))
+    return out
+
+
 def threshold_lines(table):
     """does one value of S/S_c separate the events that break the fault from those that stop?"""
     out = ["# first events after a full rupture, W above 9 L_b. Every event counts, large catalogues more than small ones.",
-           "# cut: best single value of S/S_c; both: runs with full and stopping first events, reversed: those in which one that stops has a larger S than one that is full"]
+           "# cut: best single value of S/S_c; both: runs with full and stopping first events, reversed: those in which one that stops has a "
+           "larger S than one that is full"]
     for creep, law, b in sorted(set(map(tuple, table[:, [CREEP, LAW, B]]))):
         q = table[(table[:, CREEP] == creep) & (table[:, LAW] == law) & (table[:, B] == b)]
-        x, full = q[:, S] / q[:, S_C], q[:, FULL] > 0
-        name = "%6.4f %-5s b %.2f" % (creep, pa.LAWS[int(law)], b)
-        if full.all() or not full.any():
-            out.append("%s: %i events, all %s" % (name, len(x), "full" if full.all() else "stop"))
-            continue
-        both = [(ab, size, x[g & ~full], x[g & full]) for ab, size, g in points(q) if (g & full).any() and (g & ~full).any()]
-        reverse = ["    a/b %g W/L_inf %g: stops up to %.2f (%i), full from %.2f (%i)" % (ab, size, stop.max(), len(stop), fu.min(), len(fu))
-                   for ab, size, stop, fu in both if stop.max() > fu.min()]
-        v = best_cut(x, full)
-        out.append("%s: full %i, S/S_c %.2f to %.2f (median %.2f); stop %i, %.2f to %.2f (median %.2f); cut %.2f: full right %.0f, stop right %.0f percent; both %i, reversed %i" %
-                   (name, full.sum(), x[full].min(), x[full].max(), np.median(x[full]), (~full).sum(), x[~full].min(), x[~full].max(), np.median(x[~full]),
-                    v, 100 * (x[full] >= v).mean(), 100 * (x[~full] < v).mean(), len(both), len(reverse)))
-        out += reverse
-        mx, mf = class_medians(x, full, [g for _, _, g in points(q)])
-        best, right = cuts_of_medians(mx, mf)
-        old = MEDIAN_CUT[pa.LAWS[int(law)]]
-        out.append("    medians per run and class: full %i, stop %i; best cut %.2f to %.2f, right %i of %i; cut %.2f: full %i, stop %i right; full from %.2f, stop up to %.2f" %
-                   (mf.sum(), (~mf).sum(), min(best), max(best), right, len(mf), old, (mx[mf] >= old).sum(), (mx[~mf] < old).sum(), mx[mf].min(), mx[~mf].max()))
+        name = pa.LAWS[int(law)]
+        out += threshold_of_set("%6.4f %-5s b %.2f" % (creep, name, b), q, MEDIAN_CUT[name])
+    return out
+
+
+def creep_slip_lines(table):
+    """exponent of W in S_top, from the medians of the runs with full ruptures only and W/L_inf of at least X_FIT, aging law"""
+    out = ["# aging law, S_top against W: a - b of the creeping part, a/b, runs with full ruptures only and W/L_inf >= %g, exponent" % X_FIT]
+    aging = table[(table[:, LAW] == pa.LAWS.index("aging")) & (table[:, X] >= X_FIT)]
+    for creep in np.unique(aging[:, CREEP]):
+        q = aging[aging[:, CREEP] == creep]
+        medians = [(ab, x, np.nanmedian(q[g, S_TOP])) for ab, x, g in points(q) if q[g, FULL].all()]
+        for ab in np.unique(q[:, AB]):
+            v = np.log([m[1:] for m in medians if m[0] == ab])
+            if len(v) > 2:
+                out.append("%7.4f %6.3f %3i %6.2f" % (creep, ab, len(v), np.polyfit(v[:, 0], v[:, 1], 1)[0]))
     return out
 
 
 def onset_event_lines(runs, table):
     """medians of the slip measures next to each onset (a - b 0.005, b 0.02)"""
-    out = ["# the same event by event, medians per point next to the onset (largest size with full ruptures only, smallest with partial ones), in dc:",
+    out = ["# the same event by event, medians per point next to the onset (largest size with full ruptures only, smallest with partial ones), "
+           "in dc:",
            "# law a/b W/L_inf class n   S(end to onset)  S(onset to onset)  S_top   S_n(eq. 2, L_n for v_pl/10, v_pl/100)   S_c"]
     width = nl.read()
     for series in sorted(set(k[:4] for k in runs if k[0] == "0.005" and k[2] == 0.02)):
         _, law, b, ab = series
         s_n = np.pi * (1 - ab) * np.log(1e9) * np.array(width.get((law, ab), (0, np.nan, np.nan))[1:])
         for x in bracket(runs, series, "N"):
-            m = (table[:, CREEP] == 0.005) & (table[:, LAW] == pa.LAWS.index(law)) & (table[:, B] == b) & (table[:, AB] == ab) & (table[:, X] == (x or -1))
+            m = np.all(table[:, [CREEP, LAW, B, AB, X]] == (0.005, pa.LAWS.index(law), b, ab, x or -1), axis=1)
             for is_full in (1, 0):
                 q = table[m & (table[:, FULL] == is_full)]
                 if len(q):
-                    out.append("%-5s %5.3f %5g %-4s %4i  %7.1f %7.1f %7.1f %7.1f %7.1f %7.1f" % ((law, ab, x, "full" if is_full else "stop", len(q)) +
+                    out.append("%-5s %5.3f %5g %-4s %4i  %7.1f %7.1f %7.1f %7.1f %7.1f %7.1f" %
+                               ((law, ab, x, "full" if is_full else "stop", len(q)) +
                                tuple(np.median(q[:, j]) for j in (S, S_ONSET, S_TOP)) + tuple(s_n) + (q[0, S_C],)))
     return out
 
@@ -228,8 +265,9 @@ def main():
     out = onset_lines(runs)
     table = event_table(runs, pa.read_s_c())
     np.savez("first_events.npz", E=table, columns=" ".join(COLUMNS))
+    creep_slip = creep_slip_lines(table)
     table = table[(table[:, W_LB] >= W_MIN) & np.isfinite(table[:, S_C])]
-    out += threshold_lines(table) + onset_event_lines(runs, table)
+    out += threshold_lines(table) + onset_event_lines(runs, table) + creep_slip
     open("first_events.txt", "w").write("\n".join(out) + "\n")
     print("\n".join(out))
     plot(table)

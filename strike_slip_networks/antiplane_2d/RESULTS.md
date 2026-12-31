@@ -59,7 +59,7 @@ outcome). First events after a full rupture, creeping part with a - b 0.005 unle
 | aging | 0.02 | 0.98 to 1.07 | 114 of 120 | 79 |
 | aging, a - b 0.0015 | 0.02 | 1.12 | 87 of 89 | 16 |
 | aging, a - b 0.015 | 0.02 | 1.03 | 81 of 81 | 54 |
-| slip | 0.02 | 1.61 | 93 of 93 | 10 |
+| slip | 0.02 | 1.40 | 94 of 95 | 11 |
 | slip | 0.01 | 2.27 | 20 of 20 | 5 |
 | slip, a - b 0.0015 | 0.02 | 1.70 to 1.93 | 6 of 8 | 3 |
 | slip, a - b 0.015 | 0.02 | 1.42 to 2.23 | 6 of 7 | 3 |
@@ -67,9 +67,9 @@ outcome). First events after a full rupture, creeping part with a - b 0.005 unle
 
 - For the aging law the cut is that of the energy balance, S_c, without a fitted constant.
 - For the slip law S_c is about 5 times smaller at the same W/L_b (g mostly 9 to 26 instead of 360 to 430), but has to be exceeded by a
-  factor of 1.5 to 2. The cut is fitted, and the medians hide an overlap: nearly all runs have one outcome only, and in all four slip-law
+  factor of about 1.3 to 2. The cut is fitted, and the medians hide an overlap: nearly all runs have one outcome only, and in all five slip-law
   runs with both a rupture stops after more plate motion than another one that breaks the fault (a/b 0.4, W/L_inf 256: stops up to 2.01
-  S_c, full from 1.61). There is no single threshold for the slip law.
+  S_c, full from 1.61; a/b 0.875, 45: up to 1.62, from 1.27). There is no single threshold for the slip law.
 - With a - b 0.0015 ruptures stop at up to 1.18 S_c (aging) and 1.85 S_c (slip); one aging-law run with 0.015 (a/b 0.5, W/L_inf 16) has a
   full rupture at 0.60 S_c and one that stops at 0.87 S_c. The threshold is therefore not general.
 - The slip at the top of the creeping part, afterslip included, is a worse measure: its cut changes with the friction of the creeping
@@ -85,7 +85,7 @@ with a mean slip of 86 dc at a/b 0.4, and partial ruptures follow.
 
 ### Stress intensity from its parts
 
-(`ktip.py`, `tip_budget.py`, table by `tip_table.py`; 62 runs near the onsets, 57 points,
+(`ktip.py`, `tip_budget.py`, table by `tip_table.py`; 63 runs near the onsets, 57 points,
 repeated or continued with an all-cell series). K from plate loading and the creeping part ("load"), from the change of
 friction in the velocity-weakening part behind the tip, and from radiation damping there, against the need
 (g + gd)^(1/2), the work of friction and of damping within 3 L_b behind the tip. First events after a full rupture, h/W 0.2 to 0.5,
@@ -97,7 +97,7 @@ medians over the runs, relative to the need, for two choices of the end of the l
 | slip | full | 16 (17) | -1.39 | 1.65, 0.81 | 0.98, 1.49 | 1.03 | 1.72 |
 | slip | stops | 6 | -0.49 | 1.44, 0.19 | 0.37, 1.00 | 1.04 | 1.47 |
 | two-state | full | 4 | -1.23 | 1.63, 0.68 | 1.01, 1.26 | 1.04 | 1.89 |
-| two-state | stops | 3 | -0.48 | 1.46, 0.09 | 0.43, 1.08 | 1.02 | 1.61 |
+| two-state | stops | 2 | -0.67 | 1.47, 0.22 | 0.41, 1.30 | 1.02 | 1.64 |
 
 - Independent of the reference: the parts add up to the need, damping is much larger for the slip laws, and the need at the tip is
   about g^(1/2) for the aging law and 1.7 to 1.9 times that for full ruptures with the slip laws.
@@ -105,7 +105,7 @@ medians over the runs, relative to the need, for two choices of the end of the l
   the difference between the laws. Whether the onset is the same with full elastodynamics is not known for the slip laws.
 - With K from the measured slip of the creeping zone and no stress change behind the tip, K >= 0.87 g^(1/2) (aging, 33 of 36), 2.06 (slip, 22 of 22, 8
   that stop, no margin) separate full ruptures from those that stop; for the two-state law any value between 1.87 and 2.54.
-  One of the three two-state runs that stop (a/b 0.75, W/L_inf 90) does not stop with cells half as large.
+  This was done with three two-state runs that stop; one of them (a/b 0.75, W/L_inf 90) does not stop with cells half as large and is no longer in the table.
 - On large faults slip-law ruptures turn into pulses (Ampuero & Rubin 2008).
 
 ### Friction of the creeping part
@@ -128,7 +128,7 @@ The aging-law runs on both sides of each onset were repeated three times as long
 changes (onset_quality.txt). Different laws in the locked and the creeping part: `runs/mixed_law.sh`, `runs/mixed_check.sh`, read with `onsets_of.py`; from other starting states: `runs/start_states.sh`.
 
 With 30.8 cells the slip-law runs at W/L_inf 152 (a - b 0.0015 and 0.015) and 215 (0.005) have partial ruptures
-as well. For 0.015 the order changes, from one to two full ruptures per partial one.
+as well, and those at 128 and 181 below them full ruptures only (`runs/fine_lower.sh`). For 0.015 the order changes, from one to two full ruptures per partial one.
 
 The onset is therefore not a property of the evolution law and a/b alone. For the
 aging law it is lowest at 0.005 for a/b of 0.5 and more, for the slip law at a/b 0.5 it is highest there; neither is explained. The
@@ -177,13 +177,14 @@ from a regular state or from an alternating one, a partial followed by a full ru
 | 0.5 | 90, 128 | 15.4 | regular | regular |
 | 0.5 | 181 | 7.7 | alternating | alternating |
 | 0.5 | 181 | 15.4 | regular | alternating (4 cycles) |
-| 0.5 | 181 | 30.8 | first event full | regular after one cycle |
+| 0.5 | 181 | 30.8 | first event full | regular after one partial rupture (84 full in a row) |
 | 0.5 | 181 | 61.6 | not run | second rupture after the partial one full, as with 30.8 |
 | 0.5 | 256 | 15.4 | partial ruptures | partial ruptures |
 | 0.5 | 256 | 30.8 | first event stops | partial ruptures |
 | 0.625 | 90 | 15.4 | regular | regular |
 | 0.625 | 128 | 15.4 | regular | alternating (2 cycles) |
-| 0.625 | 128 | 30.8 | regular (71 yr) | alternating (2 cycles) |
+| 0.625 | 128 | 30.8 | regular (132 full in a row) | alternating (33 cycles, to the end of the run) |
+| 0.625 | 181 | 15.4 | partial ruptures | alternating from full ruptures (93 earthquakes) |
 | 0.625 | 128 | 61.6 | not run | alternating (1 cycle, same lengths and times) |
 
 - The onsets at W/L_inf 181 to 256 for a/b 0.4 and 0.5 hold with 30.8 cells and do not depend on the start there.
@@ -192,10 +193,13 @@ from a regular state or from an alternating one, a partial followed by a full ru
   state decides. The onset from the standard start is then the upper end of a range that begins between 90 and 128.
 - `runs/start_states.sh`: the largest size with full ruptures only, started from an alternating state and as long as the standard runs, ends in full
   ruptures only for the aging law at all eight a/b and for the slip law at a/b 0.2, 0.3 and 0.4.
+- Slip law in the creeping part only, runs three times as long (`runs/mixed_check.sh`, mixed_long_*): no onset changes, 43 to 95 full ruptures in a row
+  below and 14 to 49 partial ones above, after the first quarter.
 - **Aging law, both sides of all onsets from the other kind of state** (2026-12-29; `start_table.py`, start_table.txt; `runs/start_states.sh`,
-  table `runs/start_states.txt`): with 15.4 cells, in 7 of 22 series with one law and 7 of 17 with the slip law in the creeping part both sequences exist next to the onset. From
-  full ruptures the onset is then up to about 1.4 times higher (one or two sizes); in two series partial ruptures go on one size below it. The onsets of the
-  maps hold for the standard start. None of the six series with a - b 0.0015.
+  table `runs/start_states.txt`): with the finest cells, 30.8, in 6 of 22 series with one law and 6 of 17 with the slip law in the creeping part both sequences exist next to the onset (7 and 7
+  with 15.4; a - b 0.015, aging a/b 0.875 at 11 and slip a/b 0.1 at 23 and 27 change). From
+  full ruptures the onset is then up to about 1.4 times higher (one or two sizes); in one series (two laws, a - b 0.015, a/b 0.2) partial ruptures go on one size below it. The onsets of the
+  maps hold for the standard start. None of the six series with one law and a - b 0.0015.
 - Two laws, a - b 0.0015, a/b 0.75: partial at 19, full only at 27, partial at 32 with 15.4 and 30.8 cells; at 23 full only with 15.4 cells, FFFp with 30.8 and 61.6.
 - The aging law (a/b 0.5, W/L_inf 8 and 11, 15.4 cells) returns to full ruptures from an alternating
   state, and 16 started from the regular state of 11 has partial ruptures at once: no such range at that a/b.

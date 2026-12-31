@@ -37,7 +37,8 @@ def free_surface_lines():
     for name, integral in (("modulus k (parameter m = k^2)", ellipk(k2)), ("k in place of k^2 (parameter m = k)", ellipk(k2 ** 0.5))):
         r = np.pi * 2 ** 0.5 / (2 * (k2 * e) ** 0.5) / integral
         i = r.argmin()
-        out.append("K/K(W) smallest %.3f (phi %.3f) at crack length %.2f W; at 0.2 W %.2f; %s" % (r[i], 1 / r[i], 1 - e[i], np.interp(0.8, e, r), name))
+        out.append("K/K(W) smallest %.3f (phi %.3f) at crack length %.2f W; at 0.2 W %.2f; %s" %
+                   (r[i], 1 / r[i], 1 - e[i], np.interp(0.8, e, r), name))
     return out
 
 

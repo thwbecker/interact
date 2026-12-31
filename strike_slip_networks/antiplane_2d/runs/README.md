@@ -32,4 +32,4 @@ the host, given as an option or set in the script. "cells" are per min(L_inf, L_
 | bench_variants.sh, bench_variants2.sh to bench_variants5.sh | tests at equal W/L_inf, before the published length was understood (../old/bench_variants.py) | bench_var, bench_strong |
 
 common.sh has the functions shared by start_states.sh, mixed_check.sh and fine_onsets.sh. gaps_fine.sh and gaps_two.sh call mklarge.py, now
-../map_state.py. The fully dynamic runs are started in ../fd_check (run1.sh, long.sh).
+../map_state.py. The fully dynamic runs are started with ../fd_check/run_fd.sh.

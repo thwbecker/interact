@@ -72,7 +72,8 @@ def main():
     open(os.path.join(out, "stop_yr"), "w").write("%.6f\n" % (time + years))
     print(out, "cells", len(state), "->", len(fine), "values per cell", state.shape[1], "time %.3f yr" % time)
     for k in range(state.shape[1]):
-        print("  value", k, "source min, max %.6g %.6g" % (state[:, k].min(), state[:, k].max()), "refined %.6g %.6g" % (fine[:, k].min(), fine[:, k].max()))
+        print("  value", k, "source min, max %.6g %.6g" % (state[:, k].min(), state[:, k].max()),
+              "refined %.6g %.6g" % (fine[:, k].min(), fine[:, k].max()))
 
 
 if __name__ == "__main__":

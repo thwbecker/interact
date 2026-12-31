@@ -48,7 +48,8 @@ def bracket(num, limit=pa.N_PARTIAL):
 
 def case_lines(pub, stats):
     """one line per simulation"""
-    out = ["# Cattania (2019) Fig. 2a (digitised) and the same cases computed here; CV: interevent times; nan: no events, -: not run or not finished",
+    out = ["# Cattania (2019) Fig. 2a (digitised) and the same cases computed here; "
+           "CV: interevent times; nan: no events, -: not run or not finished",
            "#  a/b    b  W/L_inf  Cattania |     same W: N  events  full    CV | same W/L_inf: N  events  full    CV"]
     for k in sorted(pub):
         line = "%5.3f %5.2f %7g %8.2f " % (k + (pub[k],))
@@ -119,8 +120,10 @@ def plot_numbers(ax, pub, num):
     ax.plot([k[2] for k in cases], [pub[k] for k in cases], "o", ms=8, mfc="#d5d4ce", mec=PUBLISHED, label="Cattania (2019), Fig. 2a", zorder=2)
     for (rd, _, label, colour), marker, shift in zip(SETS, "ov", (0.96, 1.04)):
         cases = sorted(k for k in num[rd] if np.isfinite(num[rd][k]))
-        ax.plot([k[2] * shift for k in cases], [num[rd][k] for k in cases], marker, ms=4.5, color=colour, mec="w", mew=0.4, label=label, zorder=3)
-    ax.set(xscale="log", yscale="log", xlim=(0.7, 800), ylim=(0.9, 16), xlabel=r"W/L$_{inf}$ as given by Cattania", ylabel="earthquakes per cycle")
+        ax.plot([k[2] * shift for k in cases], [num[rd][k] for k in cases], marker, ms=4.5, color=colour,
+                mec="w", mew=0.4, label=label, zorder=3)
+    ax.set(xscale="log", yscale="log", xlim=(0.7, 800), ylim=(0.9, 16),
+           xlabel=r"W/L$_{inf}$ as given by Cattania", ylabel="earthquakes per cycle")
     ax.set_yticks([1, 2, 3, 4, 6, 8, 12])
     ax.yaxis.set_major_formatter(matplotlib.ticker.FormatStrFormatter("%g"))
     ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())

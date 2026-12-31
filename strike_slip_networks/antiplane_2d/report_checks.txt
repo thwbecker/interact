@@ -37,3 +37,20 @@ merged within  86400 s: 11 differ
 # 3 days from max slip rate 1e-2 m/s to the first record below 1e-3 and 1e-4 m/s, 451 full ruptures in 63 series: min, quartiles, max
 1e-3 m/s     3.653    3.666    3.680    3.735    3.983
 1e-4 m/s     3.653    3.666    3.680    3.735    3.983
+
+# 4 670 runs of the maps (run_sets.py, finest cells), 474 with full ruptures only after the first quarter, 10 of them with partial ruptures before: a - b, number, time of the last one (fraction of the run)
+    0.005  fine_lower_0.005/si_slip_b0.01_ab0.5_X128     1 0.0034
+    0.005  slip_fine_h/si_slip_b0.02_ab0.75_X90          1 0.0141
+    0.005  slip_fine_h/si_slip_b0.01_ab0.3_X181          1 0.0001
+    0.005  fine_lower_0.005/si_slip_b0.02_ab0.5_X181     1 0.0047
+    0.005  slip_fine_h/si_slip_b0.02_ab0.625_X128        1 0.0004
+    0.005  two_fine_lower/si_two_b0.02_ab0.625_X128      1 0.0037
+    0.005  two_fine_h/si_two_b0.02_ab0.75_X90            1 0.0019
+    0.015  fine_aging_0.015/si_aging_b0.02_ab0.1_X19     1 0.0187
+    0.015  fine_aging_0.015/si_aging_b0.02_ab0.3_X16     1 0.0228
+    0.015  fine_lower_0.015/si_slip_b0.02_ab0.5_X128     3 0.0074
+
+# 5 runs with full ruptures only, b 0.02, a - b 0.005: law, runs, number with intervals that are not all equal (within 0.01 of the mean), largest coefficient of variation; repeat after how many events: runs
+aging   85    5  0.195  1: 80, 2: 4, 7: 1
+slip   122   15  0.223  1: 107, 2: 7, 3: 4, 4: 1, 5: 2, 7: 1
+two     92   15  0.219  not: 3, 1: 77, 2: 7, 3: 3, 6: 1, 7: 1

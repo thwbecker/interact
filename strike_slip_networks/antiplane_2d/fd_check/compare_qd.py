@@ -41,7 +41,8 @@ def text(r):
     if r is None:
         return "too few events"
     n, partial, s, full = r
-    return "%3i events %3i partial  S/S_c full %s stop %s" % ((n, partial) + tuple("%4.2f" % np.median(s[k]) if k.any() else "   -" for k in (full, ~full)))
+    return "%3i events %3i partial  S/S_c full %s stop %s" % (
+        (n, partial) + tuple("%4.2f" % np.median(s[k]) if k.any() else "   -" for k in (full, ~full)))
 
 
 def best_threshold(runs):

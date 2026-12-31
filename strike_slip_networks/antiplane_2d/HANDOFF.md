@@ -1,6 +1,6 @@
 # Hand-off: state of the 2-D antiplane study
 
-State of 2026-12-29, evening. README.md: setup and scripts; report/report.md and RESULTS.md: results; old/HANDOFF_history.md: log up to now.
+State of 2026-12-30, morning. README.md: setup and scripts; report/report.md and RESULTS.md: results; old/HANDOFF_history.md: log up to now.
 
 ## Rules
 
@@ -12,28 +12,26 @@ Running programs
 - LaTeX is on walter. Papers (papers/) and run directories stay out of git.
 
 Results
-- One definition for text, table and plot; the definitions are in README.md and antiplane.py. A run is done by its closing "wall" line only.
+- One definition for text, table and plot; the definitions are in README.md and antiplane.py. A run is done by its closing
+  "wall" line only, and not if it was killed (antiplane.run_finished); call a run "running" only after looking at its process and the end of its log.
 - An onset or class needs at least 10 full ruptures after the first quarter, at least 3 partial ones on the partial side, partial ruptures in the
   last quarter, and the finest cells from the standard start on that side (onset_quality.py). Otherwise the report says what it rests on.
 - Compare runs one to one with the same definitions, and say what was not checked. A cause is reported only after a test.
 - Vary each arbitrary choice (reference time, zone, threshold, window) before interpreting a number, and look at single events before medians.
 - Repeating cycles are one sample: count runs, not events. Test a measured input (g, L_n) at the size where it is used.
 - Each number in the report comes from a script for exactly the condition in the text; "all", "none", "confirmed" need the list of cases.
+- Input of the fully dynamic runs only with fd_check/mkfd.py; the log must say `1 segments`. Limit the memory (`ulimit -v`) of runs on shared hosts.
 - After new runs: `./update_figures`, then compare each table of the report with its file, and audit the whole report.
 
 ## Running
 
 | host | log | what | then |
 |---|---|---|---|
-| jackie | fine_one.log | last aging-law onset with 30.8 cells (a/b 0.875, a - b 0.0015, W/L_inf 13.5) | update_figures |
-| jackie, smokey | mixed_fine_all.log, start_fine_all.log | all starting-state tests with 30.8 cells | start_table.py, Table tab:start |
-| jackie, knox | fine_lower_slip.log, fine_lower_two.log | largest full-only sizes, slip and two-state law, 30.8 cells | run_sets.py, update_figures |
-| jackie | mixed_check.log | two laws, longer and finer | onsets_of.py, Table tab:mixed |
-| jackie | review_slip | slip law a/b 0.875, W/L_inf 45 | update_figures |
-| knox | fd_check/long.log | fully dynamic: a/b 0.1 at 64, 0.2 at 54, 64 and 80, 0.75 at 16 | update_figures, section on elastodynamics |
-| knox, smokey | start_states/ | slip law a/b 0.625 at 181 (above) and 128 (30.8 cells) | start_table.py |
+| knox | fd_check/long.log | fully dynamic: a/b 0.1 at 64 (older version, rsf_fd2) and 0.2 at 80 (corrected, rsf_fd3); 0.2 at 64 is done | update_figures, section on elastodynamics |
+| knox | fd_check/new_a0.2_54_c15v1long | fully dynamic, a/b 0.2 at 54, 15.4 cells, started 2026-12-30 6:41. Killed twice before when the memory of the host was full: its geom.in had 9 digits (not from mkfd.py), and the code found 632 segments in place of one | same |
+| jackie | fd_check/long_new.log | long runs with 15.4 cells of the older version again with the corrected one (new_*): still 0.1 and 0.2 at 64, 0.3 at 45 and 64, 0.75 at 16. Done, no onset moved: 0.4 at 38, 0.5 at 27, 0.625 at 16, 0.75 at 11 | update_figures, compare fd_versions.txt with the section on elastodynamics |
 
-report.tex has markers ...PENDING where runs are missing.
+fd_check/long.sh has started the long dynamic runs that are still going and can be deleted when they are done; run_fd.sh does the same.
 
 ## Open
 

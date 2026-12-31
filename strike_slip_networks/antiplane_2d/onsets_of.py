@@ -65,8 +65,10 @@ def main():
                 series.setdefault(key, []).append(size)
             for key in sorted(series):
                 sizes = sorted(series[key])
-                print("%-5s %.2f %.3f: " % key + "  ".join("%g:%s(%i,%i)" % (x, "%.2f" % (n / full) if full else "-", n, full) for x, n, full in sizes))
-                print("      onset N>1.05 %s, any %s" % (onset(sizes, lambda n, full: full and n / full > pa.N_PARTIAL), onset(sizes, lambda n, full: full and n > full)))
+                print("%-5s %.2f %.3f: " % key +
+                      "  ".join("%g:%s(%i,%i)" % (x, "%.2f" % (n / full) if full else "-", n, full) for x, n, full in sizes))
+                print("      onset N>1.05 %s, any %s" % (onset(sizes, lambda n, full: full and n / full > pa.N_PARTIAL),
+                                                         onset(sizes, lambda n, full: full and n > full)))
 
 
 if __name__ == "__main__":
