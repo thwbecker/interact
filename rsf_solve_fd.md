@@ -337,6 +337,13 @@ kernels) for in-plane, full or half plane (vertical segments) for
 antiplane. H-matrix statics (`-use_hmatrix`) for one 3-D plane only (tested with 4, hmmvp): the static check then compares 9 columns by products;
 2-D faults, several 3-D planes and `-fd_hs_static` need the dense `Is` and are refused.
 
+### Cost
+
+2-D dipping half plane, 40 km fault, one earthquake and the year after it: about 5 to 10 min at 100 m
+(4 to 8 threads, 6 GB), 0.7 to 2 h at 50 m (8 threads, 38 GB peak while the tables are built); each halving
+of the element size costs 7 to 10 times more. The tables are built once per run. Comparison with
+sem2dpack: `fully_dynamic/README.md` (summary), `fully_dynamic/docs/fd_2d_best_practices.md`, section 4.
+
 ## 4. Example
 
 Ready-made drivers (run from the repository root): `fully_dynamic/benchmarks/run_bp1_fd.sh

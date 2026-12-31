@@ -27,8 +27,9 @@ recurrence and splay activation on Cascadia sections, and rupture jumps between 
 - Whole cycles at 60 and 90 degrees, each code on its own: second event within 0.03 to 0.5 percent in slip and 0.02 MPa; all events of 480 yr within 0.9 yr of sem2dpack's.
 - 30 degrees thrust, event 2 (buried, near its limit): ours is converged (0.2 percent at 33 m); sem2dpack approaches it, 3.8 to 1.1 percent, but is not converged. In whole cycles 18 percent apart.
 - Times of single events after the first are no test at 30 degrees: 0.01 MPa in the stress moves them by years.
-- **Open:** 30 degrees thrust event 1, 0.06 to 0.08 MPa at 8 to 14 km; Thomas et al. set-up, 0.03 MPa at short wavelengths; slip law and normal-stress floor checked for one rupture only, not in cycles; dips below 15 degrees
-  against another code. The list is at the end of the matrix.
+- **Open:** 30 degrees thrust event 1, 0.06 to 0.08 MPa at 8 to 14 km; Thomas et al. set-up, 0.03 MPa at short wavelengths; 10 and 15 degrees, stress of 0.1 to 0.25 MPa at 8 to 20 km against sem2dpack (finer runs going, 2026-12-31);
+  PD06 and PD07 with fixed normal stress, FD/QD ratio (longer runs going); floor value in the splay case with 1 cm slip distance (runs going). Closed 2026-12-31: slip law over two events of a cycle at 60 degrees;
+  floor value in the settled cycles of PD06 and PD07; final slip at 10 and 5 degrees to about 1 percent (5 degrees: one rupture, no cycle). The list is at the end of the matrix.
 - All in-plane half-plane FD results from before 2026-12-24 are void (windows, near-surface elements, head wave, floor); see the defects in the matrix.
 
 ## 3. Next

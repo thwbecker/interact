@@ -121,6 +121,32 @@ sem2dpack (independent spectral-element code) unless stated.
   The two codes approach each other: sem2dpack against ours at 25 m 0.76, 0.44, 0.21, 0.16 percent for h0 0.8, 0.4, 0.2, 0.133 km. Our 50 m run is within 0.06 percent and 0.002 MPa (1 to 8 km) of our 25 m run, so 50 m is enough here and 25 m (293 GB) is for reference only. Each code looks better against its own finest run. sem2dpack needs less core time at equal accuracy (at 0.2 to 0.3 percent about 18 times less against its own reference) and, at that level, also less wall time than ours on 8 threads or 16 ranks; it has no threads.
   At errors of 0.6 percent or more ours is the faster one to wait for with 8 or more cores. Threads and ranks cost the same at 8. Of the 109 min at 50 m the dynamic phase takes 76; the rest is mostly the tables, built once per run, so a cycle with many events pays them once.
   sem2dpack's cycle branch needs two patches and dtScale 0.3 on dipping faults (section 6, benchmarks/sem2dpack_bp3).
+- Shallow dips and cycles against sem2dpack (2026-12-30/31; wall times on shared machines, walter, theo3 and donny, so good to some tens of percent only; sem2dpack always on one core; core time is wall times threads). Difference: slip rms in percent of the largest slip, against the run named.
+
+  | case | run | difference | wall | core time |
+  |---|---|---|---|---|
+  | 10 degrees, one rupture, imposed start (aging10) | ours 100 m, 4 threads | 0.08 to ours 50 m | 13 min | 0.9 h |
+  | | ours 50 m, 4 threads | reference | 2.1 h | 8.3 h |
+  | | sem2dpack h0 0.4 km, across 2 | 0.74 to ours 50 m | 0.7 h | 0.7 h |
+  | | sem2dpack h0 0.2 km, across 1 | 0.11 to ours 50 m | 3.7 h | 3.7 h |
+  | 5 degrees, the same (aging05) | ours 100 m, 4 threads | 0.93 to ours 50 m | 11 min | 0.7 h |
+  | | ours 50 m, 4 threads | reference | 1.8 h | 7.1 h |
+  | | sem2dpack h0 0.4 / 0.2 km, across 2 | 0.64 / 0.62 to ours 50 m | 1.3 / 6.0 h | 1.3 / 6.0 h |
+  | 15 degrees, event 2 with the year after it (state15) | ours 100 m, 4 threads | 0.68 to ours 25 m | 7.4 min | 0.5 h |
+  | | ours 50 m, 8 threads | 0.32 to ours 25 m | 41 min | 5.5 h |
+  | | ours 25 m, 18 threads | reference | 4.7 h | 84 h |
+  | | sem2dpack h0 0.2 km, across 2 | 0.42 to ours 25 m | 17.6 h | 17.6 h |
+  | 10 degrees, event 1 with the year after it (state10) | ours 100 / 50 m, 10 threads | 0.67 / reference | 3.6 / 34 min | 0.6 / 5.6 h |
+  | | sem2dpack h0 0.2 km, across 2 | 1.1 to ours 50 m | 15.3 h | 15.3 h |
+  | 60 degrees, slip law, cycle from the start (slipcyc) | ours 100 m, 5 threads, 480 yr, 3 events | 0.99, 0.35 (events 1, 2) to ours 25 m | 16 min | 1.3 h |
+  | | ours 50 m, 12 threads, 480 yr, 4 events | 0.24, 0.11 | 2.5 h | 30 h |
+  | | ours 25 m, 14 threads, 300 yr, 2 events | reference | 17.2 h | 240 h |
+  | | sem2dpack h0 0.2 km, 270 yr, 2 events | 0.05, 0.16 | 21 h | 21 h |
+
+  The references are mostly our own runs, which favours ours; at 10 and 15 degrees no finer sem2dpack run exists yet. Memory: ours 38 GB peak at 50 m, 210 to 290 GB at 25 m (800 and 1600 cells); sem2dpack 26 GB at 60 degrees, 57 GB at 10 degrees (h0 0.2 km, across 2), 76 GB across 1.
+  Reading: (1) at 60 degrees, one event, sem2dpack needs less core time for the same error (table above); ours is quicker to wait for only at errors of about 0.6 percent. (2) At 10 and 15 degrees an event with the year after it is cheaper with ours in both wall and core time: sem2dpack's elements are flattened by sin(dip), so its time step shrinks and its mesh grows, while ours has the same number of cells at every dip. (3) At 25 m ours costs 80 h of core time and more and over 200 GB: for reference runs only. (4) sem2dpack has no threads; ours gains 6 to 7 times on 8 threads.
+  Limits of size: PETSc with 32-bit indices stops sem2dpack above 2^31 entries of the factors (use -pc_factor_mat_solver_type mumps) and above about 8.6 million unknowns.
+- Cascadia sections (ours only): PD06 evolving, 500 m (717 cells), 5000 yr, 9 events: 2.4 h on 9 ranks. PD13 with splays, 1 cm slip distance, 125 m: 2.8 to 4.8 h per event on 24 ranks, so 6000 yr take more than a day. No sem2dpack run of these sections exists.
 
 ## 5. Running checks on a shared machine
 
