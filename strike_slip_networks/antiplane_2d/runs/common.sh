@@ -1,7 +1,7 @@
-# common.sh: functions of start_states.sh, mixed_check.sh and fine_onsets.sh (source it; changes to the directory above runs/)
+# common.sh: the H-matrix for new runs, and functions shared by the scripts in runs/ (source it; changes to the directory above runs/)
 export PATH=/home/twb/progs/src/petsc/build/bin:$PATH OMP_NUM_THREADS=1
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
-hmatrix="-use_hmatrix 4 -hmmvp_tol 1e-3"
+hmatrix="-use_hmatrix 4 -hmmvp_tol 1e-9"
 export hmatrix
 
 scheduled_set() {

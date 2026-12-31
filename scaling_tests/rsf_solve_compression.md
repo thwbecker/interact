@@ -3,8 +3,12 @@
 Note (2026-12): the hmmvp rows here were run before the block-local norm
 (`-hmmvp_inorm 1`) was available and use the matrix-relative one, which is
 not suited to cycle runs. The statements that hmmvp needs a tight tolerance
-or is slowest do not hold for the present default. Current settings:
-`../test_hmatrix/README.md`.
+or is slowest do not hold for the present default. The tolerances recommended
+here (HACApK 1e-1, hmmvp 1e-3 to 1e-5) were judged by the timing of BP5; for
+earthquake sequences use the tighter defaults, see `../test_hmatrix/README.md`.
+hmmvp's error floor near 1e-6 is that of single precision, in which it stores
+the matrix at the tolerances used here, probably not that of its norm estimate;
+its memory below is thus about half of the values given.
 
 Companion note to the MPI scaling test. This sweep fixes the rank count and
 varies each H-matrix backend's accuracy tolerance, mapping compression against

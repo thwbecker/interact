@@ -20,6 +20,11 @@ Results
 - Vary each arbitrary choice (reference time, zone, threshold, window) before interpreting a number, and look at single events before medians.
 - Repeating cycles are one sample: count runs, not events. Test a measured input (g, L_n) at the size where it is used.
 - Each number in the report comes from a script for exactly the condition in the text; "all", "none", "confirmed" need the list of cases.
+- Cells in geom.in to all digits. Until 2026-12-30 gen_antiplane.py wrote 9, which leaves gaps between the cells; without a creeping part
+  this started earthquakes too early and gave partial ruptures that are not there (Wu & Chen setup, W/hc 31.5 and 42).
+- H-matrix (hmmvp) tolerance 1e-9 (runs/common.sh), never above 1e-6: above 1.2e-6 hmmvp stores the matrix in single precision, which gave
+  partial ruptures that the dense matrix does not have (Wu & Chen setup; best practice, tests and timings in ../../test_hmatrix/README.md).
+  All map runs of the slip and two-state laws so far had 1e-3 or 1e-2 and are repeated.
 - Input of the fully dynamic runs only with fd_check/mkfd.py; the log must say `1 segments`. Limit the memory (`ulimit -v`) of runs on shared hosts.
 - After new runs: `./update_figures`, then compare each table of the report with its file, and audit the whole report.
 
@@ -27,6 +32,11 @@ Results
 
 | host | log | what | then |
 |---|---|---|---|
+| jackie, knox | exact_h_slip.log (knox), exact_h_slip2.log, exact_h_aging.log (after wuchen2.log) | quasi-dynamic runs next to an onset again, cells to all digits and H-matrix 1e-9 (runs/exact_geometry.sh, exact_h/) | `exact_geometry.py exact_h`; the report is on hold until the slip and two-state laws are confirmed |
+| knox | exact_h_bench_len40.log, then exact_h_bench_mirror.log | Cattania benchmark again, all 86 and 88 runs, cells to all digits and H-matrix 1e-9 (hmat_test/cattania.sh) | `exact_geometry.py exact_h`, then bench_cattania.py and the others on the new runs |
+| - | - | src has new default tolerances, a warning for single precision in hmmvp, and the H-matrix code without duplicates (2026-12-31, built and tested in a copy: same results as before for all packages) | rebuild bin/ when no runs are active, then `../../test_hmatrix/test_sequence_2d.sh` |
+| done or stopped | exact_aging*.log, exact_slip*.log | the same with the H-matrix still at 1e-3 (exact/): cell positions alone change no kind of sequence in 51 runs. The dense ones are final, the others are replaced by exact_h/ | exact_geometry.txt |
+| jackie | wuchen.log, wuchen2.log | Wu & Chen (2014) in a whole space (runs/wuchen.sh, wuchen/) | bench_wuchen.py, rewrite the section, replace old/comparison* and old/parameter_map* of that setup |
 | knox | fd_check/long.log | fully dynamic: a/b 0.1 at 64 (older version, rsf_fd2) and 0.2 at 80 (corrected, rsf_fd3); 0.2 at 64 is done | update_figures, section on elastodynamics |
 | knox | fd_check/new_a0.2_54_c15v1long | fully dynamic, a/b 0.2 at 54, 15.4 cells, started 2026-12-30 6:41. Killed twice before when the memory of the host was full: its geom.in had 9 digits (not from mkfd.py), and the code found 632 segments in place of one | same |
 | jackie | fd_check/long_new.log | long runs with 15.4 cells of the older version again with the corrected one (new_*): still 0.1 and 0.2 at 64, 0.3 at 45 and 64, 0.75 at 16. Done, no onset moved: 0.4 at 38, 0.5 at 27, 0.625 at 16, 0.75 at 11 | update_figures, compare fd_versions.txt with the section on elastodynamics |

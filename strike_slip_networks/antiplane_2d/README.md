@@ -39,8 +39,9 @@ were deleted because they were too coarse or not comparable.
     ./update_figures                                 # all tables and figures, about a minute
     report/make_report [host with LaTeX]             # report.md and report.pdf
 
-rsf_solve and mpirun are taken from the PATH or from ../config.sh. Larger faults use the hmmvp H-matrix with a relative tolerance of 1e-3,
-`--rsf_opts="-use_hmatrix 4 -hmmvp_tol 1e-3"` (../../test_hmatrix/README.md). Each set of runs was started by a script in `runs/`
+rsf_solve and mpirun are taken from the PATH or from ../config.sh. Larger faults use the hmmvp H-matrix, `--rsf_opts="-use_hmatrix 4 -hmmvp_tol 1e-9"`.
+Runs until 2026-12-30 had a tolerance of 1e-3, which can produce partial ruptures that the dense matrix does not have; the runs next to
+an onset are being repeated (choice of the matrix: [../../test_hmatrix/README.md](../../test_hmatrix/README.md)). Each set of runs was started by a script in `runs/`
 ([runs/README.md](runs/README.md)). Run directories, logs and papers are not in git. The scripts need numpy, scipy and matplotlib.
 
 ## Scripts
@@ -60,6 +61,7 @@ Each script describes itself (`-h` or the text at its top). Shared code is in th
 | | onset_quality.py | events, late partial ruptures and cells behind each onset |
 | | onsets_of.py | sequences and onsets of any run directory |
 | | start_table.py | runs from other starting states |
+| | exact_geometry.py | runs repeated with cells to all digits and a tight H-matrix (runs/exact_geometry.sh) against the original ones |
 | maps | plot_phase_diagram.py | phase_diagram*.png, phase_diagram_onsets.txt |
 | theory | energy_balance.py | breakdown work and the slip S_c needed for a full rupture |
 | | nucleation_length.py, onset_theory.py | width of the creeping zone at nucleation, onsets predicted from it |
@@ -71,6 +73,7 @@ Each script describes itself (`-h` or the text at its top). Shared code is in th
 | | bench_cattania.py, bench_mu.py | against Fig. 2a (cattania_fig2a.txt: values read from it) and Fig. S4 |
 | | bench_test.py, bench_abshift.py, bench_sizes.py, bench_early.py, bench_late.py | one change at a time; sizes in between; early and late cycles |
 | | bench_seas.py | SEAS BP1-QD and BP2-QD (runs/bench_seas.sh) |
+| | bench_wuchen.py | Wu & Chen (2014) in a whole space (runs/wuchen.sh) |
 | dynamic | fd_check/mkfd.py, fdfrom.py | input, from the standard start and from the state of another run |
 | | fd_check/run_fd.sh, run1.sh | starts several runs, checks their cells and limits the memory; one run |
 | | fd_check/fdev.py | events of dynamic runs |
@@ -79,7 +82,7 @@ Each script describes itself (`-h` or the text at its top). Shared code is in th
 | report | report/ | report.tex, bench_text.tex, bench_app.tex (sources), tex2md.py, make_report |
 | older | old/ | parameter maps and comparison with Wu & Chen (2014) of November 2026, history of the notes |
 
-Input of dynamic runs comes from mkfd.py: gen_antiplane.py writes 9 digits, and with rounded depths the dynamic code can find hundreds of
+Input of dynamic runs comes from mkfd.py: gen_antiplane.py wrote 9 digits until 2026-12-30, and with rounded depths the dynamic code can find hundreds of
 segments in place of one and fill the memory. The log must say `1 segments`. The code before 2026-12-24 could start a dynamic phase with a
 wrong last slip rate; runs of the corrected version are called new_*.
 

@@ -87,8 +87,9 @@ is relative to the whole matrix.)
   smaller than that of HACApK (mode 1) and HTOOL. The full-set table above
   is thus unfavorable to hmmvp.
 - hmmvp (mode 1) does not get below about 3e-7: from 1e-4 to 1e-5 storage
-  grows by 24 % and the error stays the same (cause not known). For smaller
-  errors use HACApK mode 3.
+  grows by 24 % and the error stays the same, because hmmvp stores the matrix
+  in single precision above 1.2e-6 (README.md). For smaller errors use 1e-6,
+  or HACApK mode 3.
 - hmmvp mode 3 has errors of 1e-4 to 2e-3 and is not suited, as for the
   small grids.
 
@@ -110,7 +111,8 @@ slip, so the values are not comparable to the uniform-slip errors above):
 - For errors below about 1e-7 HACApK mode 3 is the choice: 2e-10 at 1e-3 with
   less storage than HTOOL at 1e-5 (7e-9).
 
-So for these grids hmmvp, block-relative, 1e-3 is the first choice, and HACApK
+So for these grids hmmvp, block-relative, 1e-3 is the first choice for solves for
+slip (for earthquake sequences see README.md, not tested on these grids), and HACApK
 mode 3, 1e-3 where a smaller error is needed. Both are based on parts of the
 network, not on the full set.
 

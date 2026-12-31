@@ -1,6 +1,11 @@
 # Evaluating H-matrix backends at comparable error (`test_hmatrix`)
 
-(Short rules for small cycle runs and an index of all tests: `README.md`.)
+(Best practice and an index of all tests: `README.md`. It replaces the
+tolerances recommended here in June 2026: hmmvp at 1e-3 to 1e-5 stores the
+matrix in single precision, and errors of about 1e-6 were found in December to
+change earthquake sequences. The comparison of the packages, the error
+measures and the choice of norm below still hold. The megabytes given for hmmvp
+above a tolerance of 1.2e-6 assume 8 bytes per number; the real ones are half.)
 
 How to compare HTOOL, HACApK, and hmmvp for the `interact` fault-interaction
 operator on a common footing, and what settings to use for each. This
@@ -116,6 +121,11 @@ not blow up but pays in coherent accuracy. The practical operating point at fine
 resolution is block-local at a loose eps (1e-3 gives coherent 2.7e-5 at 73M and
 5.1 ms), reserving 1e-6 only when a near-dense operator is genuinely required.
 
+(Added 2026-12-31: the missing gain from 1e-4 to 1e-5 is the single precision
+of the stored matrix, which ends below 1.2e-6. For earthquake sequences the
+error at 1e-3 can be too large; use 1e-6, or HTOOL or HACApK, which build
+faster at that accuracy, see `README.md`.)
+
 ## Result 4: a two-fault operator confirms the ranking and the scaling
 
 The single-fault tests above use one BP5 plane. To check that the ranking is not
@@ -198,9 +208,9 @@ production scale, where it is smallest and has the fastest matvec.
   interact's) only when loose-to-moderate
   generic `b = A x` accuracy at minimum storage is all that is wanted; there eps
   reads out directly as the operator error.
-- eps: on fine meshes operate block-local at a loose tolerance (1e-3, perhaps
-  5e-4). Do not tighten it further: storage explodes for negligible accuracy
-  gain (Result 3). At 0.25km, `-hmmvp_inorm 1 -hmmvp_tol 1e-3` is the sweet spot
+- eps: for products and single solves on fine meshes, block-local at a loose
+  tolerance (1e-3, perhaps 5e-4); 1e-4 and 1e-5 cost storage for no accuracy
+  (Result 3). For earthquake sequences 1e-6 or tighter (`README.md`). At 0.25km, `-hmmvp_inorm 1 -hmmvp_tol 1e-3` is the sweet spot
   (generic 2e-6, coherent 2.7e-5, 73M).
 - eta: `-hmmvp_eta 3` (the value tested). BREM costs more than MREM, factors of
   roughly 1.5 to 4 in storage, which is the price of the coherent accuracy.
@@ -229,11 +239,11 @@ sizes.
 - eta: `-hacapk_eta 2` (`param(51)`, HACApK's default). ztol is conservative for
   this smooth Okada operator, so a loose ztol already gives high accuracy.
 
-These recommendations are now the defaults in `set_hmat_defaults_and_options`
+The norms and eta are the defaults in `set_hmat_defaults_and_options`
 (`src/petsc_matrix_operations.c`), shared by `compress_interaction_matrix`, the PETSc
-matvec path, and `rsf_solve` (via `rsf_init`): hmmvp `inorm=1` (block-local) at
-`tol=1e-3`, `eta=3`; HTOOL `eta=3` (previously 100) at `epsilon=1e-4`; HACApK
-`inorm=3` at `ztol=1e-4`, `eta=2`. Any of these can still be overridden on the
+matvec path, and `rsf_solve` (via `rsf_init`): hmmvp `inorm=1` (block-local),
+`eta=3`; HTOOL `eta=3` (previously 100); HACApK `inorm=3`, `eta=2`. The default
+tolerances are tighter since 2026-12-31: hmmvp 1e-6, HTOOL 1e-6, HACApK 1e-8. Any of these can still be overridden on the
 command line. `seas_bp_tests/bp5/run_new_tests` applies the same per-package modes for cycle
 comparisons (it now uses HACApK `inorm=3` rather than the absolute mode 1).
 
@@ -315,6 +325,9 @@ statistics agree, single events do not.
 HTOOL (1e-4) and hmmvp (1e-3, block-relative) against the same dense runs
 (`strike_slip_networks/antiplane_2d/test_hmat`, one rank, `check_runs.py`);
 each entry is package/dense, alpha is the number of events per full rupture:
+
+(These four cases agree; the faults in `README.md`, closer to a change of
+behavior, do not.)
 
 | case | package | events | alpha | CV of intervals |
 |---|---|---|---|---|

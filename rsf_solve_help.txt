@@ -32,6 +32,8 @@ initial conditions and loading
   -rsf_file <file>        per-cell a b friction parameters (default rsf.dat)
   -rsf_ic_file <file>     per-cell initial tau[Pa] vel[m/s]; overrides uniform IC
   -rsf_dc_file <file>     per-cell D_c[m]; overrides uniform -dc
+  -state_law_file <file>  per-cell state evolution law (integers as for -state_law, which it overrides);
+                          not with -rsf_two_state or -fd_mode
   -rsf_sigma_file <file>  per-cell initial sigma0[Pa]; overrides uniform -sigma_init
   -rsf_vpl_file <f>       per-patch plate rate [m/s], one value per patch, replacing
                           the uniform -vpl in the backslip loading products
@@ -241,8 +243,8 @@ fully dynamic coseismic phases (details in rsf_solve_fd.md; defaults are the rec
  free surface, 2-D in-plane half plane (reflected-wave tables)
   -fd_hp_method <cdh|dwn> Cagniard-de Hoop (default, exact samples) or discrete wavenumbers
   -fd_hpdwn_win <f>       reflected window in S times along the longest image path (default 1.5)
-  -fd_hp_mem <bytes>      memory for one block of receiver rows' reflected series (0: a quarter
-                          of the physical memory)
+  -fd_hp_mem <bytes>      memory for one block of receiver rows' reflected series, per rank
+                          (0: a quarter of the memory divided by the ranks on the machine)
  free surface, 3-D half space
   -fd_layer <n>           vertical strike-slip fault reaching the surface: complete the mirror image
                           with opening elements on the surface, +-n fault elements across the trace
@@ -295,16 +297,27 @@ fully dynamic phases: development, checks and diagnostics (not needed for produc
        -fd_strips_diag, -fd3d_dp_diag <0|1>, -fd3d_dump <file>
   test drivers only (fd3d_test): -fd3d_nk, -fd3d_h6_junction, -fd3d_h6_gap
 
-interaction-matrix backend
-  -use_hmatrix <0..5>     0 dense (default) 1 HTOOL 2 H2OPUS 3 HACApK 4 hmmvp 5 BigWham
-  -hacapk_ztol <val>      HACApK compression tolerance
-  -hacapk_eta <val>       HACApK admissibility eta
-  -hacapk_inorm <int>     HACApK tolerance norm (1 = absolute, 3 = matrix-relative, default)
-  -hacapk_verb <int>      HACApK verbosity (0 = error, 1 stand., 2 debug)
-  -hmmvp_tol <val>        hmmvp compression tolerance
-  -hmmvp_eta <val>        hmmvp admissibility eta
-  -hmmvp_inorm <int>      hmmvp tolerance norm (1 = block-relative, default, 3 = matrix-relative)
-  -hmmvp_nthreads <int>   hmmvp compression threads
+interaction matrix (default values in brackets)
+  -use_hmatrix <0..5>     0 dense 1 HTOOL 2 H2OPUS 3 HACApK 4 hmmvp 5 BigWham
+  hmmvp:  -hmmvp_tol <val>      tolerance (1e-06; above 1.2e-6 stored in single precision)
+          -hmmvp_inorm <int>    tolerance relative to 1: each block, 3: the whole matrix, not for cycles (1)
+          -hmmvp_eta <val>      admissibility (3)
+          -hmmvp_nthreads <int> threads (1)
+  HACApK: -hacapk_ztol <val>    tolerance (1e-08)
+          -hacapk_inorm <int>   tolerance 1: absolute, 3: relative to the whole matrix (3)
+          -hacapk_eta <val>     admissibility (2)
+          -hacapk_verb <int>    output 0: errors, 1: standard, 2: debug (0)
+  HTOOL:  -mat_htool_epsilon <val>  tolerance, relative to each block (1e-6)
+          -mat_htool_eta <val>      admissibility (3)
+          -mat_htool_compressor <sympartialACA|partialACA|fullACA|SVD> (sympartialACA)
+  H2OPUS: -eta <val> (0.6), -leafsize <int> (32), -basisord <int> (8); one rank, symmetric approximation
+  BigWham (whole space): -bigwham_eps_aca <val> (1e-08), -bigwham_eta <val> (3), -bigwham_leaf <int> (32),
+          -bigwham_nthreads <int> (1)
+  advice (measured cases: test_hmatrix/README.md):
+    - dense below about 2000 cells, else hmmvp; for many cells in 3-D HTOOL and HACApK build faster
+    - tolerances of different packages do not mean the same error
+    - matrix errors of 1e-6 can change an earthquake sequence: before using a looser tolerance than
+      the default compare the sequence with that of the dense matrix
 
 relevant PETSc options (a full list is printed by -help)
   -ts_rk_type <3bs|5dp|...>   Runge-Kutta variant (rsf uses an explicit RK)
@@ -312,7 +325,6 @@ relevant PETSc options (a full list is printed by -help)
   -ts_max_steps <n>           cap the number of accepted steps
   -ts_monitor                 print time and step at every accepted step
   -log_view                   PETSc performance and timing summary at the end
-  -mat_htool_compressor <SVD|fullACA|partialACA>  HTOOL compressor choice
   -options_file <file>        read options from a file (petsc_settings.yaml auto-read)
   -help                       PETSc's full registered-option dump
 
@@ -347,7 +359,7 @@ examples
   dip-slip thrust with evolving normal stress, hmmvp backend:
     rsf_solve -geom_file geom_thrust.in -rsf_file rsf_thrust.dat -rsf_ic_file ic_thrust.in \
        -sigma_init 58e6 -dc 0.02 -rsf_slip_mode 1 -calc_sigma_dot -limit_sigma \
-       -use_hmatrix 4 -hmmvp_tol 1e-4 -rsf_catalog
+       -use_hmatrix 4 -rsf_catalog
   SEAS BP1 (2-D antiplane half plane) with fully dynamic coseismic phases:
     rsf_solve -geom_file geom_bp1.in -rsf_file rsf_bp1.dat -rsf_ic_file ic_bp1.in \
        -dc 0.008 -sigma_init 50e6 -vpl 1e-9 -stop_time_yr 520 -fd_mode 1 -fd_lmax 6000

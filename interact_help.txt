@@ -31,6 +31,7 @@ PetSc support was compiled in, providing limited access to parallel solves for o
       When running a one-step computation, will also compute stress fields in parallel.
       The code can interface with HTOOLS, H2OPUS, HACApK, and HMMVP H matrix packages.
       HTOOLS and H2OPUS have to be provided via Petsc packages, HACApK and HMMVP can be compiled locally.
+      Which one to use, and with which tolerance: test_hmatrix/README.md.
 
 (1) The fault geometry is read from file "geom.in" (unless changed by -geom),
     a list of fault patches.

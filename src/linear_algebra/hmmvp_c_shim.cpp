@@ -7,9 +7,8 @@
     (the same kernel that fills the dense matrix and drives the
     HACApK construction), converting hmmvp's 1-based block index sets
     to 0-based entries
-  - compression uses the MREM whole-matrix Frobenius tolerance
-    (tm_mrem_fro): ||B - A||_F <= tol ||B||_F, i.e. tol bounds exactly
-    the global relative error that the test tool measures
+  - the tolerance is relative to each block (inorm 1, tm_brem_fro) or
+    to the whole matrix (else, tm_mrem_fro), see new_compressor
   - build with -std=c++14 (hmmvp uses pre-C++17 dynamic exception
     specifications) and the hmmvp include paths, link
     -lhmmvp_omp -lstdc++ -fopenmp (see makefile.petsc)
@@ -33,9 +32,11 @@
 
 #include <vector>
 #include <cstdio>
+#include <limits>
 #include <mutex>
 #include "Compress.hpp"
 #include "Hmat.hpp"
+#include "HmatIo.hpp"
 #ifdef USE_HMMVP_MPI
 #  include "MpiHmat.hpp"
 #endif
@@ -50,6 +51,8 @@ extern "C" {
   void chmmvp_mvp(void *, double *, double *);
   void chmmvp_get_info(void *, int *, int *, long *);
   void chmmvp_delete(void *);
+  int chmmvp_in_memory_precision(double, int);
+  int chmmvp_file_precision(const char *);
 
   /* MPI interface (distributed assembly to file + MpiHmat matvec) */
   int   chmmvp_compress_to_file(int, double *, double *, double *,
@@ -90,46 +93,55 @@ private:
   void *kctx;
   mutable std::mutex kmutex;
 };
+
+/* cluster tree of n points x,y,z with admissibility eta */
+hmmvp::Hd *new_clusters(int n, const double *x, const double *y, const double *z, double eta)
+{
+  hmmvp::Matrix<double> D(3, n);
+  for (int i = 0; i < n; i++) {
+    D(1, i + 1) = x[i];
+    D(2, i + 1) = y[i];
+    D(3, i + 1) = z[i];
+  }
+  return hmmvp::NewHd(D, NULL, eta);
+}
+
+/* compressor with the tolerance tol. inorm 1: relative to the norm of each
+   block (tm_brem_fro); otherwise to that of the whole matrix (tm_mrem_fro,
+   the hmmvp default), which stores less (factors of about 1.5 to 4) but
+   loses weak far-field blocks and needs an estimate of the matrix norm.
+   the tolerance also decides if the matrix is stored in single or double
+   precision, see chmmvp_file_precision */
+hmmvp::Compressor *new_compressor(hmmvp::Hd *hd, hmmvp::GreensFn *gf, double tol, int inorm)
+{
+  hmmvp::Compressor *c = hmmvp::NewCompressor(hd, gf);
+  c->SetOutputLevel(0);		/* no output of hmmvp's own from each rank */
+  if (inorm == 1) {
+    c->SetTolMethod(hmmvp::Compressor::tm_brem_fro);
+  } else {
+    c->SetTolMethod(hmmvp::Compressor::tm_mrem_fro);
+    c->SetBfroEstimate(c->EstimateBfro()); /* reliable, as the diagonal dominates */
+  }
+  c->SetTol(tol);
+  c->AvoidRedundantGfCalls(true);
+  return c;
+}
 }
 
 /*
   build the H matrix in memory for n points with coordinates x,y,z,
-  whole-matrix relative Frobenius tolerance tol, admissibility eta
-  (hmmvp default 3), nthreads OpenMP threads, and the interact kernel
-  context kctx; returns an opaque hmmvp::Hmat handle (NULL on error)
+  tolerance tol with the norm inorm, admissibility eta (hmmvp default
+  3), nthreads OpenMP threads, and the interact kernel context kctx; returns an opaque hmmvp::Hmat handle (NULL on error)
 */
 void *chmmvp_compress_in_memory(int n, double *x, double *y, double *z,
 				double tol, double eta, int inorm, int nthreads,
 				void *kctx)
 {
   try {
-    hmmvp::Matrix<double> D(3, n);
-    for (int i = 0; i < n; i++) {
-      D(1, i + 1) = x[i];
-      D(2, i + 1) = y[i];
-      D(3, i + 1) = z[i];
-    }
-    hmmvp::Hd *hd = hmmvp::NewHd(D, NULL, eta);
+    hmmvp::Hd *hd = new_clusters(n, x, y, z, eta);
     InteractGF gf(kctx);
-    hmmvp::Compressor *c = hmmvp::NewCompressor(hd, &gf);
-    c->SetOutputLevel(0);	/* silence hmmvp's per-rank "prec"/"Compress" chatter */
-    /* inorm selects the tolerance norm so this can be made comparable to the
-       other backends (see -hacapk_inorm): 1 = block-relative (tm_brem_fro,
-       block-local), otherwise matrix-relative Frobenius (tm_mrem_fro, global,
-       the hmmvp default). MREM bounds ||B-A||_F <= tol ||B||_F against the
-       whole-matrix norm and needs a ||B||_F estimate; BREM enforces the bound
-       per block and does not. BREM is costlier (factors of ~1.5 to 4). */
-    hmmvp::Compressor::TolMethod tm =
-      (inorm == 1) ? hmmvp::Compressor::tm_brem_fro
-		   : hmmvp::Compressor::tm_mrem_fro;
-    c->SetTolMethod(tm);
-    if (tm == hmmvp::Compressor::tm_mrem_fro)
-      c->SetBfroEstimate(c->EstimateBfro()); /* operator is diagonally
-						dominant, so this
-						estimate is reliable */
-    c->SetTol(tol);
+    hmmvp::Compressor *c = new_compressor(hd, &gf, tol, inorm);
     c->SetOmpNthreads(nthreads);
-    c->AvoidRedundantGfCalls(true);
     hmmvp::Hmat *hm = c->CompressInMemory(1, nthreads);
     hmmvp::DeleteCompressor(c);
     hmmvp::DeleteHd(hd);
@@ -165,6 +177,33 @@ void chmmvp_delete(void *hm)
   hmmvp::DeleteHmat((hmmvp::Hmat *)hm);
 }
 
+/* precision of the stored numbers, 4 or 8 bytes. hmmvp uses single
+   precision for the whole matrix when the tolerance is not tighter than
+   10 times the single precision epsilon, about 1.2e-6 (Compressor::FinalizeTol) */
+
+/* file written by chmmvp_compress_to_file: as noted in its header; 0 on error */
+int chmmvp_file_precision(const char *hmat_fn)
+{
+  hmmvp::Blint m, n, realp, nb;
+  double tol;
+  try {
+    hmmvp::HmatInfo(std::string(hmat_fn), m, n, realp, nb, tol);
+  } catch (...) {
+    return 0;
+  }
+  return (realp == 1) ? 4 : 8;
+}
+
+/* matrix in memory: hmmvp does not tell, so this repeats its rule for the
+   block-relative norm (inorm 1); 0 (not known) for the matrix-relative one,
+   where the limit depends on the norm of the matrix */
+int chmmvp_in_memory_precision(double tol, int inorm)
+{
+  if (inorm != 1)
+    return 0;
+  return (tol < 10 * std::numeric_limits<float>::epsilon()) ? 8 : 4;
+}
+
 /* =====================================================================
    MPI interface
 
@@ -188,26 +227,9 @@ int chmmvp_compress_to_file(int n, double *x, double *y, double *z,
 			    const char *hmat_fn)
 {
   try {
-    hmmvp::Matrix<double> D(3, n);
-    for (int i = 0; i < n; i++) {
-      D(1, i + 1) = x[i];
-      D(2, i + 1) = y[i];
-      D(3, i + 1) = z[i];
-    }
-    hmmvp::Hd *hd = hmmvp::NewHd(D, NULL, eta);
+    hmmvp::Hd *hd = new_clusters(n, x, y, z, eta);
     InteractGF gf(kctx);
-    hmmvp::Compressor *c = hmmvp::NewCompressor(hd, &gf);
-    c->SetOutputLevel(0);	/* silence hmmvp's per-rank "prec"/"Compress" chatter */
-    /* see chmmvp_compress_in_memory: inorm 1 = block-local (tm_brem_fro),
-       else matrix-relative global (tm_mrem_fro), which needs ||B||_F */
-    hmmvp::Compressor::TolMethod tm =
-      (inorm == 1) ? hmmvp::Compressor::tm_brem_fro
-		   : hmmvp::Compressor::tm_mrem_fro;
-    c->SetTolMethod(tm);
-    if (tm == hmmvp::Compressor::tm_mrem_fro)
-      c->SetBfroEstimate(c->EstimateBfro());
-    c->SetTol(tol);
-    c->AvoidRedundantGfCalls(true);
+    hmmvp::Compressor *c = new_compressor(hd, &gf, tol, inorm);
     c->CompressToFile(hmat_fn);	/* collective; MPI-distributed blocks */
     hmmvp::DeleteCompressor(c);
     hmmvp::DeleteHd(hd);

@@ -136,7 +136,7 @@ run_and_parse(){  # $1=backend  $2=knob-label  $3=flags
     hacapk) mem=$(awk -F= '/Memory of the H-matrix/{gsub(/[^0-9.]/,"",$2);printf "%.1f",$2; exit}' "$log") ;;
     htool)  cr=$(awk -F: '/compression ratio:/{print $2+0; exit}' "$log")
             mem=$(awk -v c="$cr" -v d="$denseMB" 'BEGIN{printf (c>0)?"%.1f":"NA",(c>0)?d/c:0}') ;;
-    hmmvp)  mem=$(awk '/stored scalars/{for(i=1;i<=NF;i++) if($i=="stored"){printf "%.1f",$(i-1)*8/1048576; exit}}' "$log") ;;
+    hmmvp)  mem=$(awk '/hmat_storage backend HMMVP/{for(i=1;i<NF;i++) if($i=="mbytes"){printf "%.1f",$(i+1); exit}}' "$log") ;;
   esac
   if [ -n "${mem:-}" ] && [ "$mem" != NA ] && [ "${denseMB%.*}" -gt 0 ] 2>/dev/null; then
     compr=$(awk -v d="$denseMB" -v m="$mem" 'BEGIN{printf (m>0)?"%.1f":"NA",(m>0)?d/m:0}')

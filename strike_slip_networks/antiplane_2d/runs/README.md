@@ -2,7 +2,8 @@
 
 Each script started one group of run directories (in the directory above) and is kept as the record of its settings; finished runs are
 skipped, so a script can be started again. The text at the top of each script has the details. Binaries are copies of rsf_solve in /tmp of
-the host, given as an option or set in the script. "cells" are per min(L_inf, L_b). ../run_sets.py lists the directories used in the maps.
+the host, given as an option or set in the script. Scripts with `-hmmvp_tol 1e-3` are the record of runs made until 2026-12-30;
+use 1e-9 for new runs (common.sh has it; reasons: ../../../test_hmatrix/README.md). "cells" are per min(L_inf, L_b). ../run_sets.py lists the directories used in the maps.
 
 | script | runs | directories |
 |---|---|---|
@@ -29,7 +30,10 @@ the host, given as an option or set in the script. "cells" are per min(L_inf, L_
 | bench_test.sh, bench_creep.sh, bench_num.sh, bench_damp.sh, bench_dense.sh, bench_tenth.sh, bench_tenth_h.sh | one change at a time | bench_test/*, bench_test_abshift |
 | bench_sizes.sh | sizes between the published ones | bench_test_sizes |
 | bench_seas.sh | SEAS BP1-QD and BP2-QD | bench_seas |
+| wuchen.sh | Wu & Chen (2014), uniform fault in a whole space | wuchen |
+| **repeated runs** | | |
+| exact_geometry.sh | existing runs again, with cells to all digits and the H-matrix at 1e-9 | exact_h/* |
 | bench_variants.sh, bench_variants2.sh to bench_variants5.sh | tests at equal W/L_inf, before the published length was understood (../old/bench_variants.py) | bench_var, bench_strong |
 
-common.sh has the functions shared by start_states.sh, mixed_check.sh and fine_onsets.sh. gaps_fine.sh and gaps_two.sh call mklarge.py, now
+common.sh has the functions shared by start_states.sh, mixed_check.sh, fine_onsets.sh, wuchen.sh and exact_geometry.sh. gaps_fine.sh and gaps_two.sh call mklarge.py, now
 ../map_state.py. The fully dynamic runs are started with ../fd_check/run_fd.sh.

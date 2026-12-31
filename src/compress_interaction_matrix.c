@@ -112,6 +112,10 @@ int main(int argc, char **argv)
   medium->use_hmatrix =  IHMAT_TYPE_HTOOLS;	/* default is HTOOLS: 0,1,2,3,4,5 are possibly options, 
 						   depending on compile, see petsc_prototypes.h */
   
+  PetscCall(PetscOptionsHasName(NULL,NULL,"-help",&flg));
+  if(flg)
+    HEADNODE
+      print_hmat_help();
   /* set defaults, can always override */
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-use_hmatrix", &medium->use_hmatrix,&read_value));
   /* forward or inverse test? */

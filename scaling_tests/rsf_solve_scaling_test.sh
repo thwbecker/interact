@@ -116,8 +116,8 @@ for be in $BACKENDS; do
       hacapk) mem=$(awk -F= '/Memory of the H-matrix/{gsub(/[^0-9.]/,"",$2);printf "%.1f",$2; exit}' "$log") ;;
       htool)  cr=$(awk -F: '/compression ratio:/{print $2+0; exit}' "$log")
               mem=$(awk -v c="$cr" -v n="$N" 'BEGIN{printf (c>0)?"%.1f":"NA",(c>0)?n*n*8/1048576/c:0}') ;;
-      hmmvp)  # 'hmmvp(MPI) 4000 by 4000, 3336045 stored scalars, ...' -> field before 'stored'
-              mem=$(awk '/stored scalars/{for(i=1;i<=NF;i++) if($i=="stored"){printf "%.1f",$(i-1)*8/1048576; exit}}' "$log") ;;
+      hmmvp)  # from the report of the storage, with 4 or 8 bytes per number as stored
+              mem=$(awk '/hmat_storage backend HMMVP/{for(i=1;i<NF;i++) if($i=="mbytes"){printf "%.1f",$(i+1); exit}}' "$log") ;;
       dense)  mem=$(awk -v n="$N" 'BEGIN{printf "%.1f", n*n*8/1048576}') ;;
     esac
     printf "%-8s %4s %10s %11s %9s %8s %11s %9s\n" \

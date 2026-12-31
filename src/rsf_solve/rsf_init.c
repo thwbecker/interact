@@ -393,25 +393,14 @@ static void rsf_print_help(const char *prog)
   fprintf(stderr,"       -fd_strips_diag, -fd3d_dp_diag <0|1>, -fd3d_dump <file>\n");
   fprintf(stderr,"  test drivers only (fd3d_test): -fd3d_nk, -fd3d_h6_junction, -fd3d_h6_gap\n");
   fprintf(stderr,"\n");
-  fprintf(stderr,"interaction-matrix backend\n");
-  fprintf(stderr,"  -use_hmatrix <0..5>     0 dense (default) 1 HTOOL 2 H2OPUS 3 HACApK 4 hmmvp 5 BigWham\n");
-  fprintf(stderr,"  -hacapk_ztol <val>      HACApK compression tolerance\n");
-  fprintf(stderr,"  -hacapk_eta <val>       HACApK admissibility eta\n");
-  fprintf(stderr,"  -hacapk_inorm <int>     HACApK tolerance norm (1 = absolute, 3 = matrix-relative, default)\n");
-  fprintf(stderr,"  -hacapk_verb <int>      HACApK verbosity (0 = error, 1 stand., 2 debug)\n");
-  fprintf(stderr,"  -hmmvp_tol <val>        hmmvp compression tolerance\n");
-  fprintf(stderr,"  -hmmvp_eta <val>        hmmvp admissibility eta\n");
-  fprintf(stderr,"  -hmmvp_inorm <int>      hmmvp tolerance norm (1 = block-relative, default, 3 = matrix-relative)\n");
-  fprintf(stderr,"  -hmmvp_nthreads <int>   hmmvp compression threads\n\n");
-
-  
+  print_hmat_help();		/* interaction matrix, with the defaults */
+  fprintf(stderr,"\n");
   fprintf(stderr,"relevant PETSc options (a full list is printed by -help)\n");
   fprintf(stderr,"  -ts_rk_type <3bs|5dp|...>   Runge-Kutta variant (rsf uses an explicit RK)\n");
   fprintf(stderr,"  -ts_adapt_type <basic|none> step-size adaptation\n");
   fprintf(stderr,"  -ts_max_steps <n>           cap the number of accepted steps\n");
   fprintf(stderr,"  -ts_monitor                 print time and step at every accepted step\n");
   fprintf(stderr,"  -log_view                   PETSc performance and timing summary at the end\n");
-  fprintf(stderr,"  -mat_htool_compressor <SVD|fullACA|partialACA>  HTOOL compressor choice\n");
   fprintf(stderr,"  -options_file <file>        read options from a file (petsc_settings.yaml auto-read)\n");
   fprintf(stderr,"  -help                       PETSc's full registered-option dump\n");
   fprintf(stderr,"\n");
@@ -448,7 +437,7 @@ static void rsf_print_help(const char *prog)
   fprintf(stderr,"  dip-slip thrust with evolving normal stress, hmmvp backend:\n");
   fprintf(stderr,"    %s -geom_file geom_thrust.in -rsf_file rsf_thrust.dat -rsf_ic_file ic_thrust.in \\\n",prog);
   fprintf(stderr,"       -sigma_init 58e6 -dc 0.02 -rsf_slip_mode 1 -calc_sigma_dot -limit_sigma \\\n");
-  fprintf(stderr,"       -use_hmatrix 4 -hmmvp_tol 1e-4 -rsf_catalog\n");
+  fprintf(stderr,"       -use_hmatrix 4 -rsf_catalog\n");
   fprintf(stderr,"  SEAS BP1 (2-D antiplane half plane) with fully dynamic coseismic phases:\n");
   fprintf(stderr,"    %s -geom_file geom_bp1.in -rsf_file rsf_bp1.dat -rsf_ic_file ic_bp1.in \\\n",prog);
   fprintf(stderr,"       -dc 0.008 -sigma_init 50e6 -vpl 1e-9 -stop_time_yr 520 -fd_mode 1 -fd_lmax 6000\n");
@@ -571,16 +560,8 @@ PetscErrorCode rsf_get_settings(int argc,char **argv,struct interact_ctx *par,
      see petsc_prototypes.h 
   */
   PetscCall(PetscOptionsGetInt(NULL, NULL, "-use_hmatrix", &use_hmatrix,&read_value));
-  /* HTOOL (use_hmatrix==IHMAT_TYPE_HTOOLS ) 
-     compressor default: prefer sympartialACA over
-     PETSc's built-in SVD default.  On the SEAS BP5 4000-cell test (1 core),
-     the SVD compressor spent ~48 s assembling the H-matrix vs ~6.5 s for
-     HACApK and ~8 s for sympartialACA, for no measurable accuracy gain
-     (recurrence and the full max|V| trace agree with the dense solution to
-     <0.01 yr and <0.005 in log10|V| at epsilon<=1e-4 -- the error floor is
-     set by the ODE rtol, not the H-matrix tolerance).  Override on the
-     command line with -mat_htool_compressor {SVD,fullACA,partialACA}. See
-     rsf_solve.md for the full HTOOL/HACApK/dense performance comparison. */
+  /* defaults and tolerances: set_hmat_defaults_and_options, which is
+     called here to stop early if the package is not compiled in */
   medium->use_hmatrix = use_hmatrix;
   if(medium->use_hmatrix)
     set_hmat_defaults_and_options(medium,medium->use_hmatrix);

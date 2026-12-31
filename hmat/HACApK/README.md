@@ -63,7 +63,8 @@ make F90=mpifort F77=mpifort CC=mpicc LD=mpifort libhacapk.a
 ```
 
 `interact` then links `libhacapk.a` and selects this backend at run time with
-`-use_hmatrix 3` (HACApK), with the ACA tolerance set via `-hacapk_ztol`.
+`-use_hmatrix 3` (HACApK), with the ACA tolerance set via `-hacapk_ztol` (default 1e-8;
+choice of package and tolerance: `../../test_hmatrix/README.md`).
 
 ## Attribution and references
 

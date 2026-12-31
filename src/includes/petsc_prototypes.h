@@ -53,7 +53,7 @@ PetscErrorCode print_petsc_matrix(Mat , PetscInt , PetscInt ,char *);
 PetscErrorCode GenKEntries_petsc(PetscInt , PetscInt , PetscInt ,const PetscInt *,
 				 const PetscInt *, PetscScalar *, void *);
 
-void report_hmat_storage(struct med *, const char *,PetscInt , PetscInt , long );
+void report_hmat_storage(struct med *, const char *,PetscInt , PetscInt , long, int );
 PetscReal vel_from_rsf(PetscReal, PetscReal, PetscReal, PetscReal,PetscReal,
 		       PetscReal *, PetscReal *, PetscReal *,struct med *);
 const char *hmat_backend_name(int );
@@ -61,6 +61,7 @@ const char *hmat_backend_name(int );
 PetscErrorCode interact_petsc_initialize(int *, char ***);
 PetscErrorCode calc_petsc_Isn_matrices(struct med *, struct flt *,PetscInt ,PetscReal, int, int, Mat *,hmat_helper_shell_ctx *);
 PetscErrorCode set_hmat_defaults_and_options(struct med *,int);
+void print_hmat_help(void);
 
 PetscErrorCode fill_accuracy_x0(Vec );
 
@@ -102,21 +103,17 @@ PetscErrorCode MatMult_HACApK(Mat , Vec , Vec );
 
 #ifdef USE_HMMVP
 /* 
-   hmmvp (A.M. Bradley) support via hmmvp_c_shim.cpp: index-based
-   block kernel (same ckernel_func as HACApK), in-memory compression
-   with a WHOLE-MATRIX relative Frobenius tolerance -hmmvp_tol
-   (||B-A||_F <= tol ||B||_F, i.e. tol bounds exactly the error this
-   tool measures), OpenMP-threaded construction and matvec. wrapped
-   as a MATSHELL like HACApK; the Mvp needs global vectors, so the
-   same scatter-to-all context is used (at np>1 every rank holds the
-   full H matrix and computes the full product - correct but
-   redundant; intended for serial/threaded use)
+   hmmvp (A.M. Bradley) support via hmmvp_c_shim.cpp, wrapped as a
+   MATSHELL like HACApK, see petsc_matrix_operations.c. first the
+   version in memory (serial or OpenMP threads), then the one with MPI
 */
 extern void *chmmvp_compress_in_memory(int, double *, double *, double *,
 				       double, double, int, int, void *);
 extern void chmmvp_mvp(void *, double *, double *);
 extern void chmmvp_get_info(void *, int *, int *, long *);
 extern void chmmvp_delete(void *);
+extern int  chmmvp_in_memory_precision(double, int);
+extern int  chmmvp_file_precision(const char *);
 /* MPI interface (distributed assembly to file + MpiHmat matvec). These
    MUST be declared here: without the prototypes C assumes chmmvp_mpi_load
    returns int and truncates the 64-bit MpiHmat* handle to 32 bits, which

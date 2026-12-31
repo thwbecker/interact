@@ -67,7 +67,9 @@ The error tracks the requested tolerance and is consistent across rank counts
 (the tiny variation is reduction-order in the distributed matvec). Compression
 ratio and stored-scalar count are identical across np, as expected for the same
 H-matrix assembled in a distributed fashion. A 3600-patch case at `-hmmvp_tol
-1e-5` gave ~9e-5, again consistent with tolerance.
+1e-5` gave ~9e-5, again consistent with tolerance. (These used the matrix-relative
+norm. The default is now the block-relative one, which stores the matrix in single
+precision at tolerances above 1.2e-6, see `../../test_hmatrix/README.md`.)
 
 ## What is NOT yet measured
 

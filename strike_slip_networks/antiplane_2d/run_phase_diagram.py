@@ -17,8 +17,10 @@ separate --dir. --x, --list and --only choose other or fewer runs. Under-resolve
 import argparse
 import glob
 import os
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -56,7 +58,7 @@ def arguments():
     p.add_argument("--c1min", type=float, default=0.0, help="two state variables: cells per L_b1")
     p.add_argument("--seed", type=int, default=1, help="seed of the initial perturbation; other values need another --dir")
     p.add_argument("--ic_amp", type=float, default=1e-3, help="relative amplitude of the initial perturbation; likewise")
-    p.add_argument("--rsf_opts", default="", help='more options for rsf_solve as one string, --rsf_opts="-use_hmatrix 4 -hmmvp_tol 1e-3"; '
+    p.add_argument("--rsf_opts", default="", help='more options for rsf_solve as one string, --rsf_opts="-use_hmatrix 4 -hmmvp_tol 1e-9"; '
                    "existing runs are not checked for them")
     p.add_argument("--gen_opts", default="", help='likewise for gen_antiplane.py, --gen_opts="--b2_b1 1 --rho 0.2"')
     p.add_argument("--checkpoint_wall", type=float, default=120.0, help="seconds between checkpoints")
@@ -66,6 +68,10 @@ def arguments():
                         "(default: listed and left alone)")
     p.add_argument("--dry", action="store_true", help="list the runs and their ranks only")
     a = p.parse_args()
+    tolerance = re.search(r"-hmmvp_tol\s+(\S+)", a.rsf_opts)
+    if tolerance and float(tolerance.group(1)) > 1.2e-6:
+        print("run_phase_diagram.py: WARNING: -hmmvp_tol %s stores the matrix in single precision, which can give false partial ruptures; "
+              "use 1e-9 (../../test_hmatrix/README.md)" % tolerance.group(1), file=sys.stderr)
     if a.maxcells <= 0:
         a.maxcells = 10000 if a.plan == "convergence" else 8000
     return a

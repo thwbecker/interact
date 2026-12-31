@@ -82,7 +82,8 @@ ucerf/solve_test/run_test. For inverse problems prefer the block-local
 hmmvp tolerance (`-hmmvp_inorm 1 -hmmvp_tol 1e-3`) or HACApK
 (`-hacapk_ztol 1e-4`); the whole-matrix hmmvp norm (`-hmmvp_inorm 3`)
 at 1e-4 gave a 2 percent slip error on an intersecting-fault test where
-the block-local setting gave 2e-4.
+the block-local setting gave 2e-4. Above 1.2e-6 hmmvp stores the matrix in single
+precision; for earthquake sequences use the tighter defaults (`../test_hmatrix/README.md`).
 
 Assembly times for the dense and the H matrix are printed on stderr
 ("dense assembly took", "H matrix assembly took").
@@ -103,10 +104,10 @@ Forward `b = Ax`, error tracks the tolerance for HTOOL and HACApK:
 | hmmvp tol 1e-5 | 7.3e-6 | 3.3e-5 | 1.6e-4 | - |
 | hmmvp tol 1e-6 | - | - | 1.1e-5 | - |
 
-hmmvp's `-hmmvp_tol` defaults to a WHOLE-MATRIX relative Frobenius
-bound (MREM): tol bounds the global operator error directly. As of the
-norm-mode work it can also run block-local (`-hmmvp_inorm 1`, BREM),
-which is strongly preferred for earthquake-cycle use; the norm mode
+The hmmvp rows used the whole-matrix relative Frobenius bound (MREM,
+now `-hmmvp_inorm 3`): tol bounds the global operator error directly.
+The default is now block-local (`-hmmvp_inorm 1`, BREM), which is
+strongly preferred for earthquake-cycle use; the norm mode
 changes the achieved error by orders of magnitude, so tol is not
 comparable across modes or libraries. The x=1 test vector used for the
 error rows above is the coherent (uniform-slip) direction: it suffers
@@ -217,14 +218,17 @@ configuration.
 
 ## Recommended settings
 
+(June 2026, for products and solves. For earthquake sequences, and for the
+present defaults, see `../test_hmatrix/README.md`.)
+
 - **hmmvp (`-use_hmatrix 4`)**: in the matched-error N=14400 MPI scaling
   test above (tol 1e-7, 1.6e-6) it had the fastest matvec at every core
   count from np>=4 and the best matvec scaling (~44x to 48 ranks), with
   near-cheapest assembly - making it the preferred choice for
   matvec-bound workloads at production core counts. Its achieved error
-  here (1.6e-6) sits at the loose end of the ~1e-6 band and is floored by
-  hmmvp's stochastic Frobenius-norm estimate at this N (tightening tol
-  below ~1e-7 buys little and -hmmvp_eta does not help), so when a
+  here (1.6e-6) sits at the loose end of the ~1e-6 band, probably because
+  the matrix was stored in single precision (seen in December for the
+  matrix-relative norm at 1e-7), so when a
   smaller error is required HACApK (`ztol`) or HTOOL (`eps`) reach it more
   readily. Two distinguishing features: the whole-matrix
   Frobenius tolerance (-hmmvp_tol sets the global operator error
@@ -267,7 +271,7 @@ configuration.
   matvec at matched error in the serial tests. Use `-hacapk_ztol`
   ~3-10x below the error target (1e-5 gives <1e-6 everywhere tested).
 - **HTOOL (`-use_hmatrix 1`)**: use `sympartialACA` (default) with
-  **eta = 10 (default)** and eps ~3x below the target. Caution: large
+  **eta = 3 (default; 10 in these tests)** and eps ~3x below the target. Caution: large
   eta (e.g. 100) compresses better but partial-pivoting ACA can
   mis-converge on big marginally-separated blocks (the kernel's
   quadrant sign structure produces near-zero pivot rows): at N=10000,
@@ -324,9 +328,10 @@ can be tested that way, timing cannot.
 - Context for the error target: in quasi-dynamic `rsf_solve` cycles,
   operator errors ~1e-4 shift event onsets by O(100 s) and can
   restructure two-fault rupture sequences; ~1e-6 reproduces dense
-  onsets to ~5e-4 s. The H2OPUS floor is therefore not
+  onsets to ~5e-4 s, except near the onset of partial ruptures, where
+  ~1e-6 is not enough (`../test_hmatrix/README.md`). The H2OPUS floor is therefore not
   production-viable for earthquake cycles, while HTOOL at eps 1e-6
-  and HACApK at ztol 1e-5..1e-6 are.
+  and HACApK at ztol 1e-8 (defaults) are.
 
 ## References
 

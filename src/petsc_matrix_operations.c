@@ -63,29 +63,24 @@ PetscErrorCode interact_petsc_initialize(int *argc, char ***argv)
 
 #if ( defined(USE_HMMVP) || defined(USE_HACAPK) )
 /* 
-   hmmvp (A.M. Bradley) support via hmmvp_c_shim.cpp: index-based
-   block kernel (same ckernel_func as HACApK), wrapped as a MATSHELL.
+   HACApK and hmmvp: H-matrix libraries behind a PETSc MATSHELL. both
+   fill their blocks entry by entry with the kernel of the dense matrix
+   (ckernel_func) and multiply full-length vectors, so x is gathered
+   before and y distributed after each product (hmat_helper_shell_ctx).
 
-   tolerance -hmmvp_tol: relative to each block with -hmmvp_inorm 1
-   (default, see set_hmat_defaults_and_options), or relative to the
-   whole matrix with -hmmvp_inorm 3 (||B-A||_F <= tol ||B||_F)
+   hmmvp with USE_HMMVP_MPI (hmmvp_c_shim.cpp): blocks distributed over
+   the ranks, x gathered on and y scattered from the root. without it:
+   in memory, OpenMP threads, and every rank holds the full H-matrix and
+   computes the full product (correct but redundant)
 
-   parallel: with USE_HMMVP_MPI the blocks are distributed over the
-   ranks, x is gathered on and y scattered from the root rank. Without
-   it, compression and product are in memory and OpenMP threaded, and
-   at np>1 every rank holds the full H matrix and computes the full
-   product (correct but redundant; for serial/threaded use only)
-
-   speed-up with ranks is limited for small problems (a few thousand
-   cells: efficiency about 0.75 on 6 to 8 ranks and 0.4 to 0.5 on 16
-   for HACApK and hmmvp), see test_hmatrix/README.md
+   tolerances, and how many ranks are worth using: test_hmatrix/README.md
 */
-/* diagonal of a shell H-matrix operator from the cache precomputed at
-   assembly (see the diag member of hmat_helper_shell_ctx) */
-/* precompute the locally owned diagonal (self interactions) into the
-   shell context via the assembly kernel; must be called while the
-   kernel context ictx is alive, i.e. from within
-   calc_petsc_Isn_matrices */
+
+/* 
+   precompute the locally owned diagonal (self interactions) for
+   MatGetDiagonal and PCJACOBI; needs the kernel context ictx, which
+   exists only within calc_petsc_Isn_matrices
+*/
 void fill_hmat_shell_diagonal(hmat_helper_shell_ctx *hctx, struct interact_ctx *ictx, int sdim)
 {
   PetscInt i;
@@ -95,6 +90,34 @@ void fill_hmat_shell_diagonal(hmat_helper_shell_ctx *hctx, struct interact_ctx *
     GenKEntries_petsc(sdim,1,1,&i,&i,&val,(void *)ictx);
     hctx->diag[i - hctx->rs] = val;
   }
+}
+
+/* 
+   wrap the H-matrix of a library (handle) as the n by n MATSHELL
+   this_mat with the product mult; gather_on_root: the library needs x
+   and returns y on the root only, else on all ranks
+*/
+static PetscErrorCode create_hmat_shell(void *handle, PetscInt n, PetscErrorCode (*mult)(Mat, Vec, Vec),
+					PetscBool gather_on_root, struct interact_ctx *ictx, int sdim, Mat *this_mat)
+{
+  hmat_helper_shell_ctx *hctx;
+  Vec xd;
+  PetscFunctionBeginUser;
+  hctx = (hmat_helper_shell_ctx *)calloc(1,sizeof(hmat_helper_shell_ctx));
+  hctx->handle = handle;
+  hctx->ball = (double *)malloc(sizeof(double)*n); /* full y on every rank */
+  PetscCall(MatCreateShell(PETSC_COMM_WORLD,PETSC_DECIDE,PETSC_DECIDE,n,n,(void *)hctx,this_mat));
+  PetscCall(MatShellSetOperation(*this_mat,MATOP_MULT,(void (*)(void))mult));
+  PetscCall(MatShellSetOperation(*this_mat,MATOP_GET_DIAGONAL,(void (*)(void))MatGetDiagonal_hmat_shell));
+  PetscCall(MatCreateVecs(*this_mat,&xd,NULL));
+  if(gather_on_root)
+    PetscCall(VecScatterCreateToZero(xd,&hctx->scat,&hctx->xall)); /* xall has length 0 on the other ranks */
+  else
+    PetscCall(VecScatterCreateToAll(xd,&hctx->scat,&hctx->xall));
+  PetscCall(VecGetOwnershipRange(xd,&hctx->rs,&hctx->re));
+  PetscCall(VecDestroy(&xd));
+  fill_hmat_shell_diagonal(hctx,ictx,sdim);
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 PetscErrorCode MatGetDiagonal_hmat_shell(Mat A, Vec d)
@@ -116,73 +139,12 @@ PetscErrorCode MatGetDiagonal_hmat_shell(Mat A, Vec d)
 }
 #endif
 
-#ifdef USE_HMMVP
-PetscErrorCode MatMult_hmmvp(Mat A, Vec x, Vec y)
-{
-  hmat_helper_shell_ctx *hctx;	/* same context layout as HACApK */
-  const PetscScalar *xa;
-  PetscScalar *ya;
-  PetscInt i;
-  PetscFunctionBeginUser;
-  PetscCall(MatShellGetContext(A,&hctx));
-#ifdef USE_HMMVP_MPI
-  PetscMPIInt rank;
-  PetscInt N;
-  /*
-    MPI path: hmmvp::MpiHmat::Mvp needs the full x on the root and
-    leaves the full y valid on the root, with the compute distributed
-    across ranks. hctx->scat is a VecScatterToZero (xall is the
-    full-length sequential vector on rank 0, empty elsewhere); ball is
-    the full-length y work buffer that hmmvp requires on every rank.
-  */
-  
-  PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)A),&rank));
-  /* gather distributed x -> full x on the root */
-  PetscCall(VecScatterBegin(hctx->scat,x,hctx->xall,INSERT_VALUES,SCATTER_FORWARD));
-  PetscCall(VecScatterEnd(hctx->scat,x,hctx->xall,INSERT_VALUES,SCATTER_FORWARD));
-  /* collective matvec: root supplies x, every rank computes its
-     blocks, y (=ball) valid on the root afterwards */
-  PetscCall(VecGetArrayRead(hctx->xall,&xa));
-  chmmvp_mpi_mvp(hctx->handle,(rank==0)?(double *)xa:NULL,hctx->ball);
-  PetscCall(VecRestoreArrayRead(hctx->xall,&xa));
-  /* copy full y back into the root sequential vector, scatter out */
-  if(rank == 0){
-    PetscCall(VecGetLocalSize(hctx->xall,&N));
-    PetscCall(VecGetArray(hctx->xall,&ya));
-    for(i=0;i < N;i++)
-      ya[i] = (PetscScalar)hctx->ball[i];
-    PetscCall(VecRestoreArray(hctx->xall,&ya));
-  }
-  PetscCall(VecScatterBegin(hctx->scat,hctx->xall,y,INSERT_VALUES,SCATTER_REVERSE));
-  PetscCall(VecScatterEnd(hctx->scat,hctx->xall,y,INSERT_VALUES,SCATTER_REVERSE));
-#else
-  /* in-memory (serial/OpenMP) path: every rank holds the full H matrix
-     and computes the full product on the gathered x (xall is a
-     scatter-to-all copy) */
-  PetscCall(VecScatterBegin(hctx->scat,x,hctx->xall,INSERT_VALUES,SCATTER_FORWARD));
-  PetscCall(VecScatterEnd(hctx->scat,x,hctx->xall,INSERT_VALUES,SCATTER_FORWARD));
-  PetscCall(VecGetArrayRead(hctx->xall,&xa));
-  chmmvp_mvp(hctx->handle,(double *)xa,hctx->ball);
-  PetscCall(VecRestoreArrayRead(hctx->xall,&xa));
-  PetscCall(VecGetArray(y,&ya));
-  for(i=hctx->rs;i < hctx->re;i++)
-    ya[i-hctx->rs] = (PetscScalar)hctx->ball[i];
-  PetscCall(VecRestoreArray(y,&ya));
-#endif
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-#endif	/* end HMM */
-
-#ifdef USE_HACAPK
-/* MATSHELL multiply: y = A x through the HACApK H matrix */
+#if ( defined(USE_HACAPK) || (defined(USE_HMMVP) && !defined(USE_HMMVP_MPI)) )
 /* 
-   HACApK's adot expects the GLOBAL x vector on each rank and leaves
-   the GLOBAL result on each rank (ring exchange + permutation inside
-   HACApK_adot_pmt_lfmtx_p), while PETSc vectors are distributed:
-   scatter x to a full-length local copy first, then copy back the
-   locally owned slice of the result
+   y = A x for libraries which need the full x and return the full y on
+   each rank: gather x, multiply, and copy the locally owned part of y
 */
-PetscErrorCode MatMult_HACApK(Mat A, Vec x, Vec y)
+static PetscErrorCode mult_gathered_on_all(Mat A, Vec x, Vec y, void (*product)(void *, double *, double *))
 {
   hmat_helper_shell_ctx *hctx;
   const PetscScalar *xa;
@@ -193,7 +155,7 @@ PetscErrorCode MatMult_HACApK(Mat A, Vec x, Vec y)
   PetscCall(VecScatterBegin(hctx->scat,x,hctx->xall,INSERT_VALUES,SCATTER_FORWARD));
   PetscCall(VecScatterEnd(hctx->scat,x,hctx->xall,INSERT_VALUES,SCATTER_FORWARD));
   PetscCall(VecGetArrayRead(hctx->xall,&xa));
-  chacapk_mult_Ax_H(hctx->handle,(double *)xa,hctx->ball);
+  product(hctx->handle,(double *)xa,hctx->ball);
   PetscCall(VecRestoreArrayRead(hctx->xall,&xa));
   PetscCall(VecGetArray(y,&ya));
   for(i=hctx->rs;i < hctx->re;i++)
@@ -201,20 +163,75 @@ PetscErrorCode MatMult_HACApK(Mat A, Vec x, Vec y)
   PetscCall(VecRestoreArray(y,&ya));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
-#endif	/* end Haca */
+#endif
 
+#ifdef USE_HMMVP
 /* 
-   
-   compute fixed slip interaction matrices - this is an isolated
-   assembly, compare compress_interaction_matrix for the debugging type version
-
-   mode 0: shear stress
-   mode 1: normal stress
-
-   scale: scale factor 
-
-   hmatrix can be 0 (dense), 1 HTOOLS or 2 HOPUS, 3 or 4 
+   warn if hmmvp has stored the matrix in single precision (4 bytes) while
+   we compute in double precision, or if this is not known (0). the error of
+   about 1e-6 can start earthquakes too early and make partial ruptures
+   which the dense matrix does not have, see test_hmatrix/README.md
 */
+static void warn_hmmvp_precision(struct med *medium, int bytes)
+{
+  if((sizeof(PetscScalar) <= 4) || (bytes == 8))
+    return;
+  HEADNODE{
+    if(bytes == 4)
+      fprintf(stderr,"WARNING: hmmvp stores the matrix in SINGLE precision at -hmmvp_tol %g, this computation is in double precision\n",
+	      (double)medium->hmmvp_tol);
+    else
+      fprintf(stderr,"WARNING: hmmvp may store the matrix in SINGLE precision at -hmmvp_tol %g -hmmvp_inorm %i\n",
+	      (double)medium->hmmvp_tol,(int)medium->hmmvp_inorm);
+    fprintf(stderr,"WARNING: this can change earthquake sequences; use -hmmvp_tol 1e-6 or tighter with -hmmvp_inorm 1 for double precision\n");
+  }
+}
+
+/* y = A x with hmmvp */
+PetscErrorCode MatMult_hmmvp(Mat A, Vec x, Vec y)
+{
+#ifdef USE_HMMVP_MPI
+  hmat_helper_shell_ctx *hctx;
+  const PetscScalar *xa;
+  PetscScalar *ya;
+  PetscInt i,n;
+  PetscMPIInt rank;
+  PetscFunctionBeginUser;
+  PetscCall(MatShellGetContext(A,&hctx));
+  PetscCallMPI(MPI_Comm_rank(PetscObjectComm((PetscObject)A),&rank));
+  PetscCall(VecScatterBegin(hctx->scat,x,hctx->xall,INSERT_VALUES,SCATTER_FORWARD));
+  PetscCall(VecScatterEnd(hctx->scat,x,hctx->xall,INSERT_VALUES,SCATTER_FORWARD));
+  /* collective: the root supplies x, every rank computes its blocks,
+     y (ball) is valid on the root afterwards */
+  PetscCall(VecGetArrayRead(hctx->xall,&xa));
+  chmmvp_mpi_mvp(hctx->handle,(rank==0)?(double *)xa:NULL,hctx->ball);
+  PetscCall(VecRestoreArrayRead(hctx->xall,&xa));
+  if(rank == 0){
+    PetscCall(VecGetLocalSize(hctx->xall,&n));
+    PetscCall(VecGetArray(hctx->xall,&ya));
+    for(i=0;i < n;i++)
+      ya[i] = (PetscScalar)hctx->ball[i];
+    PetscCall(VecRestoreArray(hctx->xall,&ya));
+  }
+  PetscCall(VecScatterBegin(hctx->scat,hctx->xall,y,INSERT_VALUES,SCATTER_REVERSE));
+  PetscCall(VecScatterEnd(hctx->scat,hctx->xall,y,INSERT_VALUES,SCATTER_REVERSE));
+#else
+  PetscFunctionBeginUser;
+  PetscCall(mult_gathered_on_all(A,x,y,chmmvp_mvp));
+#endif
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+#endif	/* end HMM */
+
+#ifdef USE_HACAPK
+/* y = A x with HACApK, which gathers the full y on each rank by itself */
+PetscErrorCode MatMult_HACApK(Mat A, Vec x, Vec y)
+{
+  PetscFunctionBeginUser;
+  PetscCall(mult_gathered_on_all(A,x,y,chacapk_mult_Ax_H));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+#endif	/* end Haca */
 
 #ifdef USE_BIGWHAM
 /*
@@ -347,7 +364,7 @@ PetscErrorCode setup_bigwham_matshell(struct med *medium, struct flt *fault,
    storage, so every H-matrix backend emits one identically formatted line
    that can be grepped from a run log. "stored" is the GLOBAL number of
    stored scalars (-1 when the backend does not expose a count); dense_ratio
-   is m*n/stored and mbytes assumes 8-byte reals. The per-backend source of
+   is m*n/stored, mbytes uses the bytes per number (hmmvp: 4 or 8). The per-backend source of
    the count differs (dense: m*n exactly; hacapk: summed over leaf blocks;
    hmmvp: its own info call; htool/h2opus: MatGetInfo when populated), so the
    numbers are only as accurate as each library's own accounting and are
@@ -366,14 +383,14 @@ const char *hmat_backend_name(int t)
   }
 }
 void report_hmat_storage(struct med *medium, const char *backend,
-			 PetscInt m, PetscInt n, long stored)
+			 PetscInt m, PetscInt n, long stored, int bytes)
 {
   HEADNODE{
     double dense = (double)m * (double)n;
     if(stored > 0)
       fprintf(stderr,"report_hmat_storage: hmat_storage backend %s m %ld n %ld stored_scalars %ld dense_ratio %.6g mbytes %.6g\n",
 	      backend,(long)m,(long)n,stored,dense/(double)stored,
-	      (double)stored*(double)sizeof(double)/1048576.0);
+	      (double)stored*(double)bytes/1048576.0);
     else
       fprintf(stderr,"report_hmat_storage: hmat_storage backend %s m %ld n %ld stored_scalars NA dense_ratio NA mbytes NA\n",
 	      backend,(long)m,(long)n);
@@ -428,10 +445,11 @@ PetscReal get_near_pc_radius(struct med *medium, struct flt *fault, const char *
 }
 
 /* 
-   compute an interaction matrix for slip_dir 
-   
-   receive_mode 0: in the direction of slip
-                1: in the normal direction
+   compute the interaction matrix this_mat, times scale, for slip in slip_dir
+
+   receive_mode 0: shear stress in the direction of slip
+                1: normal stress
+   use_hmatrix     dense or one of the H-matrix packages, IHMAT_TYPE_*
 */
 PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
 				       PetscInt use_hmatrix,PetscReal scale, int receive_mode,
@@ -442,6 +460,7 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
   PetscReal   *avalues=NULL;
   PetscInt    n, m, lm,ln,i,j,dn,on, *col_idx=NULL;
   long hmat_stored_global = -1;
+  int hmat_bytes = sizeof(double); /* per stored number */
   /* kernel function */
 #ifdef USE_PETSC_HMAT		/* htools and H2opus  */
   PetscReal   *coords=NULL,*av=NULL;
@@ -451,7 +470,6 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
 #endif
 #if ( defined(USE_HMMVP) || defined(USE_HACAPK) )
   double *xc=NULL,*yc=NULL,*zc=NULL;
-  Vec xd;
 #endif
 #ifdef USE_HMMVP
   /* NULL/sentinel initialization: the handles and counts are assigned in
@@ -462,8 +480,9 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
   void *hmmvp_handle = NULL;
   long hmmvp_nnz = -1;
   int hmm,hmn;
+  int hmmvp_prec = 8;		/* bytes per stored number, 0: not known */
 #ifdef USE_HMMVP_MPI
-  char hmmvp_tmp[STRLEN+16],hmmvp_fn[STRLEN];
+  char hmmvp_fn[STRLEN];
   PetscMPIInt mrank;
   int cret;
 #endif
@@ -653,18 +672,7 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
 	    medium->comm_rank,medium->comm_size,m,n,(double)medium->hacapk_ztol,
 	    (double)medium->hacapk_eta,medium->hacapk_inorm,medium->hacapk_verb);
     cmake_hacapk_struct_hmat(hacapk_handle,(double)medium->hacapk_ztol);
-    hctx = (hmat_helper_shell_ctx *)malloc(sizeof(hmat_helper_shell_ctx));
-    hctx->handle = hacapk_handle;
-    hctx->ball = (double *)malloc(sizeof(double)*m);
-    hctx->diag = NULL;
-    PetscCall(MatCreateShell(PETSC_COMM_WORLD,PETSC_DECIDE,PETSC_DECIDE,m,n,(void *)hctx,this_mat));
-    PetscCall(MatShellSetOperation(*this_mat,MATOP_MULT,(void (*)(void))MatMult_HACApK));
-    PetscCall(MatShellSetOperation(*this_mat,MATOP_GET_DIAGONAL,(void (*)(void))MatGetDiagonal_hmat_shell));
-    PetscCall(MatCreateVecs(*this_mat,&xd,NULL));
-    PetscCall(VecScatterCreateToAll(xd,&hctx->scat,&hctx->xall));
-    PetscCall(VecGetOwnershipRange(xd,&hctx->rs,&hctx->re));
-    fill_hmat_shell_diagonal(hctx,ictx,ndim);
-    PetscCall(VecDestroy(&xd));
+    PetscCall(create_hmat_shell(hacapk_handle,n,MatMult_HACApK,PETSC_FALSE,ictx,ndim,this_mat));
 #endif
     break;
   case IHMAT_TYPE_HMMVP:
@@ -694,19 +702,14 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
       fprintf(stderr,"hmmvp MPI compression failed\n");
       exit(-1);
     }
+    if(mrank == 0)
+      hmmvp_prec = chmmvp_file_precision(hmmvp_fn);
     hmmvp_handle = chmmvp_mpi_load(hmmvp_fn,medium->hmmvp_nthreads);
     if(!hmmvp_handle){
       fprintf(stderr,"hmmvp MPI load failed\n");
       exit(-1);
     }
     chmmvp_mpi_get_info(hmmvp_handle,&hmm,&hmn,&hmmvp_nnz);
-    /* each rank removes its own scratch file "<hmmvp_fn>_<rank>" left by the
-       parallel compressor (root concatenates these over MPI but never
-       unlinks them); /tmp is typically node-local, so root cannot do it */
-    if(mrank > 0){
-      snprintf(hmmvp_tmp,sizeof(hmmvp_tmp),"%s_%d",hmmvp_fn,mrank);
-      remove(hmmvp_tmp);
-    }
     /* every rank reads its blocks from the file in chmmvp_mpi_load, which does not wait for the
        others: the root may remove it only when all have done so (without the barrier runs on 2 and
        more ranks stopped now and then with "hmmvp MPI load failed") */
@@ -714,22 +717,6 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
     if(mrank == 0)
       remove(hmmvp_fn);
   
-    HEADNODE
-      fprintf(stderr,"hmmvp(MPI) %i by %i, %ld stored scalars, compression ratio %.5g\n",
-	      hmm,hmn,hmmvp_nnz,(double)((double)m*(double)n/(double)hmmvp_nnz));
-    hctx = (hmat_helper_shell_ctx *)malloc(sizeof(hmat_helper_shell_ctx));
-    hctx->handle = hmmvp_handle;
-    hctx->ball = (double *)malloc(sizeof(double)*m); /* full y on every rank */
-    PetscCall(MatCreateShell(PETSC_COMM_WORLD,PETSC_DECIDE,PETSC_DECIDE,m,n,
-			     (void *)hctx,this_mat));
-    PetscCall(MatShellSetOperation(*this_mat,MATOP_MULT,(void (*)(void))MatMult_hmmvp));
-    PetscCall(MatShellSetOperation(*this_mat,MATOP_GET_DIAGONAL,(void (*)(void))MatGetDiagonal_hmat_shell));
-    PetscCall(MatCreateVecs(*this_mat,&xd,NULL));
-    /* gather-to-root scatter: xall is full length on rank 0, empty elsewhere */
-    PetscCall(VecScatterCreateToZero(xd,&hctx->scat,&hctx->xall));
-    PetscCall(VecGetOwnershipRange(xd,&hctx->rs,&hctx->re));
-    fill_hmat_shell_diagonal(hctx,ictx,ndim);
-    PetscCall(VecDestroy(&xd));
 #else  /* in-memory OpenMP/serial path */
     HEADNODE
       fprintf(stderr,"calc_petsc_Isn_matrices: creating HMMVP matrix for stress mode %i stress type %i OpenMP\n",
@@ -742,24 +729,17 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
       exit(-1);
     }
     chmmvp_get_info(hmmvp_handle,&hmm,&hmn,&hmmvp_nnz);
+    hmmvp_prec = chmmvp_in_memory_precision((double)medium->hmmvp_tol,(int)medium->hmmvp_inorm);
+#endif /* USE_HMMVP_MPI */
     HEADNODE
       fprintf(stderr,"hmmvp %i by %i, %ld stored scalars, compression ratio %.5g\n",
-	      hmm,hmn,hmmvp_nnz,
-	      (double)((double)m*(double)n/(double)hmmvp_nnz));
-    
-    hctx = (hmat_helper_shell_ctx *)malloc(sizeof(hmat_helper_shell_ctx));
-    hctx->handle = hmmvp_handle;
-    hctx->ball = (double *)malloc(sizeof(double)*m);
-    PetscCall(MatCreateShell(PETSC_COMM_WORLD,PETSC_DECIDE,PETSC_DECIDE,m,n,
-			     (void *)hctx,this_mat));
-    PetscCall(MatShellSetOperation(*this_mat,MATOP_MULT,(void (*)(void))MatMult_hmmvp));
-    PetscCall(MatShellSetOperation(*this_mat,MATOP_GET_DIAGONAL,(void (*)(void))MatGetDiagonal_hmat_shell));
-    PetscCall(MatCreateVecs(*this_mat,&xd,NULL));
-    PetscCall(VecScatterCreateToAll(xd,&hctx->scat,&hctx->xall));
-    PetscCall(VecGetOwnershipRange(xd,&hctx->rs,&hctx->re));
-    fill_hmat_shell_diagonal(hctx,ictx,ndim);
-    PetscCall(VecDestroy(&xd));
-#endif /* USE_HMMVP_MPI */
+	      hmm,hmn,hmmvp_nnz,(double)((double)m*(double)n/(double)hmmvp_nnz));
+    warn_hmmvp_precision(medium,hmmvp_prec);
+#ifdef USE_HMMVP_MPI
+    PetscCall(create_hmat_shell(hmmvp_handle,n,MatMult_hmmvp,PETSC_TRUE,ictx,ndim,this_mat));
+#else
+    PetscCall(create_hmat_shell(hmmvp_handle,n,MatMult_hmmvp,PETSC_FALSE,ictx,ndim,this_mat));
+#endif
 #endif /* USE_HMMVP */
     break;
   case IHMAT_TYPE_BIGWHAM:
@@ -885,8 +865,11 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
     }
 #endif
 #ifdef USE_HMMVP
-    if(use_hmatrix == IHMAT_TYPE_HMMVP)
+    if(use_hmatrix == IHMAT_TYPE_HMMVP){
       hmat_stored_global = hmmvp_nnz; /* already the global count on the head node */
+      if(hmmvp_prec > 0)
+	hmat_bytes = hmmvp_prec;
+    }
 #endif
 #ifdef USE_PETSC_HMAT
     if((use_hmatrix==IHMAT_TYPE_HTOOLS)||(use_hmatrix==IHMAT_TYPE_H2OPUS)){
@@ -903,7 +886,7 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
       PetscCall(PetscViewerPopFormat(PETSC_VIEWER_STDERR_WORLD));
     }
 #endif
-    report_hmat_storage(medium, hmat_backend_name(use_hmatrix), m, n, hmat_stored_global);
+    report_hmat_storage(medium, hmat_backend_name(use_hmatrix), m, n, hmat_stored_global, hmat_bytes);
   }
 
   /* free things */
@@ -919,8 +902,6 @@ PetscErrorCode calc_petsc_Isn_matrices(struct med *medium, struct flt *fault,
   if((use_hmatrix==IHMAT_TYPE_HACAPK)||(use_hmatrix==IHMAT_TYPE_HMMVP)){
     free(xc);free(yc);free(zc);
   }
-  if(use_hmatrix==IHMAT_TYPE_HACAPK)
-    PetscCall(VecDestroy(&xd));
 #endif
 #if !PetscDefined(HAVE_OPENMP)
   PetscFunctionReturn(PETSC_SUCCESS);
@@ -976,151 +957,155 @@ void setup_kdtree(int ndim,int m,PetscReal *coords,struct flt *fault,struct med 
 #endif
 
 
-PetscErrorCode set_hmat_defaults_and_options(struct med *medium, int hmat) /*  the hmat might be
-									       different from medium->hmat */
+/* 
+   default settings of the H-matrix packages, used below and in the help text
+
+   tolerances: on the safe side for earthquake sequences, relative errors
+   of the product below 1e-7 for uniform slip (2-D up to 20000, 3-D up to
+   16000 cells). errors of about 1e-6 (HTOOL at 1e-4; hmmvp in single
+   precision, i.e. at more than 1.2e-6) gave partial ruptures which the
+   dense matrix does not have, for a 2-D antiplane fault near their onset.
+   looser values save memory and time, mostly in 3-D: test them against the
+   dense matrix on the sequence itself, see test_hmatrix/README.md
+*/
+#define HTOOL_EPSILON_DEF "1e-6"
+#define HTOOL_ETA_DEF "3"	/* near 100, partial pivoting can fail for the large blocks of this kernel */
+#define HTOOL_COMPRESSOR_DEF "sympartialACA" /* PETSc's default SVD was 6 times slower to build at the same accuracy (BP5, 4000 cells) */
+#define HACAPK_ZTOL_DEF 1e-8	/* 1e-4 has an error of 5e-4 for BP5 with 4000 cells */
+#define HACAPK_ETA_DEF 2.0
+#define HACAPK_INORM_DEF 3	/* relative to the whole matrix; 1 is an absolute threshold, thus depends on the scale */
+#define HMMVP_TOL_DEF 1e-6
+#define HMMVP_ETA_DEF 3.0
+#define HMMVP_INORM_DEF 1	/* relative to each block; 3, relative to the whole matrix, drops weak far-field
+				   blocks, with 100 to 10000 times the error for uniform slip: not for cycles */
+#define BIGWHAM_EPS_ACA_DEF 1e-8 /* as for the others, not tested */
+#define BIGWHAM_ETA_DEF 3.0
+#define BIGWHAM_LEAF_DEF 32
+#define H2OPUS_ETA_DEF 0.6
+#define H2OPUS_LEAFSIZE_DEF 32
+#define H2OPUS_BASISORD_DEF 8
+
+/* help text on the interaction matrix, for all programs which use calc_petsc_Isn_matrices */
+void print_hmat_help(void)
 {
+  fprintf(stderr,"interaction matrix (default values in brackets)\n");
+  fprintf(stderr,"  -use_hmatrix <0..5>     0 dense 1 HTOOL 2 H2OPUS 3 HACApK 4 hmmvp 5 BigWham\n");
+  fprintf(stderr,"  hmmvp:  -hmmvp_tol <val>      tolerance (%g; above 1.2e-6 stored in single precision)\n",(double)HMMVP_TOL_DEF);
+  fprintf(stderr,"          -hmmvp_inorm <int>    tolerance relative to 1: each block, 3: the whole matrix, not for cycles (%i)\n",HMMVP_INORM_DEF);
+  fprintf(stderr,"          -hmmvp_eta <val>      admissibility (%g)\n",(double)HMMVP_ETA_DEF);
+  fprintf(stderr,"          -hmmvp_nthreads <int> threads (1)\n");
+  fprintf(stderr,"  HACApK: -hacapk_ztol <val>    tolerance (%g)\n",(double)HACAPK_ZTOL_DEF);
+  fprintf(stderr,"          -hacapk_inorm <int>   tolerance 1: absolute, 3: relative to the whole matrix (%i)\n",HACAPK_INORM_DEF);
+  fprintf(stderr,"          -hacapk_eta <val>     admissibility (%g)\n",(double)HACAPK_ETA_DEF);
+  fprintf(stderr,"          -hacapk_verb <int>    output 0: errors, 1: standard, 2: debug (0)\n");
+  fprintf(stderr,"  HTOOL:  -mat_htool_epsilon <val>  tolerance, relative to each block (%s)\n",HTOOL_EPSILON_DEF);
+  fprintf(stderr,"          -mat_htool_eta <val>      admissibility (%s)\n",HTOOL_ETA_DEF);
+  fprintf(stderr,"          -mat_htool_compressor <sympartialACA|partialACA|fullACA|SVD> (%s)\n",HTOOL_COMPRESSOR_DEF);
+  fprintf(stderr,"  H2OPUS: -eta <val> (%g), -leafsize <int> (%i), -basisord <int> (%i); one rank, symmetric approximation\n",
+	  (double)H2OPUS_ETA_DEF,H2OPUS_LEAFSIZE_DEF,H2OPUS_BASISORD_DEF);
+  fprintf(stderr,"  BigWham (whole space): -bigwham_eps_aca <val> (%g), -bigwham_eta <val> (%g), -bigwham_leaf <int> (%i),\n",
+	  (double)BIGWHAM_EPS_ACA_DEF,(double)BIGWHAM_ETA_DEF,BIGWHAM_LEAF_DEF);
+  fprintf(stderr,"          -bigwham_nthreads <int> (1)\n");
+  fprintf(stderr,"  advice (measured cases: test_hmatrix/README.md):\n");
+  fprintf(stderr,"    - dense below about 2000 cells, else hmmvp; for many cells in 3-D HTOOL and HACApK build faster\n");
+  fprintf(stderr,"    - tolerances of different packages do not mean the same error\n");
+  fprintf(stderr,"    - matrix errors of 1e-6 can change an earthquake sequence: before using a looser tolerance than\n");
+  fprintf(stderr,"      the default compare the sequence with that of the dense matrix\n");
+}
+
 #ifdef USE_PETSC_HMAT
-  PetscBool flg;
+/* set a PETSc option unless the user has given it */
+static PetscErrorCode set_option_default(const char *name, const char *value)
+{
+  PetscBool given;
+  PetscFunctionBeginUser;
+  PetscCall(PetscOptionsHasName(NULL,NULL,name,&given));
+  if(!given)
+    PetscCall(PetscOptionsSetValue(NULL,name,value));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
 #endif
+
+/* 
+   defaults and command line options of the package hmat (IHMAT_TYPE_*),
+   which might be different from medium->use_hmatrix. stops if the package
+   is not compiled in
+*/
+PetscErrorCode set_hmat_defaults_and_options(struct med *medium, int hmat)
+{
+  PetscBool compiled = PETSC_FALSE;
+  PetscFunctionBeginUser;
   HEADNODE
     fprintf(stderr,"set_hmat_defaults_and_options: initializing for %s\n",hmat_backend_name(hmat));
   switch(hmat){
-  case IHMAT_TYPE_HTOOLS:
 #ifdef USE_PETSC_HMAT
-    /* htools */
-    PetscCall(PetscOptionsHasName(NULL,NULL,"-mat_htool_eta",&flg));
-    if(!flg)
-      PetscCall(PetscOptionsSetValue(NULL,"-mat_htool_eta","3")); 
-    /* epsilon */
-    PetscCall(PetscOptionsHasName(NULL,NULL,"-mat_htool_epsilon",&flg));
-    if(!flg)
-      PetscCall(PetscOptionsSetValue(NULL,"-mat_htool_epsilon","1e-4")); /* 1e-4
-									    seems
-									    like
-									    a
-									    good
-									    compromise
-									    at
-									    eta=3; eta near 100 is not recommended for this sign-structured
-									    kernel (mis-converging ACA on large blocks) */
-    /* compressor */
-    PetscCall(PetscOptionsHasName(NULL,NULL,"-mat_htool_compressor",&flg));
-    if(!flg)			/* this is a symmetric compressor, a
-				   mismatch, but fast? */
-      PetscCall(PetscOptionsSetValue(NULL,"-mat_htool_compressor","sympartialACA"));
-    /*  */
-    PetscCall(PetscOptionsHasName(NULL,NULL,"-pc_type",&flg));
-    if(!flg)
-      PetscCall(PetscOptionsSetValue(NULL,"-pc_type","none"));
-#else
-    HEADNODE
-      fprintf(stderr,"set_hmat_defaults_and_options: HTOOLS not compiled in - see USE_PETSC_HMAT check makefile.petsc\n");
-    exit(-1);
-#endif     
+  case IHMAT_TYPE_HTOOLS:
+    compiled = PETSC_TRUE;
+    PetscCall(set_option_default("-mat_htool_epsilon",HTOOL_EPSILON_DEF));
+    PetscCall(set_option_default("-mat_htool_eta",HTOOL_ETA_DEF));
+    PetscCall(set_option_default("-mat_htool_compressor",HTOOL_COMPRESSOR_DEF));
+    PetscCall(set_option_default("-pc_type","none"));
     break;
   case IHMAT_TYPE_H2OPUS:
-#ifdef USE_PETSC_HMAT
-    /* defaults for H2OPUS */
-    medium->h2opus_eta = 0.6;	/*  */
-    PetscCall(PetscOptionsGetReal(NULL, NULL, "-eta", &medium->h2opus_eta, NULL));
-    medium->h2opus_leafsize = 32;
-    PetscCall(PetscOptionsGetInt(NULL, NULL, "-leafsize", &medium->h2opus_leafsize, NULL));
-    medium->h2opus_basisord = 8;
-    PetscCall(PetscOptionsGetInt(NULL, NULL, "-basisord", &medium->h2opus_basisord, NULL));
-#else
-    HEADNODE
-      fprintf(stderr,"set_hmat_defaults_and_options: H2OPUS not compiled in - see USE_PETSC_HMAT check makefile.petsc\n");
-    exit(-1);
-    
-#endif     
+    compiled = PETSC_TRUE;
+    medium->h2opus_eta = H2OPUS_ETA_DEF;
+    medium->h2opus_leafsize = H2OPUS_LEAFSIZE_DEF;
+    medium->h2opus_basisord = H2OPUS_BASISORD_DEF;
+    PetscCall(PetscOptionsGetReal(NULL,NULL,"-eta",&medium->h2opus_eta,NULL));
+    PetscCall(PetscOptionsGetInt(NULL,NULL,"-leafsize",&medium->h2opus_leafsize,NULL));
+    PetscCall(PetscOptionsGetInt(NULL,NULL,"-basisord",&medium->h2opus_basisord,NULL));
     break;
-  case IHMAT_TYPE_HACAPK:
-#ifdef USE_HACAPK
-    /* hacapl */
-    medium->hacapk_ztol = 1.0e-4; /* conservative for this smooth Okada kernel, so already accurate; pairs with inorm=3 */
-    PetscCall(PetscOptionsGetReal(NULL,NULL,"-hacapk_ztol",&medium->hacapk_ztol,NULL));
-    medium->hacapk_eta = 2.0; /* admissibility distance param(51); larger admits more far-field, HACApk default 2 */
-    PetscCall(PetscOptionsGetReal(NULL,NULL,"-hacapk_eta",&medium->hacapk_eta,NULL));
-    /* error-norm mode (param(61)):
-         1 = absolute threshold (scale-dependent; can be worse than mode 3 at
-             loose ztol on fine meshes, so not reliably better even for cycles)
-         3 = matrix-relative (HBI default, the robust choice for this kernel)
-       block-local would be ideal for the coherent loading response, but
-       HACApK's mode 1 is absolute rather than block-relative; prefer mode 3.
-       See test_hmatrix/hmat_backend_evaluation.md. */
-    medium->hacapk_inorm = 3;
-    PetscCall(PetscOptionsGetInt(NULL,NULL,"-hacapk_inorm",&medium->hacapk_inorm,NULL));
-    medium->hacapk_verb = 0; /* 0:Only Error 1:STD 2:Dubug */
-    PetscCall(PetscOptionsGetInt(NULL,NULL,"-hacapk_verb",&medium->hacapk_verb,NULL));
-#else
-    HEADNODE
-      fprintf(stderr,"set_hmat_defaults_and_options: HACApk requested but not compiled in (see USE_HACAPK and makefile.petc)\n");
-    exit(-1);
 #endif
+#ifdef USE_HACAPK
+  case IHMAT_TYPE_HACAPK:
+    compiled = PETSC_TRUE;
+    medium->hacapk_ztol = HACAPK_ZTOL_DEF;
+    medium->hacapk_eta = HACAPK_ETA_DEF;
+    medium->hacapk_inorm = HACAPK_INORM_DEF;
+    medium->hacapk_verb = 0;
+    PetscCall(PetscOptionsGetReal(NULL,NULL,"-hacapk_ztol",&medium->hacapk_ztol,NULL));
+    PetscCall(PetscOptionsGetReal(NULL,NULL,"-hacapk_eta",&medium->hacapk_eta,NULL));
+    PetscCall(PetscOptionsGetInt(NULL,NULL,"-hacapk_inorm",&medium->hacapk_inorm,NULL));
+    PetscCall(PetscOptionsGetInt(NULL,NULL,"-hacapk_verb",&medium->hacapk_verb,NULL));
     break;
-  case IHMAT_TYPE_HMMVP:
+#endif
 #ifdef USE_HMMVP
-    /* hmmvp */
-    medium->hmmvp_tol = 1.0e-3;	/* 1e-3 is the sweet spot for inorm=1 (BREM):
-				   on fine 3-D meshes (BP5, 64000 cells) do NOT
-				   tighten, storage explodes for negligible
-				   accuracy gain; not tested for complex fault
-				   networks, see test_hmatrix/README.md */
-    medium->hmmvp_eta = 3.0;
+  case IHMAT_TYPE_HMMVP:
+    compiled = PETSC_TRUE;
+    medium->hmmvp_tol = HMMVP_TOL_DEF;
+    medium->hmmvp_eta = HMMVP_ETA_DEF;
+    medium->hmmvp_inorm = HMMVP_INORM_DEF;
     medium->hmmvp_nthreads = 1;
-    medium->hmmvp_inorm = 1;	/* tolerance norm mode:
-				   1 = block-local (tm_brem_fro): STRONGLY preferred
-				       for earthquake-cycle / rsf_solve use; its
-				       coherent (uniform-slip) error is 100x to
-				       10000x below mode 3 at matched tol. also use
-				       for tight generic b=Ax accuracy.
-				   3 or else = matrix-global (tm_mrem_fro, hmmvp's
-				       own default): only for loose-to-moderate
-				       generic b=Ax at minimum storage, where eps
-				       reads out as the operator error.
-				*/
-    
     PetscCall(PetscOptionsGetReal(NULL,NULL,"-hmmvp_tol",&medium->hmmvp_tol,NULL));
     PetscCall(PetscOptionsGetReal(NULL,NULL,"-hmmvp_eta",&medium->hmmvp_eta,NULL));
-    PetscCall(PetscOptionsGetInt(NULL,NULL,"-hmmvp_nthreads",&medium->hmmvp_nthreads,NULL));
     PetscCall(PetscOptionsGetInt(NULL,NULL,"-hmmvp_inorm",&medium->hmmvp_inorm,NULL));
-#else
-    HEADNODE
-      fprintf(stderr,"set_hmat_defaults_and_options: HMMVP requested but not compiled in (see USE_HMMVP and makefile.petc)\n");
-    exit(-1);
-#endif
+    PetscCall(PetscOptionsGetInt(NULL,NULL,"-hmmvp_nthreads",&medium->hmmvp_nthreads,NULL));
     break;
-  case IHMAT_TYPE_BIGWHAM:
+#endif
 #ifdef USE_BIGWHAM
-    medium->bigwham_eta       = 3.0;
-    medium->bigwham_eps_aca   = 1.0e-4;
-    medium->bigwham_max_leaf  = 32;
-    medium->bigwham_nthreads  = 1;
-    PetscOptionsGetReal(NULL,NULL,"-bigwham_eta",     &medium->bigwham_eta,      &flg);
-    PetscOptionsGetReal(NULL,NULL,"-bigwham_eps_aca", &medium->bigwham_eps_aca,  &flg);
-    PetscOptionsGetInt (NULL,NULL,"-bigwham_leaf",    &medium->bigwham_max_leaf, &flg);
-    PetscOptionsGetInt (NULL,NULL,"-bigwham_nthreads",&medium->bigwham_nthreads, &flg);
-#else
-    HEADNODE
-      fprintf(stderr,"set_hmat_defaults_and_options: BigWham requested but not compiled in (see USE_BIGWHAM and makefile.petsc)\n");
-    exit(-1);
-#endif
+  case IHMAT_TYPE_BIGWHAM:
+    compiled = PETSC_TRUE;
+    medium->bigwham_eps_aca = BIGWHAM_EPS_ACA_DEF;
+    medium->bigwham_eta = BIGWHAM_ETA_DEF;
+    medium->bigwham_max_leaf = BIGWHAM_LEAF_DEF;
+    medium->bigwham_nthreads = 1;
+    PetscCall(PetscOptionsGetReal(NULL,NULL,"-bigwham_eps_aca",&medium->bigwham_eps_aca,NULL));
+    PetscCall(PetscOptionsGetReal(NULL,NULL,"-bigwham_eta",&medium->bigwham_eta,NULL));
+    PetscCall(PetscOptionsGetInt(NULL,NULL,"-bigwham_leaf",&medium->bigwham_max_leaf,NULL));
+    PetscCall(PetscOptionsGetInt(NULL,NULL,"-bigwham_nthreads",&medium->bigwham_nthreads,NULL));
     break;
+#endif
   default:
-    HEADNODE
-      fprintf(stderr,"set_hmat_defaults_and_options: not set up for %s\n",hmat_backend_name(hmat));
-    exit(-1);
     break;
   }
-  
-#if !PetscDefined(HAVE_OPENMP)
+  if(!compiled){
+    HEADNODE
+      fprintf(stderr,"set_hmat_defaults_and_options: -use_hmatrix %i (%s) is not known or not compiled in, see config/makefile.petsc\n",
+	      hmat,hmat_backend_name(hmat));
+    exit(-1);
+  }
   PetscFunctionReturn(PETSC_SUCCESS);
-#else
-  return 0;
-#endif
 }
-
-
 
 /* time nsolve GMRES(no PC) solves A x = b with fresh random b each time;
    returns average per-solve seconds, total iterations, last reason */

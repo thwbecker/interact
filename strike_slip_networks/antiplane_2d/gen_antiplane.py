@@ -5,8 +5,8 @@ published parameter studies.
 
   wuchen    Wu & Chen (2014, JGR 119, 4890), model A: uniform fault of length W, aging law, a 0.008, b 0.016, dc 0.1 mm, sigma 50 MPa,
             G 30 GPa, cs 3464 m/s, f0 0.6, v0 = vpl = 0.035 m/yr. The fault is "surrounded by a steady-slipping region", which in the
-            backslip formulation means backslip at vpl on the fault cells only. The published whole space is approximated by burying
-            the fault (top at --depth_W fault lengths below the free surface). X = W/hc with hc = (2/pi) G dc/((b - a) sigma) = 4.77 m;
+            backslip formulation means backslip at vpl on the fault cells only. Whole space (rsf_solve -full_space 1), or with
+            --depth_W a half-space with the top of the fault at that depth. X = W/hc with hc = (2/pi) G dc/((b - a) sigma) = 4.77 m;
             the published regime boundaries are at W/h* = 1.2, 5.5, 33, 105 with h* = hc/(1 - a/b) = 2 hc here.
   cattania  Cattania (2019, GRL 46, 10384): vertical fault from the free surface, velocity weakening down to depth W (a - b = -0.005),
             velocity strengthening below (--vs_ab, default a - b = 0.005) to depth (1 + --vs_W) W, b 0.02, sigma 50 MPa, dc 0.1 mm,
@@ -68,7 +68,9 @@ def arguments():
                    help="cattania: cell size in the creeping part / that in the velocity-weakening part (default 1; the study used 2)")
     p.add_argument("--mu", type=float, default=30.0, help="shear modulus, GPa (default 30)")
     p.add_argument("--cs", type=float, default=3464.0, help="shear wave speed, m/s (default 3464)")
-    p.add_argument("--depth_W", type=float, default=50.0, help="wuchen: burial depth of the fault top / W")
+    p.add_argument("--depth_W", type=float, default=0.0,
+                   help="wuchen: 0 (default): whole space; > 0: half-space, with the top of the fault at this depth / W")
+    p.add_argument("--chc", type=float, default=0.0, help="wuchen: if > 0, cells per hc instead of --cpl")
     p.add_argument("--seed", type=int, default=1, help="random seed of the initial velocity perturbation")
     p.add_argument("--ic_amp", type=float, default=1e-3, help="relative amplitude of the initial velocity perturbation (below 1; default 0.001)")
     p.add_argument("--rho", type=float, default=0.048, help="two state variables: dc1/dc2 (default 0.048)")
@@ -94,6 +96,7 @@ class Fault:
             self.lscale = 2.0 / math.pi * self.G * DC / ((self.b - self.a) * SIGMA)
             self.W = a.X * self.lscale
             self.top = a.depth_W * self.W
+            self.whole_space = a.depth_W == 0
             self.a_creep = self.b_creep = float("nan")      # no creeping part
         else:
             self.b = a.b if a.b > 0 else 0.02
@@ -102,6 +105,7 @@ class Fault:
             self.lscale = self.l_inf()
             self.W = a.X * self.lscale
             self.top = 0.0
+            self.whole_space = False
             self.vs_ab = self.b - self.a if a.vs_ab == "mirror" else float(a.vs_ab)
             self.vs_b = self.a if a.vs_b == "swap" else float(a.vs_b)
             self.b_creep = self.vs_b if self.vs_b > 0 else self.b
@@ -132,6 +136,8 @@ class Fault:
 
     def cell_size(self, a):
         """largest cell size [m] that the options allow"""
+        if a.model == "wuchen" and a.chc > 0:
+            return self.lscale / a.chc
         if a.law != "two":
             return min(self.l_inf(), self.L_b) / a.cmin if a.cmin > 0 else self.L_b / a.cpl
         ds = self.G * self.dc2 / (self.b2 * SIGMA) / (8.0 * a.cpl)
@@ -160,7 +166,7 @@ def write_cells(f, a):
             # steady state at a slightly perturbed plate rate, which breaks the unstable uniform equilibrium
             v = f.vpl * (1.0 + a.ic_amp * rng.uniform(-1, 1))
             tau = SIGMA * aa * math.asinh(v / (2 * v0) * math.exp((F0 + bb * math.log(v0 / v)) / aa)) + eta * v
-            geom.write("0 %.8e 0 0 -90 %.8e 0 0\n" % (-z, size / 2.0))
+            geom.write("0 %.17e 0 0 -90 %.17e 0 0\n" % (-z, size / 2.0))      # all digits: rounding leaves gaps between the cells
             rsf.write("%.6f %.6f\n" % (aa, f.b1 if a.law == "two" else bb))
             ic.write("%.10e %.6e\n" % (tau, v))
 
@@ -183,6 +189,8 @@ def write_options(f, a):
         opts += " -state_law 2 -rsf_two_state 1 -rsf_b2 %.8e -rsf_dc2 %.8e" % (f.b2, f.dc2)
     elif a.law != "aging":
         opts += " -state_law %i" % STATE_LAW[a.law]
+    if f.whole_space:
+        opts += " -full_space 1"
     if a.vs_law:
         np.savetxt(os.path.join(a.out, "law.in"), np.r_[np.full(f.n_weak, STATE_LAW[a.law]), np.full(f.n_creep, STATE_LAW[a.vs_law])], fmt="%i")
         opts += " -state_law_file law.in"
@@ -203,6 +211,8 @@ def write_params(f, a):
             out.write("vs_b %g\n" % f.vs_b)
         if a.vs_cell != 1.0:
             out.write("vs_cell %g\n" % a.vs_cell)
+        if a.depth_W > 0:
+            out.write("depth_W %g\n" % a.depth_W)
         if a.mu != 30.0 or a.cs != 3464.0:
             out.write("mu_GPa %g cs %g\n" % (a.mu, a.cs))
 

@@ -1,5 +1,4 @@
 #include "interact.h"
-#include <libgen.h>
 #ifdef USE_PETSC_HMAT
 #include "petsc_prototypes.h"
 
@@ -17,7 +16,7 @@
 
   -geom_file geom.in - for the fault geometry
   -test_forward true/false
-  -use_hmatrix 0,1,2
+  -use_hmatrix 0 (dense) or 1 to 5 (H matrix, see petsc_prototypes.h)
   
 */
 
@@ -33,15 +32,10 @@ int main(int argc, char **argv)
   PetscInt    n, m, i,modes=1;
   Mat Idense;
   PetscBool read_value,flg,test_forward=PETSC_TRUE;
-  PetscInt use_hmatrix=0;
   my_boolean read_rake=FALSE,read_fric=FALSE;
   VecScatter ctx;
   /* input file name */
   char geom_file[STRLEN]="geom.in",fault_file[STRLEN]="flt.dat";
-  /* default petsc settings */
-  //char* this_source_file = __BASE_FILE__;char* compile_directory = dirname(this_source_file);
-  char *home_dir = getenv("HOME");char par_file[STRLEN];
-  sprintf(par_file,"%s/progs/src/interact/petsc_settings.yaml",home_dir);
   /* generate frameworks */
   medium=(struct med *)calloc(1,sizeof(struct med)); /* make one zero medium structure */
   
@@ -49,7 +43,7 @@ int main(int argc, char **argv)
      start up petsc 
   */
   PetscFunctionBegin;
-  PetscCall(PetscInitialize(&argc, &argv, par_file, NULL));
+  PetscCall(interact_petsc_initialize(&argc, &argv)); /* reads the settings file, if there is one */
   PetscCallMPI(MPI_Comm_size(PETSC_COMM_WORLD, &medium->comm_size));
   PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD, &medium->comm_rank));
   /* 
@@ -57,7 +51,7 @@ int main(int argc, char **argv)
      options for this code
 
   */
-  PetscCall(PetscOptionsGetInt(NULL, NULL, "-use_h", &use_hmatrix,&read_value)); /* H matrix or dense 0,1,2*/
+  PetscCall(PetscOptionsGetInt(NULL, NULL, "-use_hmatrix", &medium->use_hmatrix,&read_value)); /* 0 (dense, default), 1 to 5: H matrix */
   PetscCall(PetscOptionsGetString(NULL, NULL, "-geom_file", geom_file, STRLEN,&read_value)); /* geometry file */
   PetscCall(PetscOptionsGetBool(NULL, NULL, "-test_forward", &test_forward,&read_value)); /* read in true/false */
 
@@ -77,8 +71,8 @@ int main(int argc, char **argv)
   /* 
      compute interaction matrices 
   */
-  calc_petsc_Isn_matrices(medium, fault,use_hmatrix,1.0,0,STRIKE,&medium->Is,medium->Is_hctx);
-  calc_petsc_Isn_matrices(medium, fault,use_hmatrix,1.0,1,STRIKE,&medium->In,medium->In_hctx);
+  calc_petsc_Isn_matrices(medium, fault,medium->use_hmatrix,1.0,0,STRIKE,&medium->Is,medium->Is_hctx);
+  calc_petsc_Isn_matrices(medium, fault,medium->use_hmatrix,1.0,1,STRIKE,&medium->In,medium->In_hctx);
   /* 
      display 
   */

@@ -90,12 +90,12 @@ mpirun -np 1 bin/rsf_solve \
 ```
 
 Notes:
-- `-use_hmatrix 3` = HACApK, here with `ztol 1e-1` (the code default is 1e-4; for the settings recommended now see `test_hmatrix/README.md`) (about 12 MB, ~10x compression at
+- `-use_hmatrix 3` = HACApK, here with `ztol 1e-1` (the code default is 1e-8 since 2026-12-31; for the settings recommended now see `test_hmatrix/README.md`) (about 12 MB, ~10x compression at
   4000 cells; see `scaling_tests/rsf_solve_compression.md`). `0` = dense, `1` = HTOOL. At this
-  matched-accuracy default the three agree on the cycle to within the ODE tolerance (recurrence
+  setting the three agree on the cycle to within the ODE tolerance (recurrence
   to ~0.01 yr). The earlier `ztol 1e-4` brings HACApK to near-machine-precision agreement with
-  dense but is effectively near-dense (about 25 MB, ~5x), so it is no longer the default; pass
-  `-hacapk_ztol 1e-4` explicitly if you want that tighter setting.
+  dense (about 25 MB, ~5x). This is a test of the timing of BP5; for sequences with partial
+  ruptures use the default.
 - `-dc 0.14` sets the bulk value; `-rsf_dc_file` overrides it in the nucleation patch.
 - `-sigma_init` and `-shear_modulus` are in **Pa**.
 - Output `rsf_monitor.dat`: `step  t[s]  t[yr]  dt[s]  log10(max|V|)  mean_slip …`.

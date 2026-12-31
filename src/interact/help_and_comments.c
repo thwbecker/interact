@@ -47,6 +47,7 @@ void phelp(void)
   PE("      When running a one-step computation, will also compute stress fields in parallel.");
   PE("      The code can interface with HTOOLS, H2OPUS, HACApK, and HMMVP H matrix packages.");
   PE("      HTOOLS and H2OPUS have to be provided via Petsc packages, HACApK and HMMVP can be compiled locally.");
+  PE("      Which one to use, and with which tolerance: test_hmatrix/README.md.");
 #else
   PE("(Petsc support not compiled in, if parallel support is desired, check makefile.)");
 #endif

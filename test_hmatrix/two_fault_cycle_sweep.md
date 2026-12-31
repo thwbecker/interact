@@ -2,8 +2,8 @@
 
 (Settings to use: README.md. The remarks on hmmvp below predate or do not
 state its norm mode; the need for tight hmmvp tolerances applies to the
-matrix-relative mode, `-hmmvp_inorm 3`, not to the block-local mode that is
-now the default.)
+matrix-relative mode, `-hmmvp_inorm 3`. The block-local mode, now the default,
+needs 1e-6 or tighter for another reason, the single precision above that.)
 
 A test harness for choosing H-matrix backend settings in `rsf_solve` on an
 interacting two-fault problem, scoring each setting on both accuracy and speed

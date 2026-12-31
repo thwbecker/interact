@@ -148,7 +148,9 @@ preconditioner a few seconds to a minute.
   and check the reason string in the log; a non-converged solve still
   writes flt.dat.
 - H matrix: hmmvp with `-hmmvp_inorm 1 -hmmvp_tol 1e-3` (block
-  relative), or HACApK with `-hacapk_ztol 1e-4`. Do not use the
+  relative), or HACApK with `-hacapk_ztol 1e-4`; give them explicitly, the
+  defaults are tighter since 2026-12-31. For earthquake sequences see
+  `../test_hmatrix/README.md`. Do not use the
   global-norm hmmvp tolerance (inorm 3) for inverse problems.
 - compress_interaction_matrix solver options need the `htool_`
   prefix. Set `-nsolve 0` unless the random-RHS timing is wanted.

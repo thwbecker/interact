@@ -91,8 +91,8 @@ Benchmark and viscoelastic test directories:
   (`antiplane_2d/report/report.md`).
 - `fully_dynamic/` tests, benchmarks and notes of the fully dynamic
   coseismic phases of rsf_solve (`-fd_mode`; manual: `rsf_solve_fd.md`).
-- `test_hmatrix/` accuracy and speed of the H-matrix packages, with rules
-  for choosing one.
+- `test_hmatrix/` best practice for the H-matrix packages (which one, which
+  tolerance, how many ranks), with the tests behind it.
 - `test_slider/` and `ode_2sv_rsf/` spring sliders: state evolution laws
   and solvers on a single patch, and the nondimensional slider with two
   state variables (Gu et al., 1984; Becker, 2000).
@@ -400,7 +400,8 @@ check_feedback:
 compress_interaction_matrix:
 	Test solver for dense and H matrix computation testing, allows
 	selecting between Petsc dense, HTOOLS, H2OPUS (only symmetric
-	approximation), HACApK and HMMVP H matrix interfaces.
+	approximation), HACApK and HMMVP H matrix interfaces. Which one and
+	which tolerance: test_hmatrix/README.md.
 
 	A note on iterative x = A\b solves with the interaction operator
 	(-nsolve here, or one-step solves in interact): in our tests, at
@@ -458,6 +459,7 @@ PetSc support was compiled in, providing limited access to parallel solves for o
       When running a one-step computation, will also compute stress fields in parallel.
       The code can interface with HTOOLS, H2OPUS, HACApK, and HMMVP H matrix packages.
       HTOOLS and H2OPUS have to be provided via Petsc packages, HACApK and HMMVP can be compiled locally.
+      Which one to use, and with which tolerance: test_hmatrix/README.md.
 
 (1) The fault geometry is read from file "geom.in" (unless changed by -geom),
     a list of fault patches.
