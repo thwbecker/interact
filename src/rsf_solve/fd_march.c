@@ -671,7 +671,6 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
   double acs;
   double acn;
   int kk;
-  int j_2;
   const _Complex double *Vh;
   const _Complex double *As;
   const _Complex double *An;
@@ -680,11 +679,9 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
   const _Complex double *Bs;
   double w1;
   double fac;
-  const _Complex double *An_2;
   const _Complex double *Bn;
   long T;
   long cb;
-  int kk_2;
   int it;
   int have_pref;
   int Lp;
@@ -762,13 +759,13 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
         memset(s->w1, 0, sizeof(double _Complex) * s->M);
         if(p->has_normal)
           memset(s->w2, 0, sizeof(double _Complex) * s->M);
-        for(j_2 = 1; j_2 <= s->Jc[kk]; j_2++){
-          Vh = s->hist[a] + (size_t)((hk - j_2 * s->Kc) % s->Lbuf) * s->M;
-          As = s->Acs[kk] + (size_t)j_2 * s->M;
+        for(j = 1; j <= s->Jc[kk]; j++){
+          Vh = s->hist[a] + (size_t)((hk - j * s->Kc) % s->Lbuf) * s->M;
+          As = s->Acs[kk] + (size_t)j * s->M;
           for(m = 0; m < s->M; m++)
             s->w1[m] += As[m] * Vh[m];
           if(p->has_normal){
-            An = s->Acn[kk] + (size_t)j_2 * s->M;
+            An = s->Acn[kk] + (size_t)j * s->M;
             for(m = 0; m < s->M; m++)
               s->w2[m] += An[m] * Vh[m];
           }
@@ -776,17 +773,17 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
             /* rate linear within the block: slices s_q = Vo + w_q (Vn - Vo), w_q = (q - 1/2)/Kc;
                sum = A s_1 + (B - w_1 A)(s_Kc - s_1) Kc/(Kc - 1) */
             V1 = Vh;
-            VK = s->hist[a] + (size_t)((hk - (j_2 - 1) * s->Kc - 1) % s->Lbuf) * s->M;
-            Bs = s->Bcs[kk] + (size_t)j_2 * s->M;
+            VK = s->hist[a] + (size_t)((hk - (j - 1) * s->Kc - 1) % s->Lbuf) * s->M;
+            Bs = s->Bcs[kk] + (size_t)j * s->M;
             w1 = 0.5 / s->Kc;
             fac = (double)s->Kc / (s->Kc - 1);
             for(m = 0; m < s->M; m++)
               s->w1[m] += (Bs[m] - w1 * As[m]) * (VK[m] - V1[m]) * fac;
             if(p->has_normal){
-              An_2 = s->Acn[kk] + (size_t)j_2 * s->M;
-              Bn = s->Bcn[kk] + (size_t)j_2 * s->M;
+              An = s->Acn[kk] + (size_t)j * s->M;
+              Bn = s->Bcn[kk] + (size_t)j * s->M;
               for(m = 0; m < s->M; m++)
-                s->w2[m] += (Bn[m] - w1 * An_2[m]) * (VK[m] - V1[m]) * fac;
+                s->w2[m] += (Bn[m] - w1 * An[m]) * (VK[m] - V1[m]) * fac;
             }
           }
         }
@@ -813,15 +810,15 @@ void fd_sys_history(struct fd_sys *s, int lag0, double *ts, double *tn)
       if(use_far){
         T = (long)hk + sh;
         cb = T / s->B;
-        kk_2 = a * s->nseg + b;
+        kk = a * s->nseg + b;
         it = (int)(T - cb * s->B);
-        if(s->cblk[kk_2] != cb)
-          far_block(s, kk_2, a, cb);
+        if(s->cblk[kk] != cb)
+          far_block(s, kk, a, cb);
         for(m = 0; m < s->M; m++)
-          s->w1[m] += s->Ys[kk_2][(size_t)it * s->M + m];
+          s->w1[m] += s->Ys[kk][(size_t)it * s->M + m];
         if(p->has_normal)
           for(m = 0; m < s->M; m++)
-            s->w2[m] += s->Yn[kk_2][(size_t)it * s->M + m];
+            s->w2[m] += s->Yn[kk][(size_t)it * s->M + m];
       }
       fd_fft_exec(s->pb, s->w1, s->w3);
       for(i = 0; i < p->rcv->n; i++)

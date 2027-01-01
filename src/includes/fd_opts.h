@@ -49,8 +49,8 @@ struct fd_opts {
   int surf_aa;            /* -fd_surf_aa: Anderson acceleration of the fault-surface iteration (1, default) */
   double msurf_cut;       /* -fd_msurf_cut: experiment, fault-surface coupling within this distance only (0: off) */
   double msurf_taper;     /* -fd_msurf_taper: cosine taper beyond that cutoff (m) */
-  int fd3d_h6_junction;   /* -fd3d_h6_junction 0|1|2: h6step test geometry (1 corner, 2 branch) */
-  double fd3d_h6_gap;     /* -fd3d_h6_gap: h6step test, gap at the junction (m) */
+  int fd3d_h6_junction;   /* -fd3d_h6_junction 0|1|2: h6strike test geometry (1 corner, 2 branch) */
+  double fd3d_h6_gap;     /* -fd3d_h6_gap: h6strike test, gap at the junction (m) */
   char fd3d_dump[256];    /* -fd3d_dump <file>: h6step test state dump (empty: none) */
   int fd3d_debug;         /* -fd3d_debug: report non-converging Jacobi solves */
   int debug_iters;        /* -fd_debug_iters: iteration counts of the surface solves */

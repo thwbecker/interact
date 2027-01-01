@@ -38,12 +38,14 @@ static double g2(double x1, double x2, double x3, double t, double c)
   double A = 2.0*H(x2)*H(t - chi1/c) - sgn(x2)*H(t - R/c);
   return sq(t*t - chi1*chi1/(c*c))*A + x2/R*t*H(t - R/c);
 }
+/* g3: the arctangent terms */
 static double g3(double x1, double x2, double x3, double t, double c)
 {
   double chi1 = sqrt(x1*x1 + x3*x3), R = sqrt(x1*x1 + x2*x2 + x3*x3);
   double A = 2.0*H(x2)*H(t - chi1/c) - sgn(x2)*H(t - R/c);
   return atan(sq(t*t - chi1*chi1/(c*c))/(x1/c))*A + atan(x2/x1)*H(t - R/c);
 }
+/* g4: the cubic in time after the arrival at distance R */
 static double g4(double R, double t, double c)
 {
   return (t*t*t - R*R/(c*c)*t)*H(t - R/c);
@@ -759,21 +761,23 @@ static double rs_E(const struct fd3d *f, int i, double theta)
 {
   return exp((f->f0 + f->b[i]*log(f->V0*theta/f->Lc[i]))/f->a[i]);
 }
-/* strength and its derivative with respect to v for a given E = rs_E(theta) (kept over the iterations of a solve) */
+/* strength for a given E = rs_E(theta) (kept over the iterations of a solve) */
 static double rs_strength_E(const struct fd3d *f, int i, double v, double E)
 {
   return f->a[i]*f->sigma[i]*asinh(v/(2.0*f->V0)*E);
 }
+/* its derivative with respect to v */
 static double rs_dstrength_E(const struct fd3d *f, int i, double v, double E)
 {
   double e = E/(2.0*f->V0), z = v*e;
   return f->a[i]*f->sigma[i]*e/sqrt(1.0 + z*z);
 }
-/* the same from the state theta */
+/* strength from the state theta */
 static double rs_strength(const struct fd3d *f, int i, double v, double theta)
 {
   return rs_strength_E(f, i, v, rs_E(f, i, theta));
 }
+/* and its derivative with respect to v */
 static double rs_dstrength(const struct fd3d *f, int i, double v, double theta)
 {
   return rs_dstrength_E(f, i, v, rs_E(f, i, theta));
@@ -1332,14 +1336,10 @@ static int nk_solve(struct fd3d *f, int ik, const double *Hc, const double *th, 
   double *vk2;
   double a1;
   double a2;
-  double a1_2;
-  double a2_2;
   double rr;
   int jj;
-  int k2_2;
   int nj;
   double s;
-  double s_2;
   for(i = 0; i < N; i++)
     if(fabs(Hc[i]) > hmax)
       hmax = fabs(Hc[i]);
@@ -1418,11 +1418,11 @@ static int nk_solve(struct fd3d *f, int ik, const double *Hc, const double *th, 
             Hh[(size_t)(k2 + 1)*m + j] = -sn[k2]*a1 + cs[k2]*a2;
           }
           {
-            a1_2 = Hh[(size_t)j*m + j];
-            a2_2 = Hh[(size_t)(j + 1)*m + j];
-            rr = sqrt(a1_2*a1_2 + a2_2*a2_2);
-            cs[j] = rr > 0 ? a1_2/rr : 1.0;
-            sn[j] = rr > 0 ? a2_2/rr : 0.0;
+            a1 = Hh[(size_t)j*m + j];
+            a2 = Hh[(size_t)(j + 1)*m + j];
+            rr = sqrt(a1*a1 + a2*a2);
+            cs[j] = rr > 0 ? a1/rr : 1.0;
+            sn[j] = rr > 0 ? a2/rr : 0.0;
             Hh[(size_t)j*m + j] = rr;
             Hh[(size_t)(j + 1)*m + j] = 0.0;
             g[j + 1] = -sn[j]*g[j];
@@ -1439,15 +1439,15 @@ static int nk_solve(struct fd3d *f, int ik, const double *Hc, const double *th, 
           nj = j;
           for(jj = nj - 1; jj >= 0; jj--){
             s = g[jj];
-            for(k2_2 = jj + 1; k2_2 < nj; k2_2++)
-              s -= Hh[(size_t)jj*m + k2_2]*y[k2_2];
+            for(k2 = jj + 1; k2 < nj; k2++)
+              s -= Hh[(size_t)jj*m + k2]*y[k2];
             y[jj] = s/Hh[(size_t)jj*m + jj];
           }
           for(i = 0; i < N; i++){
-            s_2 = 0.0;
-            for(k2_2 = 0; k2_2 < nj; k2_2++)
-              s_2 += Vk[(size_t)k2_2*N + i]*y[k2_2];
-            d[i] += Pinv[i]*s_2;
+            s = 0.0;
+            for(k2 = 0; k2 < nj; k2++)
+              s += Vk[(size_t)k2*N + i]*y[k2];
+            d[i] += Pinv[i]*s;
           }
         }
       }
@@ -1513,8 +1513,8 @@ int fd3d_step_k(struct fd3d *f, const double *load, int k)
   double slope;
   double vo;
   double vn;
-  double vo_2;
-  double vn_2;
+  double vomax;
+  double vnmax;
   int io;
   int in_;
   if(k <= 1 && !f->generic)
@@ -1601,21 +1601,21 @@ int fd3d_step_k(struct fd3d *f, const double *load, int k)
         it = 500;
     }
     if(fd_opt.fd3d_debug && (it >= 500 || !isfinite(Vit[0]))){
-      vo_2 = 0.0;
-      vn_2 = 0.0;
+      vomax = 0.0;
+      vnmax = 0.0;
       io = 0;
       in_ = 0;
       for(i = 0; i < N; i++){
-        if(fabs(Vold[i]) > vo_2){
-          vo_2 = fabs(Vold[i]);
+        if(fabs(Vold[i]) > vomax){
+          vomax = fabs(Vold[i]);
           io = i;
         }
-        if(fabs(Vit[i]) > vn_2){
-          vn_2 = fabs(Vit[i]);
+        if(fabs(Vit[i]) > vnmax){
+          vnmax = fabs(Vit[i]);
           in_ = i;
         }
       }
-      fprintf(stderr, "fd3d_step_k: k %d pass %d rejected after %d its: vmax old %.3e (cell %d) new %.3e (cell %d)\n", k, pass, it, vo_2, io, vn_2, in_);
+      fprintf(stderr, "fd3d_step_k: k %d pass %d rejected after %d its: vmax old %.3e (cell %d) new %.3e (cell %d)\n", k, pass, it, vomax, io, vnmax, in_);
     }
     if(it >= 500 || !isfinite(Vit[0])){
       /* not converged: leave the state untouched, the caller retries with fewer substeps */
@@ -1760,12 +1760,8 @@ struct fd3d_layer *fd3d_layer_create(struct fd3d *f, double x0f, int nxs, int ny
   double sy;
   double rx;
   double ry;
-  double rx_2;
   double rz;
-  double sx_2;
   double sz;
-  double rx_3;
-  double ry_2;
   if(!f->mirror)
     return NULL;                       /* the layer completes the mirror image */
   ly = (struct fd3d_layer *)calloc(1, sizeof(*ly));
@@ -1797,22 +1793,22 @@ struct fd3d_layer *fd3d_layer_create(struct fd3d *f, double x0f, int nxs, int ny
         ly->Wss[((size_t)l*ns + b)*ns + a] = K[l] - ks*t->dt;
     }
     for(b = 0; b < N; b++){
-      rx_2 = x0f + (b/nz + 0.5)*dx;
+      rx = x0f + (b/nz + 0.5)*dx;
       rz = -(b%nz + 0.5)*dx;
-      lay_resp(t, 0, sx, sy, 0.0, 0.5*hx, 0.5*hy, rx_2, 0.0, rz, 1, L, K, &ks);
+      lay_resp(t, 0, sx, sy, 0.0, 0.5*hx, 0.5*hy, rx, 0.0, rz, 1, L, K, &ks);
       ly->Ksf[(size_t)b*ns + a] = ks;
       for(l = 0; l < L; l++)
         ly->Wsf[((size_t)l*N + b)*ns + a] = K[l] - ks*t->dt;
     }
   }
   for(a = 0; a < N; a++){                           /* sources: fault elements plus their images */
-    sx_2 = x0f + (a/nz + 0.5)*dx;
+    sx = x0f + (a/nz + 0.5)*dx;
     sz = -(a%nz + 0.5)*dx;
     for(b = 0; b < ns; b++){
-      rx_3 = xs0 + (b/nys + 0.5)*hx;
-      ry_2 = ys0 + (b%nys + 0.5)*hy;
-      lay_resp(t, 1, sx_2, 0.0, sz, 0.5*dx, 0.5*dx, rx_3, ry_2, 0.0, 0, L, K, &ks);
-      lay_resp(t, 1, sx_2, 0.0, -sz, 0.5*dx, 0.5*dx, rx_3, ry_2, 0.0, 0, L, K2, &ks2);
+      rx = xs0 + (b/nys + 0.5)*hx;
+      ry = ys0 + (b%nys + 0.5)*hy;
+      lay_resp(t, 1, sx, 0.0, sz, 0.5*dx, 0.5*dx, rx, ry, 0.0, 0, L, K, &ks);
+      lay_resp(t, 1, sx, 0.0, -sz, 0.5*dx, 0.5*dx, rx, ry, 0.0, 0, L, K2, &ks2);
       ly->Kfs[(size_t)b*N + a] = ks + ks2;
       for(l = 0; l < L; l++)
         ly->Wfs[((size_t)l*ns + b)*N + a] = K[l] + K2[l] - (ks + ks2)*t->dt;
@@ -1929,7 +1925,6 @@ int fd3d_step_layer(struct fd3d *f, const double *load)
   double ch;
   double vm;
   double *Hf;
-  int slot_2;
   double vm_;
   step_begin(f, load);
   memcpy(ly->Vold, ly->V, sizeof(double)*ns);
@@ -1996,14 +1991,14 @@ int fd3d_step_layer(struct fd3d *f, const double *load)
   for(i = 0; i < N; i++)
     f->H[i] += Hx[i];
   {
-    slot_2 = ly->hk % ly->L;
+    slot = ly->hk % ly->L;
     for(i = 0; i < ns; i++){
       vm_ = f->nl ? 0.5*(ly->Vold[i] + ly->V[i]) : ly->V[i];
-      ly->hs[(size_t)slot_2*ns + i] = vm_;
+      ly->hs[(size_t)slot*ns + i] = vm_;
       ly->delta[i] += vm_*dt;
     }
     for(i = 0; i < N; i++)
-      ly->hf[(size_t)slot_2*N + i] = f->nl ? 0.5*(f->Vold[i] + f->V[i]) : f->V[i];
+      ly->hf[(size_t)slot*N + i] = f->nl ? 0.5*(f->Vold[i] + f->V[i]) : f->V[i];
     ly->hk = (ly->hk + 1) % ly->L;
     if(ly->nhist < ly->L)
       ly->nhist++;
@@ -2157,12 +2152,11 @@ struct fd3d_layer *fd3d_layer_create_fft(struct fd3d *f, double x0f, int m, int 
   size_t nfs;
   double *Afs;
   double *Asf;
-  size_t pos_2;
   double yq;
   double zj;
   _Complex double *dfs;
   _Complex double *dsf;
-  _Complex double *a_2;
+  _Complex double *row;
   int x;
   if(!f->mirror || m < 1)
     return NULL;
@@ -2251,7 +2245,7 @@ struct fd3d_layer *fd3d_layer_create_fft(struct fd3d *f, double x0f, int m, int 
     Asf = calloc((size_t)(L + 2)*ly->Mx*nfs, sizeof(double));   /* [l][x][j][q] */
     buf = malloc(sizeof(double _Complex)*ly->Mx);
     for(d = dmin; d <= dmax; d++){
-      pos_2 = (size_t)((d + ly->Mx) % ly->Mx);
+      pos = (size_t)((d + ly->Mx) % ly->Mx);
       for(q = 0; q < nys; q++){
         yq = ly->ys0 + (q + 0.5)*hx;
         for(j = 0; j < nz; j++){
@@ -2263,17 +2257,17 @@ struct fd3d_layer *fd3d_layer_create_fft(struct fd3d *f, double x0f, int m, int 
             lay_resp(t, 1, 0.0, 0.0, zj, 0.5*dx, 0.5*dx, d*hx + ly->c0, yq, 0.0, 0, L, K, &ks);
             lay_resp(t, 1, 0.0, 0.0, -zj, 0.5*dx, 0.5*dx, d*hx + ly->c0, yq, 0.0, 0, L, K2, &ks2);
             for(l = 0; l < L; l++)
-              Afs[(((size_t)l*ly->Mx + pos_2)*nys + q)*nz + j] = K[l] + K2[l] - (ks + ks2)*t->dt;
-            Afs[(((size_t)L*ly->Mx + pos_2)*nys + q)*nz + j] = ks + ks2;
-            Afs[(((size_t)(L + 1)*ly->Mx + pos_2)*nys + q)*nz + j] = K[0] + K2[0];
+              Afs[(((size_t)l*ly->Mx + pos)*nys + q)*nz + j] = K[l] + K2[l] - (ks + ks2)*t->dt;
+            Afs[(((size_t)L*ly->Mx + pos)*nys + q)*nz + j] = ks + ks2;
+            Afs[(((size_t)(L + 1)*ly->Mx + pos)*nys + q)*nz + j] = K[0] + K2[0];
           }
           if(d >= -(nxs - 1) && d <= m*(nx - 1)){
             /* layer -> fault: receiver at x offset d hx - c0 */
             lay_resp(t, 0, 0.0, yq, 0.0, 0.5*hx, 0.5*hx, d*hx - ly->c0, 0.0, zj, 1, L, K, &ks);
             for(l = 0; l < L; l++)
-              Asf[(((size_t)l*ly->Mx + pos_2)*nz + j)*nys + q] = K[l] - ks*t->dt;
-            Asf[(((size_t)L*ly->Mx + pos_2)*nz + j)*nys + q] = ks;
-            Asf[(((size_t)(L + 1)*ly->Mx + pos_2)*nz + j)*nys + q] = K[0];
+              Asf[(((size_t)l*ly->Mx + pos)*nz + j)*nys + q] = K[l] - ks*t->dt;
+            Asf[(((size_t)L*ly->Mx + pos)*nz + j)*nys + q] = ks;
+            Asf[(((size_t)(L + 1)*ly->Mx + pos)*nz + j)*nys + q] = K[0];
           }
         }
       }
@@ -2288,19 +2282,19 @@ struct fd3d_layer *fd3d_layer_create_fft(struct fd3d *f, double x0f, int m, int 
       for(s1 = 0; s1 < nfs; s1++){
         dfs = (l < L) ? ly->Wfs_h + (size_t)l*Mh*nfs : (l == L ? ly->Kfs_h : ly->K1fs_h);
         dsf = (l < L) ? ly->Wsf_h + (size_t)l*Mh*nfs : (l == L ? ly->Ksf_h : ly->K1sf_h);
-        a_2 = calloc(ly->Mx, sizeof(double _Complex));
+        row = calloc(ly->Mx, sizeof(double _Complex));
 
         for(x = 0; x < ly->Mx; x++)
-          a_2[x] = Afs[((size_t)l*ly->Mx + x)*nfs + s1];
-        fd_fft_exec(ly->pf, a_2, buf);
+          row[x] = Afs[((size_t)l*ly->Mx + x)*nfs + s1];
+        fd_fft_exec(ly->pf, row, buf);
         for(k = 0; k < (int)Mh; k++)
           dfs[(size_t)k*nfs + s1] = buf[k];
         for(x = 0; x < ly->Mx; x++)
-          a_2[x] = Asf[((size_t)l*ly->Mx + x)*nfs + s1];
-        fd_fft_exec(ly->pf, a_2, buf);
+          row[x] = Asf[((size_t)l*ly->Mx + x)*nfs + s1];
+        fd_fft_exec(ly->pf, row, buf);
         for(k = 0; k < (int)Mh; k++)
           dsf[(size_t)k*nfs + s1] = buf[k];
-        free(a_2);
+        free(row);
       }
     free(Afs);
     free(Asf);
@@ -2358,9 +2352,7 @@ static int fd3d_step_layer_fft(struct fd3d *f, const double *load)
   const _Complex double *W2;
   const _Complex double *h2;
   _Complex double *Yt;
-  _Complex double *Yt_2;
   double *Hrow;
-  double *Hrow_2;
   double ch;
   double vm;
   double *Hf;
@@ -2369,7 +2361,6 @@ static int fd3d_step_layer_fft(struct fd3d *f, const double *load)
   double dv;
   double dmax;
   double smax;
-  int slot_2;
   double *vms;
   double *vmf;
   step_begin(f, load);
@@ -2410,11 +2401,11 @@ static int fd3d_step_layer_fft(struct fd3d *f, const double *load)
     }
     layer_rows_hat(ly, ly->Vold, Xs);
     {
-      Yt_2 = calloc(Mh*nz, sizeof(double _Complex));
-      lx_apply(ly, nz, nys, ly->K1sf_h, Xs, Yt_2);
+      Yt = calloc(Mh*nz, sizeof(double _Complex));
+      lx_apply(ly, nz, nys, ly->K1sf_h, Xs, Yt);
       for(m = 0; m < Mh*nz; m++)
-        Yf[m] += 0.5*Yt_2[m];
-      free(Yt_2);
+        Yf[m] += 0.5*Yt[m];
+      free(Yt);
     }
   }
   l2_inv(ly, P2, 1.0, ly->H);
@@ -2426,11 +2417,11 @@ static int fd3d_step_layer_fft(struct fd3d *f, const double *load)
     free(Hrow);
   }
   {
-    Hrow_2 = calloc((size_t)N, sizeof(double));       /* [i][j] = element order i*nz + j */
-    lx_inv(ly, nz, Yf, ly->nx, ly->m, 1.0, Hrow_2);
+    Hrow = calloc((size_t)N, sizeof(double));       /* [i][j] = element order i*nz + j */
+    lx_inv(ly, nz, Yf, ly->nx, ly->m, 1.0, Hrow);
     for(i = 0; i < N; i++)
-      Hx[i] += Hrow_2[i];
-    free(Hrow_2);
+      Hx[i] += Hrow[i];
+    free(Hrow);
   }
   tp1 = fd3d_now();
   fd3d_layer_prof[0] += tp1 - tp0;
@@ -2552,7 +2543,7 @@ static int fd3d_step_layer_fft(struct fd3d *f, const double *load)
   for(i = 0; i < N; i++)
     f->H[i] += Hx[i] + tmpf[i];
   {
-    slot_2 = ly->hk % ly->L;
+    slot = ly->hk % ly->L;
     vms = malloc(sizeof(double)*ns);
     vmf = malloc(sizeof(double)*N);
     for(i = 0; i < ns; i++){
@@ -2561,9 +2552,9 @@ static int fd3d_step_layer_fft(struct fd3d *f, const double *load)
     }
     for(i = 0; i < N; i++)
       vmf[i] = f->nl ? 0.5*(f->Vold[i] + f->V[i]) : f->V[i];
-    l2_fwd(ly, vms, ly->hs2 + (size_t)slot_2*H2);
-    layer_rows_hat(ly, vms, ly->hsx + (size_t)slot_2*Mh*nys);
-    fault_rows_hat(ly, vmf, ly->hfx + (size_t)slot_2*Mh*nz);
+    l2_fwd(ly, vms, ly->hs2 + (size_t)slot*H2);
+    layer_rows_hat(ly, vms, ly->hsx + (size_t)slot*Mh*nys);
+    fault_rows_hat(ly, vmf, ly->hfx + (size_t)slot*Mh*nz);
     ly->hk = (ly->hk + 1) % ly->L;
     if(ly->nhist < ly->L)
       ly->nhist++;
@@ -2720,16 +2711,11 @@ struct fd3d_layer *fd3d_surf_create_rows(struct fd3d *f, double x0f, double ytop
   double X[3];
   double *Aq;
   _Complex double *dst;
-  size_t Lx_2;
-  size_t nkk_2;
   double *Afs;
   double *Asf;
-  _Complex double *buf_2;
-  _Complex double *col_2;
   double yq;
   double yj;
   double zj;
-  size_t pos_2;
   double cf[3];
   double Xs[3];
   double cs[3];
@@ -2739,11 +2725,8 @@ struct fd3d_layer *fd3d_surf_create_rows(struct fd3d *f, double x0f, double ytop
   double ks2[3];
   double ce[3];
   double *Ar;
-  double *Ar_2;
   size_t sfs;
   size_t ssf;
-  _Complex double *dst_2;
-  _Complex double *dst_3;
   if(f->mirror || m < 1 || (fcomp != 1 && fcomp != 2))
     return NULL;
   frame_fault(dip_deg, F);
@@ -2881,32 +2864,32 @@ struct fd3d_layer *fd3d_surf_create_rows(struct fd3d *f, double x0f, double ytop
   dmin = -(nxs - 1) < -m*(nx - 1) ? -(nxs - 1) : -m*(nx - 1);
   dmax = (nxs - 1) > m*(nx - 1) ? (nxs - 1) : m*(nx - 1);
   {
-    Lx_2 = (size_t)(L + 2)*ly->Mx;
-    nkk_2 = (size_t)ly->nk;
-    Afs = malloc(sizeof(double)*3*Lx_2);
-    Asf = malloc(sizeof(double)*6*Lx_2);
-    buf_2 = malloc(sizeof(double _Complex)*ly->Mx);
-    col_2 = malloc(sizeof(double _Complex)*Mh);
+    Lx = (size_t)(L + 2)*ly->Mx;
+    nkk = (size_t)ly->nk;
+    Afs = malloc(sizeof(double)*3*Lx);
+    Asf = malloc(sizeof(double)*6*Lx);
+    buf = malloc(sizeof(double _Complex)*ly->Mx);
+    col = malloc(sizeof(double _Complex)*Mh);
     for(r = 0; r < 3; r++){
-      ly->Tfs[r][0] = malloc(sizeof(double _Complex)*(size_t)L*nkk_2*nfs + 1);
-      ly->Tfs[r][1] = malloc(sizeof(double _Complex)*nkk_2*nfs + 1);
-      ly->Tfs[r][2] = malloc(sizeof(double _Complex)*nkk_2*nfs + 1);
+      ly->Tfs[r][0] = malloc(sizeof(double _Complex)*(size_t)L*nkk*nfs + 1);
+      ly->Tfs[r][1] = malloc(sizeof(double _Complex)*nkk*nfs + 1);
+      ly->Tfs[r][2] = malloc(sizeof(double _Complex)*nkk*nfs + 1);
     }
     for(r = 0; r < 2; r++)
       for(c = 0; c < 3; c++){
-        ly->Tsf[r][c][0] = malloc(sizeof(double _Complex)*(size_t)L*nkk_2*nfs + 1);
-        ly->Tsf[r][c][1] = malloc(sizeof(double _Complex)*nkk_2*nfs + 1);
-        ly->Tsf[r][c][2] = malloc(sizeof(double _Complex)*nkk_2*nfs + 1);
+        ly->Tsf[r][c][0] = malloc(sizeof(double _Complex)*(size_t)L*nkk*nfs + 1);
+        ly->Tsf[r][c][1] = malloc(sizeof(double _Complex)*nkk*nfs + 1);
+        ly->Tsf[r][c][2] = malloc(sizeof(double _Complex)*nkk*nfs + 1);
       }
     for(q = 0; q < nys; q++){
       yq = yc[q];
       for(j = 0; j < nz; j++){
         yj = ytop - (j + 0.5)*dx*F[1][1];
         zj = ztop - (j + 0.5)*dx*F[1][2];
-        memset(Afs, 0, sizeof(double)*3*Lx_2);
-        memset(Asf, 0, sizeof(double)*6*Lx_2);
+        memset(Afs, 0, sizeof(double)*3*Lx);
+        memset(Asf, 0, sizeof(double)*6*Lx);
         for(d = dmin; d <= dmax; d++){
-          pos_2 = (size_t)((d + ly->Mx) % ly->Mx);
+          pos = (size_t)((d + ly->Mx) % ly->Mx);
           cf[0] = 0.0;
           cf[1] = yj;
           cf[2] = zj;
@@ -2942,22 +2925,22 @@ struct fd3d_layer *fd3d_surf_create_rows(struct fd3d *f, double x0f, double ytop
                 K[(size_t)r*L + l] *= fsign;
             }
             for(r = 0; r < 3; r++){
-              Ar = Afs + (size_t)r*Lx_2;
+              Ar = Afs + (size_t)r*Lx;
               for(l = 0; l < L; l++)
-                Ar[(size_t)l*ly->Mx + pos_2] = K[(size_t)r*L + l] - ks[r]*t->dt;
-              Ar[(size_t)L*ly->Mx + pos_2] = ks[r];
-              Ar[(size_t)(L + 1)*ly->Mx + pos_2] = K[(size_t)r*L];
+                Ar[(size_t)l*ly->Mx + pos] = K[(size_t)r*L + l] - ks[r]*t->dt;
+              Ar[(size_t)L*ly->Mx + pos] = ks[r];
+              Ar[(size_t)(L + 1)*ly->Mx + pos] = K[(size_t)r*L];
             }
           }
           if(d >= -(nxs - 1) && d <= m*(nx - 1))
             for(c = 0; c < 3; c++){   /* surface -> fault: d = m i - p */
               surf_resp(t, F, 0, c + 1, cs, 0.5*hx, 0.5*wy[q], Xf, 1, sdir, L, K, ks);
               for(r = 0; r < 2; r++){
-                Ar_2 = Asf + (size_t)(r*3 + c)*Lx_2;
+                Ar = Asf + (size_t)(r*3 + c)*Lx;
                 for(l = 0; l < L; l++)
-                  Ar_2[(size_t)l*ly->Mx + pos_2] = K[(size_t)r*L + l] - ks[r]*t->dt;
-                Ar_2[(size_t)L*ly->Mx + pos_2] = ks[r];
-                Ar_2[(size_t)(L + 1)*ly->Mx + pos_2] = K[(size_t)r*L];
+                  Ar[(size_t)l*ly->Mx + pos] = K[(size_t)r*L + l] - ks[r]*t->dt;
+                Ar[(size_t)L*ly->Mx + pos] = ks[r];
+                Ar[(size_t)(L + 1)*ly->Mx + pos] = K[(size_t)r*L];
               }
             }
         }
@@ -2965,25 +2948,25 @@ struct fd3d_layer *fd3d_surf_create_rows(struct fd3d *f, double x0f, double ytop
           sfs = (size_t)q*nz + j;
           ssf = (size_t)j*nys + q;
           for(r = 0; r < 3; r++){
-            dst_2 = l < L ? ly->Tfs[r][0] + (size_t)l*nkk_2*nfs : ly->Tfs[r][l - L + 1];
-            fft_x_inplace(ly, Afs + (size_t)r*Lx_2 + (size_t)l*ly->Mx, col_2, buf_2);
+            dst = l < L ? ly->Tfs[r][0] + (size_t)l*nkk*nfs : ly->Tfs[r][l - L + 1];
+            fft_x_inplace(ly, Afs + (size_t)r*Lx + (size_t)l*ly->Mx, col, buf);
             for(k = ly->k0; k < ly->k0 + ly->nk; k++)
-              dst_2[(size_t)(k - ly->k0)*nfs + sfs] = col_2[k];
+              dst[(size_t)(k - ly->k0)*nfs + sfs] = col[k];
           }
           for(r = 0; r < 2; r++)
             for(c = 0; c < 3; c++){
-              dst_3 = l < L ? ly->Tsf[r][c][0] + (size_t)l*nkk_2*nfs : ly->Tsf[r][c][l - L + 1];
-              fft_x_inplace(ly, Asf + (size_t)(r*3 + c)*Lx_2 + (size_t)l*ly->Mx, col_2, buf_2);
+              dst = l < L ? ly->Tsf[r][c][0] + (size_t)l*nkk*nfs : ly->Tsf[r][c][l - L + 1];
+              fft_x_inplace(ly, Asf + (size_t)(r*3 + c)*Lx + (size_t)l*ly->Mx, col, buf);
               for(k = ly->k0; k < ly->k0 + ly->nk; k++)
-                dst_3[(size_t)(k - ly->k0)*nfs + ssf] = col_2[k];
+                dst[(size_t)(k - ly->k0)*nfs + ssf] = col[k];
             }
         }
       }
     }
     free(Afs);
     free(Asf);
-    free(buf_2);
-    free(col_2);
+    free(buf);
+    free(col);
   }
   free(K);
   ly->V3 = calloc((size_t)3*ly->ns, sizeof(double));
@@ -3105,7 +3088,7 @@ static void surf_apply_rows(const struct fd3d_layer *ly, int slot_kind, int lag,
    components). Damped Jacobi needed hundreds of sweeps where the surface edge is near the
    faults (H3). Instead: GMRES, right-preconditioned by the circulant approximation of A (the
    along-strike convolution taken periodic on the FFT length), whose blocks per wavenumber
-   (3 nys x 3 nys) are factorised once; FD_SURF_JACOBI=1 restores the old iteration. */
+   (3 nys x 3 nys) are factorised once; -fd_surf_jacobi restores the old iteration. */
 extern void zgetrf_(int *m, int *n, double _Complex *a, int *lda, int *ipiv, int *info);
 extern void zgetrs_(char *tr, int *n, int *nrhs, double _Complex *a, int *lda, int *ipiv, double _Complex *b, int *ldb, int *info);
 /* the surface operator A v of the zero-traction solve (see the note above) */
@@ -3302,11 +3285,13 @@ struct surf_ctx {
   const double *Es;
   double _Complex *S3, *P3;
 };
+/* the operator of the surface solve in the form fd3d_gmres calls (ctx: a struct surf_ctx) */
 static void surf_op(void *ctx, const double *v, double *out)
 {
   struct surf_ctx *x = (struct surf_ctx *)ctx;
   surf_A(x->ly, x->nl, x->hw, x->Es, v, out, x->S3, x->P3);
 }
+/* its preconditioner */
 static void surf_pre(void *ctx, const double *v, double *out)
 {
   struct surf_ctx *x = (struct surf_ctx *)ctx;
@@ -3370,7 +3355,6 @@ static int fd3d_step_surf(struct fd3d *f, const double *load)
   double ch;
   double vm;
   double *Hf;
-  int slot_2;
   double *vms;
   double *vmf;
   Es[0] = Es[1] = 0.5*t->rho*t->cT;
@@ -3521,7 +3505,7 @@ static int fd3d_step_surf(struct fd3d *f, const double *load)
   memcpy(ly->tn, Hn, sizeof(double)*N);
   lx_inv(ly, nz, Yf + Mh*nz, ly->nx, ly->m, hw, ly->tn);
   {
-    slot_2 = ly->hk % ly->L;
+    slot = ly->hk % ly->L;
     vms = malloc(sizeof(double)*3*ns);
     vmf = malloc(sizeof(double)*N);
     for(i = 0; i < 3*ns; i++){
@@ -3531,8 +3515,8 @@ static int fd3d_step_surf(struct fd3d *f, const double *load)
     for(i = 0; i < N; i++)
       vmf[i] = f->nl ? 0.5*(f->Vold[i] + f->V[i]) : f->V[i];
     for(c = 0; c < 3; c++)
-      layer_rows_hat(ly, vms + (size_t)c*ns, ly->hsx3 + ((size_t)slot_2*3 + c)*Mh*nys);
-    fault_rows_hat(ly, vmf, ly->hfx + (size_t)slot_2*Mh*nz);
+      layer_rows_hat(ly, vms + (size_t)c*ns, ly->hsx3 + ((size_t)slot*3 + c)*Mh*nys);
+    fault_rows_hat(ly, vmf, ly->hfx + (size_t)slot*Mh*nz);
     ly->hk = (ly->hk + 1) % ly->L;
     if(ly->nhist < ly->L)
       ly->nhist++;
@@ -4174,7 +4158,7 @@ static void multi_rows(const struct fd3d_multi *m, int p, int *i0, int *i1)
    three coefficients; its history term uses prefix moments of the source's history, so the
    cost per entry and step no longer grows with the span between the strips. Every middle is
    verified against the full increments to FD3D_DP_TOL (relative to the entry's largest
-   increment, default 1e-10); FD3D_DP=0 keeps all lags (the dense windows). */
+   increment, default 1e-10); -fd3d_dp 0 keeps all lags (the dense windows). */
 static int g_dp = -1;
 static double g_dp_tol = 1e-10;
 /* partitioned dense tables on (-fd3d_dp, default 1) and their tolerance (-fd3d_dp_tol) */
@@ -4511,7 +4495,7 @@ static void dtab_hist(const struct fd3d_dtab *d, const struct fd3d_dpref *pr, in
    table (partitioned in lags, rows split over ranks), the planes' own Toeplitz tables kept */
 struct fd3d_multi *fd3d_multi_create(int np, struct fd3d **f, const struct fd3d_mplane *geom)
 {
-  /* cross tables by shared corners (cross_resp_all; FD3D_CORNERS=0: cell by cell, the reference) */
+  /* cross tables by shared corners (cross_resp_all; -fd3d_corners 0: cell by cell, the reference) */
   int corners, nxq;
   double *cw, *ca1, *cb1, *ca2, *cb2, *cs, *cn;
   struct fd3d_multi *m = calloc(1, sizeof(*m));
@@ -4531,9 +4515,7 @@ struct fd3d_multi *fd3d_multi_create(int np, struct fd3d **f, const struct fd3d_
   double Y[3];
   double rr;
   double zmin;
-  double Y_2[3];
   int jj;
-  double X_2[3];
   double s0;
   double n0;
   double s1;
@@ -4548,7 +4530,7 @@ struct fd3d_multi *fd3d_multi_create(int np, struct fd3d **f, const struct fd3d_
   int jq;
   double kself;
   double km;
-  size_t e_2;
+  size_t e;
   int r;
   int i0;
   int i1;
@@ -4627,9 +4609,9 @@ struct fd3d_multi *fd3d_multi_create(int np, struct fd3d **f, const struct fd3d_
       if(m->g[q].mirror){                              /* images lie up to twice the depth further */
         zmin = 0.0;
         for(jj = 0; jj < f[q]->nzp; jj++){
-          plane_centre(&m->g[q], 0, jj, Y_2);
-          if(Y_2[2] < zmin)
-            zmin = Y_2[2];
+          plane_centre(&m->g[q], 0, jj, Y);
+          if(Y[2] < zmin)
+            zmin = Y[2];
         }
         rmax += 2.0*fabs(zmin);
       }
@@ -4665,15 +4647,15 @@ struct fd3d_multi *fd3d_multi_create(int np, struct fd3d **f, const struct fd3d_
         cs = (double *)malloc(sizeof(double)*(size_t)ns*(L + 1)*2);
         cn = cs + (size_t)ns*(L + 1);
         for(i = i0; i < i1; i++){
-          plane_centre(&m->g[p], i/f[p]->nzp, i%f[p]->nzp, X_2);
-          cross_resp_all(&m->g[q], nxq, f[q]->nzp, &m->g[p], X_2, T1, cL, cT, rho, ca1, cb1, cw);
-          cross_resp_all(&m->g[q], nxq, f[q]->nzp, &m->g[p], X_2, T2, cL, cT, rho, ca2, cb2, cw);
+          plane_centre(&m->g[p], i/f[p]->nzp, i%f[p]->nzp, X);
+          cross_resp_all(&m->g[q], nxq, f[q]->nzp, &m->g[p], X, T1, cL, cT, rho, ca1, cb1, cw);
+          cross_resp_all(&m->g[q], nxq, f[q]->nzp, &m->g[p], X, T2, cL, cT, rho, ca2, cb2, cw);
           for(j = 0; j < ns; j++){
             cs[j] = 0.0;
             cn[j] = 0.0;
           }
           for(l = 1; l <= L; l++)
-            cross_resp_all(&m->g[q], nxq, f[q]->nzp, &m->g[p], X_2, l*dt, cL, cT, rho, cs + (size_t)l*ns, cn + (size_t)l*ns, cw);
+            cross_resp_all(&m->g[q], nxq, f[q]->nzp, &m->g[p], X, l*dt, cL, cT, rho, cs + (size_t)l*ns, cn + (size_t)l*ns, cw);
           for(j = 0; j < ns; j++){
             As = (ca2[j] - ca1[j])/(T2 - T1);
             An = (cb2[j] - cb1[j])/(T2 - T1);
@@ -4690,17 +4672,17 @@ struct fd3d_multi *fd3d_multi_create(int np, struct fd3d **f, const struct fd3d_
         free(cs);
       }else
       for(i = i0; i < i1; i++){
-        plane_centre(&m->g[p], i/f[p]->nzp, i%f[p]->nzp, X_2);
+        plane_centre(&m->g[p], i/f[p]->nzp, i%f[p]->nzp, X);
         for(j = 0; j < ns; j++){
           iq = j/f[q]->nzp;
           jq = j%f[q]->nzp;
-          cross_resp(&m->g[q], iq, jq, &m->g[p], X_2, T1, cL, cT, rho, &a1, &b1);
-          cross_resp(&m->g[q], iq, jq, &m->g[p], X_2, T2, cL, cT, rho, &a2, &b2);
+          cross_resp(&m->g[q], iq, jq, &m->g[p], X, T1, cL, cT, rho, &a1, &b1);
+          cross_resp(&m->g[q], iq, jq, &m->g[p], X, T2, cL, cT, rho, &a2, &b2);
           As = (a2 - a1)/(T2 - T1);
           An = (b2 - b1)/(T2 - T1);
           s0 = n0 = 0.0;
           for(l = 1; l <= L; l++){
-            cross_resp(&m->g[q], iq, jq, &m->g[p], X_2, l*dt, cL, cT, rho, &s1, &n1);
+            cross_resp(&m->g[q], iq, jq, &m->g[p], X, l*dt, cL, cT, rho, &s1, &n1);
             kis[l - 1] = s1 - s0;
             kin[l - 1] = n1 - n0;
             s0 = s1;
@@ -4723,9 +4705,9 @@ struct fd3d_multi *fd3d_multi_create(int np, struct fd3d **f, const struct fd3d_
       {                                                 /* the cross first lag, kept only where it matters */
         kself = fabs(f[p]->t->k1[1][1]);
         km = 0.0;
-        for(e_2 = 0; e_2 < (size_t)c->nrl*ns; e_2++)
-          if(fabs(c->K1s[e_2]) > km)
-            km = fabs(c->K1s[e_2]);
+        for(e = 0; e < (size_t)c->nrl*ns; e++)
+          if(fabs(c->K1s[e]) > km)
+            km = fabs(c->K1s[e]);
 #ifdef FD3D_MPI
         if(m->mpi_size > 1)
           MPI_Allreduce(MPI_IN_PLACE, &km, 1, MPI_DOUBLE, MPI_MAX, m->comm);
@@ -4876,20 +4858,12 @@ int fd3d_multi_step(struct fd3d_multi *m, double **load)
   double b;
   const double *rs;
   const double *rn;
-  double a_3;
-  double b_3;
-  double * dl_2[8];
   double *o;
   double ch;
   double vm;
   struct fd3d *f;
-  int nr_2;
   double hw;
   double *tnc;
-  struct fd3d_mpair *c_2;
-  double a_4;
-  double b_4;
-  struct fd3d *f_2;
   double *sl;
   int i0;
   int i1;
@@ -4943,14 +4917,14 @@ int fd3d_multi_step(struct fd3d_multi *m, double **load)
       dtab_hist(&c->hn, &m->pr[q], 0, nr, Kn[p]);
       if(m->f[p]->nl && c->has_k1)
         for(i = i0; i < i1; i++){   /* NL: half of the current-step term from V_old */
-          a_3 = 0.0;
-          b_3 = 0.0;
+          a = 0.0;
+          b = 0.0;
           for(j = 0; j < ns; j++){
-            a_3 += c->K1s[(size_t)(i - i0)*ns + j]*m->f[q]->Vold[j];
-            b_3 += c->K1n[(size_t)(i - i0)*ns + j]*m->f[q]->Vold[j];
+            a += c->K1s[(size_t)(i - i0)*ns + j]*m->f[q]->Vold[j];
+            b += c->K1n[(size_t)(i - i0)*ns + j]*m->f[q]->Vold[j];
           }
-          Kx[p][i] += 0.5*a_3;
-          Kn[p][i] += 0.5*b_3;
+          Kx[p][i] += 0.5*a;
+          Kn[p][i] += 0.5*b;
         }
     }
     multi_gather(m, p, Kx[p]);
@@ -4960,8 +4934,8 @@ int fd3d_multi_step(struct fd3d_multi *m, double **load)
     for(p = 0; p < np; p++){       /* exact static normal traction (all planes' slips) */
       o = malloc(sizeof(double)*m->f[p]->N);
       for(q = 0; q < np; q++)
-        dl_2[q] = m->f[q]->delta;
-      m->static_n_fn(m->static_n_ctx, p, dl_2, o);
+        dl[q] = m->f[q]->delta;
+      m->static_n_fn(m->static_n_ctx, p, dl, o);
       for(i = 0; i < m->f[p]->N; i++)
         Kn[p][i] += o[i];
       free(o);
@@ -4982,49 +4956,49 @@ int fd3d_multi_step(struct fd3d_multi *m, double **load)
     vm = 1e-9;
     for(p = 0; p < np; p++){
       f = m->f[p];
-      nr_2 = f->N;
+      nr = f->N;
       hw = f->nl ? 0.5 : 1.0;
-      tnc = calloc(nr_2, sizeof(double));
-      for(i = 0; i < nr_2; i++)
+      tnc = calloc(nr, sizeof(double));
+      for(i = 0; i < nr; i++)
         Hs[p][i] = Kx[p][i];
       multi_rows(m, p, &i0, &i1);
       dist = 0;
       for(q = 0; q < np; q++){
-        c_2 = &m->c[q][p];
-        if(p == q || !c_2->has_k1)
+        c = &m->c[q][p];
+        if(p == q || !c->has_k1)
           continue;
         dist = 1;
         for(i = i0; i < i1; i++){
-          a_4 = 0.0;
-          b_4 = 0.0;
-          for(j = 0; j < c_2->ns; j++){
-            a_4 += c_2->K1s[(size_t)(i - i0)*c_2->ns + j]*m->f[q]->V[j];
-            b_4 += c_2->K1n[(size_t)(i - i0)*c_2->ns + j]*m->f[q]->V[j];
+          a = 0.0;
+          b = 0.0;
+          for(j = 0; j < c->ns; j++){
+            a += c->K1s[(size_t)(i - i0)*c->ns + j]*m->f[q]->V[j];
+            b += c->K1n[(size_t)(i - i0)*c->ns + j]*m->f[q]->V[j];
           }
-          Hs[p][i] += hw*a_4;
-          tnc[i] += hw*b_4;
+          Hs[p][i] += hw*a;
+          tnc[i] += hw*b;
         }
       }
       if(dist){                                    /* MPI: own rows above, gathered */
         multi_gather(m, p, Hs[p]);
         multi_gather(m, p, tnc);
       }
-      for(i = 0; i < nr_2; i++)
+      for(i = 0; i < nr; i++)
         m->tn[p][i] = Kn[p][i] + tnc[i];
       if(m->normal_coupling)
-        for(i = 0; i < nr_2; i++){
+        for(i = 0; i < nr; i++){
           f->sigma[i] = m->sig0[p][i] - m->tn[p][i];
           if(f->sigma[i] < 0.0)
             f->sigma[i] = 0.0;
         }
       free(tnc);
       if(it > 0){
-        memcpy(Vprev[p], f->V, sizeof(double)*nr_2);
+        memcpy(Vprev[p], f->V, sizeof(double)*nr);
         if(th0[p])
-          memcpy(f->theta, th0[p], sizeof(double)*nr_2);
+          memcpy(f->theta, th0[p], sizeof(double)*nr);
       }
       itot += step_solve_g(f, Hs[p], it > 0 ? f->V : NULL, NULL);
-      for(i = 0; i < nr_2; i++){
+      for(i = 0; i < nr; i++){
         if(fabs(f->V[i] - Vprev[p][i]) > ch)
           ch = fabs(f->V[i] - Vprev[p][i]);
         if(fabs(f->V[i]) > vm)
@@ -5036,13 +5010,13 @@ int fd3d_multi_step(struct fd3d_multi *m, double **load)
   }
   m->last_iters = it + 1;
   for(p = 0; p < np; p++){
-    f_2 = m->f[p];
-    sl = m->ring[p] + (size_t)(m->hk % m->Lb)*f_2->N;
-    for(i = 0; i < f_2->N; i++){
-      f_2->H[i] += Hs[p][i];
-      sl[i] = f_2->nl ? 0.5*(f_2->Vold[i] + f_2->V[i]) : f_2->V[i];
+    f = m->f[p];
+    sl = m->ring[p] + (size_t)(m->hk % m->Lb)*f->N;
+    for(i = 0; i < f->N; i++){
+      f->H[i] += Hs[p][i];
+      sl[i] = f->nl ? 0.5*(f->Vold[i] + f->V[i]) : f->V[i];
     }
-    step_end(f_2);
+    step_end(f);
     free(Kx[p]);
     free(Kn[p]);
     free(Hs[p]);
@@ -5204,7 +5178,6 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
   int N;
   int nz;
   struct fd3d_layer *ly;
-  int nz_2;
   size_t nfs;
   int slot;
   _Complex double *Yt;
@@ -5216,45 +5189,25 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
   int nsr;
   double a;
   double b;
-  double a_3;
-  double b_3;
   double ch;
   double vm;
   struct fd3d *f;
-  struct fd3d_layer *ly_2;
-  int N_2;
-  int nz_3;
   double *Hf;
   double *tnc;
-  struct fd3d_mpair *cp_2;
-  double a_4;
-  double b_4;
   double * dend[8];
   double *o;
   int nq;
-  struct fd3d_layer *ly_3;
   double *fk;
-  int slot_2;
+  int aa_slot;
   double A[5][5];
   double rhsg[5];
   double gam[5];
   double sdot;
-  double sdot_2;
   double fct;
   int e;
-  double sdot_3;
-  int slot_3;
   double *vms;
-  struct fd3d *f_2;
-  struct fd3d_layer *ly_4;
-  int N_3;
-  int nz_4;
   double *tmpf;
   double *vmf;
-  struct fd3d_mpair *cp_3;
-  double a_5;
-  struct fd3d *f_3;
-  struct fd3d_layer *ly_5;
   int i0;
   int i1;
   int dist;
@@ -5296,49 +5249,49 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
   surf_apply_rows(L0, 1, 0, S3, 1.0, Ys);
   for(k = 0; k < nf; k++){
     ly = s->ly[k];
-    nz_2 = ly->nz;
-    nfs = (size_t)nys*nz_2;
+    nz = ly->nz;
+    nfs = (size_t)nys*nz;
     fault_rows_hat(ly, s->f[k]->delta, Xf[k]);
     for(r = 0; r < 3; r++)
-      lxp_apply(ly, nys, nz_2, ly->Tfs[r][1], Xf[k], Ys + (size_t)r*Mh*nys);
+      lxp_apply(ly, nys, nz, ly->Tfs[r][1], Xf[k], Ys + (size_t)r*Mh*nys);
     for(c = 0; c < 3; c++){
       layer_rows_hat(L0, L0->delta3 + (size_t)c*ns, Xs);
       if(!s->f[k]->static_fn)
-        lxp_apply(ly, nz_2, nys, ly->Tsf[0][c][1], Xs, Yf[k]);
+        lxp_apply(ly, nz, nys, ly->Tsf[0][c][1], Xs, Yf[k]);
       if(!ly->static_n_fn)
-        lxp_apply(ly, nz_2, nys, ly->Tsf[1][c][1], Xs, Yf[k] + Mh*nz_2);
+        lxp_apply(ly, nz, nys, ly->Tsf[1][c][1], Xs, Yf[k] + Mh*nz);
     }
     for(l = 2; l <= lmax; l++){
       slot = (L0->hk - (l - 1) + 2*L0->L) % L0->L;
       if(k == 0)
         surf_apply_rows(L0, 0, l - 1, L0->hsx3 + (size_t)slot*3*Q, 1.0, Ys);
       for(r = 0; r < 3; r++)
-        lxp_apply(ly, nys, nz_2, ly->Tfs[r][0] + (size_t)(l - 1)*ly->nk*nfs, ly->hfx + (size_t)slot*Mh*nz_2, Ys + (size_t)r*Mh*nys);
+        lxp_apply(ly, nys, nz, ly->Tfs[r][0] + (size_t)(l - 1)*ly->nk*nfs, ly->hfx + (size_t)slot*Mh*nz, Ys + (size_t)r*Mh*nys);
       for(c = 0; c < 3; c++)
         for(r = 0; r < 2; r++)
-          lxp_apply(ly, nz_2, nys, ly->Tsf[r][c][0] + (size_t)(l - 1)*ly->nk*nfs, L0->hsx3 + ((size_t)slot*3 + c)*Mh*nys, Yf[k] + (size_t)r*Mh*nz_2);
+          lxp_apply(ly, nz, nys, ly->Tsf[r][c][0] + (size_t)(l - 1)*ly->nk*nfs, L0->hsx3 + ((size_t)slot*3 + c)*Mh*nys, Yf[k] + (size_t)r*Mh*nz);
     }
     if(nl){
       Yt = calloc(3*Mh*nys, sizeof(double _Complex));
-      Yt2 = calloc(2*Mh*nz_2, sizeof(double _Complex));
+      Yt2 = calloc(2*Mh*nz, sizeof(double _Complex));
       fault_rows_hat(ly, s->f[k]->Vold, Xf[k]);
       for(r = 0; r < 3; r++)
-        lxp_apply(ly, nys, nz_2, ly->Tfs[r][2], Xf[k], Yt + (size_t)r*Mh*nys);
+        lxp_apply(ly, nys, nz, ly->Tfs[r][2], Xf[k], Yt + (size_t)r*Mh*nys);
       for(m = 0; m < 3*Mh*nys; m++)
         Ys[m] += 0.5*Yt[m];
       for(c = 0; c < 3; c++){
         layer_rows_hat(L0, L0->Vold3 + (size_t)c*ns, Xs);
         for(r = 0; r < 2; r++)
-          lxp_apply(ly, nz_2, nys, ly->Tsf[r][c][2], Xs, Yt2 + (size_t)r*Mh*nz_2);
+          lxp_apply(ly, nz, nys, ly->Tsf[r][c][2], Xs, Yt2 + (size_t)r*Mh*nz);
       }
-      for(m = 0; m < 2*Mh*nz_2; m++)
+      for(m = 0; m < 2*Mh*nz; m++)
         Yf[k][m] += 0.5*Yt2[m];
       free(Yt);
       free(Yt2);
     }
-    surf_reduce(ly, Yf[k], 2*Mh*nz_2);
-    lx_inv(ly, nz_2, Yf[k], ly->nx, ly->m, 1.0, Hx[k]);
-    lx_inv(ly, nz_2, Yf[k] + Mh*nz_2, ly->nx, ly->m, 1.0, Hn[k]);
+    surf_reduce(ly, Yf[k], 2*Mh*nz);
+    lx_inv(ly, nz, Yf[k], ly->nx, ly->m, 1.0, Hx[k]);
+    lx_inv(ly, nz, Yf[k] + Mh*nz, ly->nx, ly->m, 1.0, Hn[k]);
   }
   if(nl){
     for(c = 0; c < 3; c++)
@@ -5382,14 +5335,14 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
         mx_hist(s->mx, k, q, sg, sn, Kx[k], Kn[k]);   /* lags >= 2 (own rows; gate 2) */
         if(nl && cp->has_k1)
           for(i = i0; i < i1; i++){
-            a_3 = 0.0;
-            b_3 = 0.0;
+            a = 0.0;
+            b = 0.0;
             for(j = 0; j < nsr; j++){
-              a_3 += cp->K1s[(size_t)(i - i0)*nsr + j]*s->f[q]->Vold[j];
-              b_3 += cp->K1n[(size_t)(i - i0)*nsr + j]*s->f[q]->Vold[j];
+              a += cp->K1s[(size_t)(i - i0)*nsr + j]*s->f[q]->Vold[j];
+              b += cp->K1n[(size_t)(i - i0)*nsr + j]*s->f[q]->Vold[j];
             }
-            Kx[k][i] += 0.5*sg*a_3;
-            Kn[k][i] += 0.5*sn*b_3;
+            Kx[k][i] += 0.5*sg*a;
+            Kn[k][i] += 0.5*sn*b;
           }
       }
   if(s->mx)
@@ -5412,52 +5365,52 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
     vm = 1e-30;
     for(k = 0; k < nf; k++){
       f = s->f[k];
-      ly_2 = s->ly[k];
-      N_2 = f->N;
-      nz_3 = ly_2->nz;
-      Hf = malloc(sizeof(double)*N_2);
-      tnc = calloc(N_2, sizeof(double));
-      memset(Yf[k], 0, sizeof(double _Complex)*2*Mh*nz_3);
+      ly = s->ly[k];
+      N = f->N;
+      nz = ly->nz;
+      Hf = malloc(sizeof(double)*N);
+      tnc = calloc(N, sizeof(double));
+      memset(Yf[k], 0, sizeof(double _Complex)*2*Mh*nz);
       for(c = 0; c < 3; c++){
         layer_rows_hat(L0, V3 + (size_t)c*ns, Xs);
         for(r = 0; r < 2; r++)
-          lxp_apply(ly_2, nz_3, nys, ly_2->Tsf[r][c][2], Xs, Yf[k] + (size_t)r*Mh*nz_3);
+          lxp_apply(ly, nz, nys, ly->Tsf[r][c][2], Xs, Yf[k] + (size_t)r*Mh*nz);
       }
-      surf_reduce(ly_2, Yf[k], 2*Mh*nz_3);
-      for(i = 0; i < N_2; i++)
+      surf_reduce(ly, Yf[k], 2*Mh*nz);
+      for(i = 0; i < N; i++)
         Hf[i] = Hx[k][i] + Kx[k][i];
-      lx_inv(ly_2, nz_3, Yf[k], ly_2->nx, ly_2->m, hw, Hf);
-      memcpy(ly_2->tn, Hn[k], sizeof(double)*N_2);
-      lx_inv(ly_2, nz_3, Yf[k] + Mh*nz_3, ly_2->nx, ly_2->m, hw, ly_2->tn);
-      for(i = 0; i < N_2; i++)
-        ly_2->tn[i] += Kn[k][i];
+      lx_inv(ly, nz, Yf[k], ly->nx, ly->m, hw, Hf);
+      memcpy(ly->tn, Hn[k], sizeof(double)*N);
+      lx_inv(ly, nz, Yf[k] + Mh*nz, ly->nx, ly->m, hw, ly->tn);
+      for(i = 0; i < N; i++)
+        ly->tn[i] += Kn[k][i];
       dist = 0;
       if(s->mx)
         for(q = 0; q < nf; q++){                 /* the current step's fault <- fault term */
-          cp_2 = &s->mx->c[q][k];
-          if(q == k || !cp_2->has_k1)
+          cp = &s->mx->c[q][k];
+          if(q == k || !cp->has_k1)
             continue;
           multi_rows(s->mx, k, &i0, &i1);
           dist = 1;
           for(i = i0; i < i1; i++){
-            a_4 = 0.0;
-            b_4 = 0.0;
-            for(j = 0; j < cp_2->ns; j++){
-              a_4 += cp_2->K1s[(size_t)(i - i0)*cp_2->ns + j]*s->f[q]->V[j];
-              b_4 += cp_2->K1n[(size_t)(i - i0)*cp_2->ns + j]*s->f[q]->V[j];
+            a = 0.0;
+            b = 0.0;
+            for(j = 0; j < cp->ns; j++){
+              a += cp->K1s[(size_t)(i - i0)*cp->ns + j]*s->f[q]->V[j];
+              b += cp->K1n[(size_t)(i - i0)*cp->ns + j]*s->f[q]->V[j];
             }
-            Hf[i] += hw*s->fsg[k]*s->fsg[q]*a_4;
-            tnc[i] += hw*s->fsg[q]*b_4;
+            Hf[i] += hw*s->fsg[k]*s->fsg[q]*a;
+            tnc[i] += hw*s->fsg[q]*b;
           }
         }
       if(dist){                                  /* MPI: own rows above, gathered */
         multi_gather(s->mx, k, Hf);
         multi_gather(s->mx, k, tnc);
       }
-      for(i = 0; i < N_2; i++)
-        ly_2->tn[i] += tnc[i];
+      for(i = 0; i < N; i++)
+        ly->tn[i] += tnc[i];
       if(s->static_n_fn){                                /* exact static normal traction at the end of the step (all faults) */
-        o = malloc(sizeof(double)*N_2);
+        o = malloc(sizeof(double)*N);
         for(q = 0; q < nf; q++){
           nq = s->f[q]->N;
           dend[q] = malloc(sizeof(double)*nq);
@@ -5465,19 +5418,19 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
             dend[q][i] = s->f[q]->delta[i] + (nl ? 0.5*dt*(s->f[q]->Vold[i] + s->f[q]->V[i]) : dt*s->f[q]->V[i]);
         }
         s->static_n_fn(s->static_n_ctx, k, dend, o);
-        for(i = 0; i < N_2; i++)
-          ly_2->tn[i] += o[i];
+        for(i = 0; i < N; i++)
+          ly->tn[i] += o[i];
         for(q = 0; q < nf; q++)
           free(dend[q]);
         free(o);
       }
-      if(ly_2->normal_coupling)
-        for(i = 0; i < N_2; i++){
-          f->sigma[i] = ly_2->sig0[i] - ly_2->tn[i];
+      if(ly->normal_coupling)
+        for(i = 0; i < N; i++){
+          f->sigma[i] = ly->sig0[i] - ly->tn[i];
           if(f->sigma[i] < 0.0)
             f->sigma[i] = 0.0;
         }
-      memcpy(Vp[k], f->V, sizeof(double)*N_2);
+      memcpy(Vp[k], f->V, sizeof(double)*N);
       itot += step_solve_g(f, Hf, it > 0 ? Vp[k] : NULL, NULL);
       free(Hf);
       free(tnc);
@@ -5485,10 +5438,10 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
     /* surface: zero traction, Jacobi with the self coefficients */
     memset(Ys, 0, sizeof(double _Complex)*3*Mh*nys);
     for(k = 0; k < nf; k++){
-      ly_3 = s->ly[k];
-      fault_rows_hat(ly_3, s->f[k]->V, Xf[k]);
+      ly = s->ly[k];
+      fault_rows_hat(ly, s->f[k]->V, Xf[k]);
       for(r = 0; r < 3; r++)
-        lxp_apply(ly_3, nys, ly_3->nz, ly_3->Tfs[r][2], Xf[k], Ys + (size_t)r*Mh*nys);
+        lxp_apply(ly, nys, ly->nz, ly->Tfs[r][2], Xf[k], Ys + (size_t)r*Mh*nys);
     }
     surf_reduce(L0, Ys, 3*Mh*nys);
     for(i = 0; i < 3*ns; i++)
@@ -5501,16 +5454,16 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
       /* Anderson acceleration of the fault-surface fixed point (fd_plan.md H4): x = the surface
          rates fed into the fault solves, g = the surface rates that come back; with the
          differences of the last aa_m residuals f = g - x, the next x is g - dG gamma where gamma
-         minimises |f - dF gamma| (the fixed point is unchanged; FD_SURF_NOAA=1 turns it off) */
+         minimises |f - dF gamma| (the fixed point is unchanged; -fd_surf_aa 0 turns it off) */
       int n3 = 3*ns, mm = aa_n < AA_M ? aa_n : AA_M, a2, b2;
       fk = malloc(sizeof(double)*n3);
       for(i = 0; i < n3; i++)
         fk[i] = V3[i] - L0->V3[i];
       if(aa_n > 0){
-        slot_2 = (aa_n - 1) % AA_M;                      /* differences against the previous iterate */
+        aa_slot = (aa_n - 1) % AA_M;                      /* differences against the previous iterate */
         for(i = 0; i < n3; i++){
-          aa_dF[slot_2][i] = fk[i] - aa_f[i];
-          aa_dG[slot_2][i] = V3[i] - aa_g[i];
+          aa_dF[aa_slot][i] = fk[i] - aa_f[i];
+          aa_dG[aa_slot][i] = V3[i] - aa_g[i];
         }
       }
       memcpy(aa_f, fk, sizeof(double)*n3);
@@ -5524,10 +5477,10 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
             A[a2][b2] = sdot;
           }
           {
-            sdot_2 = 0.0;
+            sdot = 0.0;
             for(i = 0; i < n3; i++)
-              sdot_2 += aa_dF[a2][i]*fk[i];
-            rhsg[a2] = sdot_2;
+              sdot += aa_dF[a2][i]*fk[i];
+            rhsg[a2] = sdot;
           }
           A[a2][a2] *= 1.0 + 1e-10;
         }
@@ -5541,10 +5494,10 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
           }
         }
         for(a2 = mm - 1; a2 >= 0; a2--){
-          sdot_3 = rhsg[a2];
+          sdot = rhsg[a2];
           for(b2 = a2 + 1; b2 < mm; b2++)
-            sdot_3 -= A[a2][b2]*gam[b2];
-          gam[a2] = A[a2][a2] != 0.0 ? sdot_3/A[a2][a2] : 0.0;
+            sdot -= A[a2][b2]*gam[b2];
+          gam[a2] = A[a2][a2] != 0.0 ? sdot/A[a2][a2] : 0.0;
         }
         for(a2 = 0; a2 < mm; a2++)
           if(isfinite(gam[a2]))
@@ -5592,54 +5545,54 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
   }
   /* ---- finish: faults' known parts, rings, step_end ---- */
   {
-    slot_3 = L0->hk % L0->L;
+    slot = L0->hk % L0->L;
     vms = malloc(sizeof(double)*3*ns);
     for(i = 0; i < 3*ns; i++){
       vms[i] = nl ? 0.5*(L0->Vold3[i] + L0->V3[i]) : L0->V3[i];
       L0->delta3[i] += vms[i]*dt;
     }
     for(c = 0; c < 3; c++)
-      layer_rows_hat(L0, vms + (size_t)c*ns, L0->hsx3 + ((size_t)slot_3*3 + c)*Mh*nys);
+      layer_rows_hat(L0, vms + (size_t)c*ns, L0->hsx3 + ((size_t)slot*3 + c)*Mh*nys);
     free(vms);
     for(k = 0; k < nf; k++){
-      f_2 = s->f[k];
-      ly_4 = s->ly[k];
-      N_3 = f_2->N;
-      nz_4 = ly_4->nz;
-      tmpf = calloc(N_3, sizeof(double));
-      vmf = malloc(sizeof(double)*N_3);
-      memset(Yf[k], 0, sizeof(double _Complex)*2*Mh*nz_4);
+      f = s->f[k];
+      ly = s->ly[k];
+      N = f->N;
+      nz = ly->nz;
+      tmpf = calloc(N, sizeof(double));
+      vmf = malloc(sizeof(double)*N);
+      memset(Yf[k], 0, sizeof(double _Complex)*2*Mh*nz);
       for(c = 0; c < 3; c++){
         layer_rows_hat(L0, L0->V3 + (size_t)c*ns, Xs);
         for(r = 0; r < 2; r++)
-          lxp_apply(ly_4, nz_4, nys, ly_4->Tsf[r][c][2], Xs, Yf[k] + (size_t)r*Mh*nz_4);
+          lxp_apply(ly, nz, nys, ly->Tsf[r][c][2], Xs, Yf[k] + (size_t)r*Mh*nz);
       }
-      surf_reduce(ly_4, Yf[k], 2*Mh*nz_4);
-      lx_inv(ly_4, nz_4, Yf[k], ly_4->nx, ly_4->m, hw, tmpf);
-      for(i = 0; i < N_3; i++)
-        f_2->H[i] += Hx[k][i] + Kx[k][i] + tmpf[i];
+      surf_reduce(ly, Yf[k], 2*Mh*nz);
+      lx_inv(ly, nz, Yf[k], ly->nx, ly->m, hw, tmpf);
+      for(i = 0; i < N; i++)
+        f->H[i] += Hx[k][i] + Kx[k][i] + tmpf[i];
       dist = 0;
       if(s->mx)
         for(q = 0; q < nf; q++){                 /* the current step's fault <- fault term, final rates */
-          cp_3 = &s->mx->c[q][k];
-          if(q == k || !cp_3->has_k1)
+          cp = &s->mx->c[q][k];
+          if(q == k || !cp->has_k1)
             continue;
           multi_rows(s->mx, k, &i0, &i1);
           dist = 1;
           for(i = i0; i < i1; i++){
-            a_5 = 0.0;
-            for(j = 0; j < cp_3->ns; j++)
-              a_5 += cp_3->K1s[(size_t)(i - i0)*cp_3->ns + j]*s->f[q]->V[j];
-            f_2->H[i] += hw*s->fsg[k]*s->fsg[q]*a_5;
+            a = 0.0;
+            for(j = 0; j < cp->ns; j++)
+              a += cp->K1s[(size_t)(i - i0)*cp->ns + j]*s->f[q]->V[j];
+            f->H[i] += hw*s->fsg[k]*s->fsg[q]*a;
           }
         }
       if(dist)
-        multi_gather(s->mx, k, f_2->H);
-      for(i = 0; i < N_3; i++)
-        vmf[i] = nl ? 0.5*(f_2->Vold[i] + f_2->V[i]) : f_2->V[i];
-      fault_rows_hat(ly_4, vmf, ly_4->hfx + (size_t)slot_3*Mh*nz_4);
+        multi_gather(s->mx, k, f->H);
+      for(i = 0; i < N; i++)
+        vmf[i] = nl ? 0.5*(f->Vold[i] + f->V[i]) : f->V[i];
+      fault_rows_hat(ly, vmf, ly->hfx + (size_t)slot*Mh*nz);
       if(s->mx)
-        memcpy(s->mx->ring[k] + (size_t)(s->mx->hk % s->mx->Lb)*N_3, vmf, sizeof(double)*N_3);
+        memcpy(s->mx->ring[k] + (size_t)(s->mx->hk % s->mx->Lb)*N, vmf, sizeof(double)*N);
       free(tmpf);
       free(vmf);
     }
@@ -5652,15 +5605,15 @@ int fd3d_msurf_step(struct fd3d_msurf *s, double **load)
       s->mx->hk++;
   }
   for(k = 0; k < nf; k++){
-    f_3 = s->f[k];
-    ly_5 = s->ly[k];
-    step_end(f_3);
-    if(ly_5->normal_coupling){
+    f = s->f[k];
+    ly = s->ly[k];
+    step_end(f);
+    if(ly->normal_coupling){
       /* normal traction at the end of the step: tn as last computed in the iteration */
-      for(i = 0; i < f_3->N; i++){
-        f_3->sigma[i] = ly_5->sig0[i] - ly_5->tn[i];
-        if(f_3->sigma[i] < 0.0)
-          f_3->sigma[i] = 0.0;
+      for(i = 0; i < f->N; i++){
+        f->sigma[i] = ly->sig0[i] - ly->tn[i];
+        if(f->sigma[i] < 0.0)
+          f->sigma[i] = 0.0;
       }
     }
     free(Hx[k]);
@@ -5912,8 +5865,8 @@ static void strips_fgather(const struct fd3d_strips *s, int k, double *v)
     multi_gather(s->mx, k, v);
 }
 /* the strip solve: dense LU up to FD3D_STRIPS_LU_MAX active unknowns, above that GMRES with the
-   band block-Jacobi preconditioner (fd_plan.md H8); FD_STRIPS_SOLVER=lu|circ|bj chooses
-   (circ: GMRES with the circulant preconditioner, as FD_STRIPS_GMRES=1 before) */
+   band block-Jacobi preconditioner (fd_plan.md H8); -fd_strips_solver lu|circ|bj chooses
+   (circ: GMRES with the circulant preconditioner) */
 #define FD3D_STRIPS_LU_MAX 6000
 static void strips_choose_solver(struct fd3d_strips *s)
 {
@@ -6068,7 +6021,7 @@ static int squares_overlap(const double d[2], double ax[4][2], double hxi, doubl
    either side of the partition boundary), the one whose centre lies closer to the boundary is
    masked, so that no part of the surface is represented twice (overlaps made the turned cases
    unstable); the gaps this leaves along an oblique boundary are smaller than a cell. Squares
-   shrunk by 1e-6 to ignore touching edges. FD_STRIPS_NOTRIM=1 turns this off. */
+   shrunk by 1e-6 to ignore touching edges. -fd_strips_trim 0 turns this off. */
 static void strips_trim(struct fd3d_strips *s)
 {
   struct fd3d_layer *lk, *lq;
@@ -6490,9 +6443,7 @@ int fd3d_h6_strips_check(int verbose)
   int r;
   int l;
   int cc;
-  int ns_2;
   double ours;
-  double ours_2;
   double th2[2];
   double O2[2][3];
   struct fd3d_dtab * a[3];
@@ -6536,18 +6487,18 @@ int fd3d_h6_strips_check(int verbose)
   /* (b) shared strike: entries against surf_resp in the local frame */
   {
     K = malloc(sizeof(double)*3*L);
-    ns_2 = s1->ly[0]->ns;
+    ns = s1->ly[0]->ns;
     frame_fault(dip[1], F1);
     frame_fault(dip[0], F0);
     for(i = 0; i < 3; i++)
       sd0[i] = fs[0]*F0[1][i];
-    for(j = 0; j < ns_2; j += 37)
-      for(i = 3; i < ns_2; i += 41){
+    for(j = 0; j < ns; j += 37)
+      for(i = 3; i < ns; i += 41){
         for(cc = 1; cc <= 3; cc++){
           surf_resp(tb, F1, 0, cc, s1->xg[1] + 3*j, 0.5*hs, 0.5*hs, s1->xg[0] + 3*i, 0, sd0, L, K, ks);
           for(r = 0; r < 3; r++)
             for(l = 0; l < L; l++){
-              ours = dtab_value(&s1->ss[1][0], r*ns_2 + i, (cc - 1)*ns_2 + j, l + 1, dt);
+              ours = dtab_value(&s1->ss[1][0], r*ns + i, (cc - 1)*ns + j, l + 1, dt);
               if(isnan(ours))
                 continue;                     /* masked cell: not stored */
               worst_b = fmax(worst_b, fabs(ours - K[(size_t)r*L + l]));
@@ -6556,14 +6507,14 @@ int fd3d_h6_strips_check(int verbose)
         }
       }
     for(j = 0; j < f[1]->N; j++)
-      for(i = 1; i < ns_2; i += 53){
+      for(i = 1; i < ns; i += 53){
         surf_resp(tb, F1, 1, 2, s1->fg[1] + 3*j, 0.5*dx, 0.5*dx, s1->xg[0] + 3*i, 0, sd0, L, K, ks);
         for(r = 0; r < 3; r++)
           for(l = 0; l < L; l++){
-            ours_2 = dtab_value(&s1->fs[1][0], r*ns_2 + i, j, l + 1, dt);
-            if(isnan(ours_2))
+            ours = dtab_value(&s1->fs[1][0], r*ns + i, j, l + 1, dt);
+            if(isnan(ours))
               continue;
-            worst_b = fmax(worst_b, fabs(ours_2 - fs[1]*K[(size_t)r*L + l]));
+            worst_b = fmax(worst_b, fabs(ours - fs[1]*K[(size_t)r*L + l]));
             scale_b = fmax(scale_b, fabs(K[(size_t)r*L + l]));
           }
       }
@@ -6882,7 +6833,7 @@ static void strips_P(struct strips_ctx *x, const double *r, double *z)
    the active cells does not change in time, so it is assembled once (columns from strips_A on
    unit vectors) and LU-factorised (dgetrf); each solve is then exact. The GMRES path below,
    preconditioned per strip, converged slowly where the partition cuts strips obliquely (355
-   iterations per step at 30 degrees against 15 with a shared strike). FD_STRIPS_GMRES=1 keeps
+   iterations per step at 30 degrees against 15 with a shared strike). -fd_strips_solver circ keeps
    GMRES. Dense: (3 active cells)^2 doubles; fine for test sizes, not for production strips. */
 /* MPI (fd_plan.md H7): every rank evaluates the columns with the dense parts on its own rows,
    keeps those rows (row major), and one gather gives each rank the whole operator, entry for
@@ -6961,7 +6912,6 @@ static int strips_direct(struct strips_ctx *x, const double *rhs, double *V)
   double *col;
   int na;
   int ns;
-  int na_2;
   double *b;
   if(!s->lu){
     e = calloc(n, sizeof(double));
@@ -6996,27 +6946,29 @@ static int strips_direct(struct strips_ctx *x, const double *rhs, double *V)
     }
   }
   {
-    na_2 = s->na;
-    b = malloc(sizeof(double)*na_2);
-    for(i = 0; i < na_2; i++)
+    na = s->na;
+    b = malloc(sizeof(double)*na);
+    for(i = 0; i < na; i++)
       b[i] = rhs[s->aidx[i]];
-    dgetrs_(&tr, &na_2, &one, s->lu, &na_2, s->lpiv, b, &na_2, &info, 1);
+    dgetrs_(&tr, &na, &one, s->lu, &na, s->lpiv, b, &na, &info, 1);
     memset(V, 0, sizeof(double)*n);
-    for(i = 0; i < na_2; i++)
+    for(i = 0; i < na; i++)
       V[s->aidx[i]] = b[i];
     free(b);
   }
   return 1;
 }
-/* the strips' operator, preconditioner and mask for fd3d_gmres */
+/* the strips' operator in the form fd3d_gmres calls (ctx: a struct strips_ctx) */
 static void strips_op(void *ctx, const double *v, double *out)
 {
   strips_A((struct strips_ctx *)ctx, v, out);
 }
+/* their preconditioner */
 static void strips_pre(void *ctx, const double *v, double *out)
 {
   strips_P((struct strips_ctx *)ctx, v, out);
 }
+/* zeroes the inactive cells, which are not unknowns */
 static void strips_msk(void *ctx, double *v)
 {
   strips_mask((struct strips_ctx *)ctx, v);
@@ -7053,12 +7005,7 @@ int fd3d_strips_step(struct fd3d_strips *s, double **load)
   int nys;
   size_t Mh;
   size_t Q;
-  struct fd3d_layer *ly_2;
   int ns;
-  int nys_2;
-  int nz_2;
-  size_t Mh_2;
-  size_t Q_2;
   size_t nfs;
   size_t mm;
   int lmax;
@@ -7075,50 +7022,21 @@ int fd3d_strips_step(struct fd3d_strips *s, double **load)
   double sn;
   int nr;
   int nsr;
-  double a_2;
-  double b_2;
-  double a_4;
-  double b_4;
+  double sum_s;
+  double sum_n;
   double ch;
   double vm;
   struct fd3d *f;
-  struct fd3d_layer *ly_3;
-  int N_2;
-  int nz_3;
-  int nys_3;
-  int ns_2;
-  size_t Mh_3;
   double *Hf;
   double *tnc;
   double *hsx;
-  struct fd3d_dtab *d_2;
-  struct fd3d_mpair *cp_2;
-  double a_5;
-  double b_5;
   double * dend[8];
   double *o;
   int nq;
-  struct fd3d_layer *ly_4;
-  int nys_4;
-  int ns_3;
-  size_t Mh_4;
-  size_t Q_3;
   double *Vn;
-  struct fd3d *f_2;
-  struct fd3d_layer *ly_5;
-  int N_3;
-  int nz_4;
-  int nys_5;
-  int ns_4;
-  int slot_3;
-  size_t Mh_5;
   double *tmpf;
   double *vmf;
   double *vms;
-  struct fd3d_mpair *cp_3;
-  double a_6;
-  struct fd3d *f_3;
-  struct fd3d_layer *ly_6;
   int i0;
   int i1;
   memset(&X, 0, sizeof(X));
@@ -7173,66 +7091,66 @@ int fd3d_strips_step(struct fd3d_strips *s, double **load)
   }
   /* ---- known parts (as fd3d_msurf_step, per strip with its own fault; plus the dense couplings) ---- */
   for(k = 0; k < nf; k++){
-    ly_2 = s->ly[k];
-    ns = ly_2->ns;
-    nys_2 = ly_2->nys;
-    nz_2 = ly_2->nz;
-    Mh_2 = ly_2->Mh;
-    Q_2 = Mh_2*nys_2;
-    nfs = (size_t)nys_2*nz_2;
-    lmax = ly_2->L < ly_2->nhist + 1 ? ly_2->L : ly_2->nhist + 1;
+    ly = s->ly[k];
+    ns = ly->ns;
+    nys = ly->nys;
+    nz = ly->nz;
+    Mh = ly->Mh;
+    Q = Mh*nys;
+    nfs = (size_t)nys*nz;
+    lmax = ly->L < ly->nhist + 1 ? ly->L : ly->nhist + 1;
     for(c = 0; c < 3; c++)
-      layer_rows_hat(ly_2, ly_2->delta3 + (size_t)c*ns, X.S3[k] + (size_t)c*Q_2);
-    surf_apply_rows(ly_2, 1, 0, X.S3[k], 1.0, Ys[k]);
-    fault_rows_hat(ly_2, s->f[k]->delta, Xf[k]);
+      layer_rows_hat(ly, ly->delta3 + (size_t)c*ns, X.S3[k] + (size_t)c*Q);
+    surf_apply_rows(ly, 1, 0, X.S3[k], 1.0, Ys[k]);
+    fault_rows_hat(ly, s->f[k]->delta, Xf[k]);
     for(r = 0; r < 3; r++)
-      lxp_apply(ly_2, nys_2, nz_2, ly_2->Tfs[r][1], Xf[k], Ys[k] + (size_t)r*Mh_2*nys_2);
+      lxp_apply(ly, nys, nz, ly->Tfs[r][1], Xf[k], Ys[k] + (size_t)r*Mh*nys);
     for(c = 0; c < 3; c++){
-      layer_rows_hat(ly_2, ly_2->delta3 + (size_t)c*ns, Xs[k]);
+      layer_rows_hat(ly, ly->delta3 + (size_t)c*ns, Xs[k]);
       if(!s->f[k]->static_fn)
-        lxp_apply(ly_2, nz_2, nys_2, ly_2->Tsf[0][c][1], Xs[k], Yf[k]);
+        lxp_apply(ly, nz, nys, ly->Tsf[0][c][1], Xs[k], Yf[k]);
       if(!s->static_n_fn)
-        lxp_apply(ly_2, nz_2, nys_2, ly_2->Tsf[1][c][1], Xs[k], Yf[k] + Mh_2*nz_2);
+        lxp_apply(ly, nz, nys, ly->Tsf[1][c][1], Xs[k], Yf[k] + Mh*nz);
     }
     for(l = 2; l <= lmax; l++){
-      slot = (ly_2->hk - (l - 1) + 2*ly_2->L) % ly_2->L;
-      surf_apply_rows(ly_2, 0, l - 1, ly_2->hsx3 + (size_t)slot*3*Q_2, 1.0, Ys[k]);
+      slot = (ly->hk - (l - 1) + 2*ly->L) % ly->L;
+      surf_apply_rows(ly, 0, l - 1, ly->hsx3 + (size_t)slot*3*Q, 1.0, Ys[k]);
       for(r = 0; r < 3; r++)
-        lxp_apply(ly_2, nys_2, nz_2, ly_2->Tfs[r][0] + (size_t)(l - 1)*ly_2->nk*nfs, ly_2->hfx + (size_t)slot*Mh_2*nz_2, Ys[k] + (size_t)r*Mh_2*nys_2);
+        lxp_apply(ly, nys, nz, ly->Tfs[r][0] + (size_t)(l - 1)*ly->nk*nfs, ly->hfx + (size_t)slot*Mh*nz, Ys[k] + (size_t)r*Mh*nys);
       for(c = 0; c < 3; c++)
         for(r = 0; r < 2; r++)
-          lxp_apply(ly_2, nz_2, nys_2, ly_2->Tsf[r][c][0] + (size_t)(l - 1)*ly_2->nk*nfs, ly_2->hsx3 + ((size_t)slot*3 + c)*Mh_2*nys_2, Yf[k] + (size_t)r*Mh_2*nz_2);
+          lxp_apply(ly, nz, nys, ly->Tsf[r][c][0] + (size_t)(l - 1)*ly->nk*nfs, ly->hsx3 + ((size_t)slot*3 + c)*Mh*nys, Yf[k] + (size_t)r*Mh*nz);
     }
     if(nl){
-      Yt = calloc(3*Q_2, sizeof(double _Complex));
-      Yt2 = calloc(2*Mh_2*nz_2, sizeof(double _Complex));
-      fault_rows_hat(ly_2, s->f[k]->Vold, Xf[k]);
+      Yt = calloc(3*Q, sizeof(double _Complex));
+      Yt2 = calloc(2*Mh*nz, sizeof(double _Complex));
+      fault_rows_hat(ly, s->f[k]->Vold, Xf[k]);
       for(r = 0; r < 3; r++)
-        lxp_apply(ly_2, nys_2, nz_2, ly_2->Tfs[r][2], Xf[k], Yt + (size_t)r*Mh_2*nys_2);
-      for(mm = 0; mm < 3*Q_2; mm++)
+        lxp_apply(ly, nys, nz, ly->Tfs[r][2], Xf[k], Yt + (size_t)r*Mh*nys);
+      for(mm = 0; mm < 3*Q; mm++)
         Ys[k][mm] += 0.5*Yt[mm];
       for(c = 0; c < 3; c++){
-        layer_rows_hat(ly_2, ly_2->Vold3 + (size_t)c*ns, Xs[k]);
+        layer_rows_hat(ly, ly->Vold3 + (size_t)c*ns, Xs[k]);
         for(r = 0; r < 2; r++)
-          lxp_apply(ly_2, nz_2, nys_2, ly_2->Tsf[r][c][2], Xs[k], Yt2 + (size_t)r*Mh_2*nz_2);
+          lxp_apply(ly, nz, nys, ly->Tsf[r][c][2], Xs[k], Yt2 + (size_t)r*Mh*nz);
       }
-      for(mm = 0; mm < 2*Mh_2*nz_2; mm++)
+      for(mm = 0; mm < 2*Mh*nz; mm++)
         Yf[k][mm] += 0.5*Yt2[mm];
       for(c = 0; c < 3; c++)
-        layer_rows_hat(ly_2, ly_2->Vold3 + (size_t)c*ns, X.S3[k] + (size_t)c*Q_2);
-      surf_apply_rows(ly_2, 2, 0, X.S3[k], 0.5, Ys[k]);
+        layer_rows_hat(ly, ly->Vold3 + (size_t)c*ns, X.S3[k] + (size_t)c*Q);
+      surf_apply_rows(ly, 2, 0, X.S3[k], 0.5, Ys[k]);
       free(Yt);
       free(Yt2);
     }
-    surf_reduce(ly_2, Yf[k], 2*Mh_2*nz_2);
-    lx_inv(ly_2, nz_2, Yf[k], ly_2->nx, ly_2->m, 1.0, Hx[k]);
-    lx_inv(ly_2, nz_2, Yf[k] + Mh_2*nz_2, ly_2->nx, ly_2->m, 1.0, Hn[k]);
-    surf_reduce(ly_2, Ys[k], 3*Q_2);
+    surf_reduce(ly, Yf[k], 2*Mh*nz);
+    lx_inv(ly, nz, Yf[k], ly->nx, ly->m, 1.0, Hx[k]);
+    lx_inv(ly, nz, Yf[k] + Mh*nz, ly->nx, ly->m, 1.0, Hn[k]);
+    surf_reduce(ly, Ys[k], 3*Q);
     for(c = 0; c < 3; c++){
-      lx_inv(ly_2, nys_2, Ys[k] + (size_t)c*Q_2, ly_2->nxs, 1, 1.0, Hs[k] + (size_t)c*ns);
+      lx_inv(ly, nys, Ys[k] + (size_t)c*Q, ly->nxs, 1, 1.0, Hs[k] + (size_t)c*ns);
       if(nl)
         for(i = 0; i < ns; i++)
-          Hs[k][(size_t)c*ns + i] += 0.5*X.Es[c]*ly_2->Vold3[(size_t)c*ns + i];
+          Hs[k][(size_t)c*ns + i] += 0.5*X.Es[c]*ly->Vold3[(size_t)c*ns + i];
     }
   }
   /* dense: other faults and strips -> strip k; other strips -> fault k (statics, lags >= 2, NL half) */
@@ -7286,26 +7204,26 @@ int fd3d_strips_step(struct fd3d_strips *s, double **load)
         (void)nr;
         if(!s->mx->static_fn)
           for(i = i0; i < i1; i++){
-            a_2 = 0.0;
-            b_2 = 0.0;
+            sum_s = 0.0;
+            sum_n = 0.0;
             for(j = 0; j < nsr; j++){
-              a_2 += cp->Ks[(size_t)(i - i0)*nsr + j]*s->f[q]->delta[j];
-              b_2 += cp->Kn[(size_t)(i - i0)*nsr + j]*s->f[q]->delta[j];
+              sum_s += cp->Ks[(size_t)(i - i0)*nsr + j]*s->f[q]->delta[j];
+              sum_n += cp->Kn[(size_t)(i - i0)*nsr + j]*s->f[q]->delta[j];
             }
-            Kx[k][i] += sg*a_2;
-            Kn[k][i] += sn*b_2;
+            Kx[k][i] += sg*sum_s;
+            Kn[k][i] += sn*sum_n;
           }
         mx_hist(s->mx, k, q, sg, sn, Kx[k], Kn[k]);   /* lags >= 2 (own rows; gate 2) */
         if(nl && cp->has_k1)
           for(i = i0; i < i1; i++){
-            a_4 = 0.0;
-            b_4 = 0.0;
+            sum_s = 0.0;
+            sum_n = 0.0;
             for(j = 0; j < nsr; j++){
-              a_4 += cp->K1s[(size_t)(i - i0)*nsr + j]*s->f[q]->Vold[j];
-              b_4 += cp->K1n[(size_t)(i - i0)*nsr + j]*s->f[q]->Vold[j];
+              sum_s += cp->K1s[(size_t)(i - i0)*nsr + j]*s->f[q]->Vold[j];
+              sum_n += cp->K1n[(size_t)(i - i0)*nsr + j]*s->f[q]->Vold[j];
             }
-            Kx[k][i] += 0.5*sg*a_4;
-            Kn[k][i] += 0.5*sn*b_4;
+            Kx[k][i] += 0.5*sg*sum_s;
+            Kn[k][i] += 0.5*sn*sum_n;
           }
       }
   if(nf > 1)
@@ -7324,64 +7242,64 @@ int fd3d_strips_step(struct fd3d_strips *s, double **load)
     vm = 1e-30;
     for(k = 0; k < nf; k++){
       f = s->f[k];
-      ly_3 = s->ly[k];
-      N_2 = f->N;
-      nz_3 = ly_3->nz;
-      nys_3 = ly_3->nys;
-      ns_2 = ly_3->ns;
-      Mh_3 = ly_3->Mh;
-      Hf = malloc(sizeof(double)*N_2);
-      tnc = calloc(N_2, sizeof(double));
-      hsx = calloc(2*N_2, sizeof(double));
-      memset(Yf[k], 0, sizeof(double _Complex)*2*Mh_3*nz_3);
+      ly = s->ly[k];
+      N = f->N;
+      nz = ly->nz;
+      nys = ly->nys;
+      ns = ly->ns;
+      Mh = ly->Mh;
+      Hf = malloc(sizeof(double)*N);
+      tnc = calloc(N, sizeof(double));
+      hsx = calloc(2*N, sizeof(double));
+      memset(Yf[k], 0, sizeof(double _Complex)*2*Mh*nz);
       for(c = 0; c < 3; c++){
-        layer_rows_hat(ly_3, V + X.off[k] + (size_t)c*ns_2, Xs[k]);
+        layer_rows_hat(ly, V + X.off[k] + (size_t)c*ns, Xs[k]);
         for(r = 0; r < 2; r++)
-          lxp_apply(ly_3, nz_3, nys_3, ly_3->Tsf[r][c][2], Xs[k], Yf[k] + (size_t)r*Mh_3*nz_3);
+          lxp_apply(ly, nz, nys, ly->Tsf[r][c][2], Xs[k], Yf[k] + (size_t)r*Mh*nz);
       }
-      surf_reduce(ly_3, Yf[k], 2*Mh_3*nz_3);
-      for(i = 0; i < N_2; i++)
+      surf_reduce(ly, Yf[k], 2*Mh*nz);
+      for(i = 0; i < N; i++)
         Hf[i] = Hx[k][i] + Kx[k][i];
-      lx_inv(ly_3, nz_3, Yf[k], ly_3->nx, ly_3->m, hw, Hf);
-      memcpy(ly_3->tn, Hn[k], sizeof(double)*N_2);
-      lx_inv(ly_3, nz_3, Yf[k] + Mh_3*nz_3, ly_3->nx, ly_3->m, hw, ly_3->tn);
-      for(i = 0; i < N_2; i++)
-        ly_3->tn[i] += Kn[k][i];
+      lx_inv(ly, nz, Yf[k], ly->nx, ly->m, hw, Hf);
+      memcpy(ly->tn, Hn[k], sizeof(double)*N);
+      lx_inv(ly, nz, Yf[k] + Mh*nz, ly->nx, ly->m, hw, ly->tn);
+      for(i = 0; i < N; i++)
+        ly->tn[i] += Kn[k][i];
       for(q = 0; q < nf; q++)
         if(q != k){               /* the current step's other strips -> fault k */
-          d_2 = &s->sf[q][k];
-          dtab_mv(d_2, d_2->K1, V + X.off[q], hw, 0, N_2, hsx);
-          dtab_mv(d_2, d_2->K1, V + X.off[q], hw, N_2, 2*N_2, hsx + N_2);
+          d = &s->sf[q][k];
+          dtab_mv(d, d->K1, V + X.off[q], hw, 0, N, hsx);
+          dtab_mv(d, d->K1, V + X.off[q], hw, N, 2*N, hsx + N);
         }
-      for(i = 0; i < N_2; i++){
+      for(i = 0; i < N; i++){
         Hf[i] += hsx[i];
-        tnc[i] += hsx[N_2 + i];
+        tnc[i] += hsx[N + i];
       }
       if(s->mx)
         for(q = 0; q < nf; q++){
-          cp_2 = &s->mx->c[q][k];
-          if(q == k || !cp_2->has_k1)
+          cp = &s->mx->c[q][k];
+          if(q == k || !cp->has_k1)
             continue;
           multi_rows(s->mx, k, &i0, &i1);
           for(i = i0; i < i1; i++){
-            a_5 = 0.0;
-            b_5 = 0.0;
-            for(j = 0; j < cp_2->ns; j++){
-              a_5 += cp_2->K1s[(size_t)(i - i0)*cp_2->ns + j]*s->f[q]->V[j];
-              b_5 += cp_2->K1n[(size_t)(i - i0)*cp_2->ns + j]*s->f[q]->V[j];
+            sum_s = 0.0;
+            sum_n = 0.0;
+            for(j = 0; j < cp->ns; j++){
+              sum_s += cp->K1s[(size_t)(i - i0)*cp->ns + j]*s->f[q]->V[j];
+              sum_n += cp->K1n[(size_t)(i - i0)*cp->ns + j]*s->f[q]->V[j];
             }
-            Hf[i] += hw*s->fsg[k]*s->fsg[q]*a_5;
-            tnc[i] += hw*s->fsg[q]*b_5;
+            Hf[i] += hw*s->fsg[k]*s->fsg[q]*sum_s;
+            tnc[i] += hw*s->fsg[q]*sum_n;
           }
         }
       if(nf > 1){                                /* MPI: own rows above, gathered */
         strips_fgather(s, k, Hf);
         strips_fgather(s, k, tnc);
       }
-      for(i = 0; i < N_2; i++)
-        ly_3->tn[i] += tnc[i];
+      for(i = 0; i < N; i++)
+        ly->tn[i] += tnc[i];
       if(s->static_n_fn){
-        o = malloc(sizeof(double)*N_2);
+        o = malloc(sizeof(double)*N);
         for(q = 0; q < nf; q++){
           nq = s->f[q]->N;
           dend[q] = malloc(sizeof(double)*nq);
@@ -7389,19 +7307,19 @@ int fd3d_strips_step(struct fd3d_strips *s, double **load)
             dend[q][i] = s->f[q]->delta[i] + (nl ? 0.5*dt*(s->f[q]->Vold[i] + s->f[q]->V[i]) : dt*s->f[q]->V[i]);
         }
         s->static_n_fn(s->static_n_ctx, k, dend, o);
-        for(i = 0; i < N_2; i++)
-          ly_3->tn[i] += o[i];
+        for(i = 0; i < N; i++)
+          ly->tn[i] += o[i];
         for(q = 0; q < nf; q++)
           free(dend[q]);
         free(o);
       }
-      if(ly_3->normal_coupling)
-        for(i = 0; i < N_2; i++){
-          f->sigma[i] = ly_3->sig0[i] - ly_3->tn[i];
+      if(ly->normal_coupling)
+        for(i = 0; i < N; i++){
+          f->sigma[i] = ly->sig0[i] - ly->tn[i];
           if(f->sigma[i] < 0.0)
             f->sigma[i] = 0.0;
         }
-      memcpy(Vp[k], f->V, sizeof(double)*N_2);
+      memcpy(Vp[k], f->V, sizeof(double)*N);
       itot += step_solve_g(f, Hf, it > 0 ? Vp[k] : NULL, NULL);
       free(Hf);
       free(tnc);
@@ -7409,20 +7327,20 @@ int fd3d_strips_step(struct fd3d_strips *s, double **load)
     }
     /* strips: zero traction, jointly */
     for(k = 0; k < nf; k++){
-      ly_4 = s->ly[k];
-      nys_4 = ly_4->nys;
-      ns_3 = ly_4->ns;
-      Mh_4 = ly_4->Mh;
-      Q_3 = Mh_4*nys_4;
-      memset(Ys[k], 0, sizeof(double _Complex)*3*Q_3);
-      fault_rows_hat(ly_4, s->f[k]->V, Xf[k]);
+      ly = s->ly[k];
+      nys = ly->nys;
+      ns = ly->ns;
+      Mh = ly->Mh;
+      Q = Mh*nys;
+      memset(Ys[k], 0, sizeof(double _Complex)*3*Q);
+      fault_rows_hat(ly, s->f[k]->V, Xf[k]);
       for(r = 0; r < 3; r++)
-        lxp_apply(ly_4, nys_4, ly_4->nz, ly_4->Tfs[r][2], Xf[k], Ys[k] + (size_t)r*Mh_4*nys_4);
-      surf_reduce(ly_4, Ys[k], 3*Q_3);
-      for(i = 0; i < 3*ns_3; i++)
+        lxp_apply(ly, nys, ly->nz, ly->Tfs[r][2], Xf[k], Ys[k] + (size_t)r*Mh*nys);
+      surf_reduce(ly, Ys[k], 3*Q);
+      for(i = 0; i < 3*ns; i++)
         rhs[X.off[k] + i] = -Hs[k][i];
       for(c = 0; c < 3; c++)
-        lx_inv(ly_4, nys_4, Ys[k] + (size_t)c*Q_3, ly_4->nxs, 1, -hw, rhs + X.off[k] + (size_t)c*ns_3);
+        lx_inv(ly, nys, Ys[k] + (size_t)c*Q, ly->nxs, 1, -hw, rhs + X.off[k] + (size_t)c*ns);
       for(q = 0; q < nf; q++)
         if(q != k)
           dtab_mv(&s->fs[q][k], s->fs[q][k].K1, s->f[q]->V, -hw, 0, 3*s->ly[k]->ns, rhs + X.off[k]);
@@ -7465,61 +7383,61 @@ int fd3d_strips_step(struct fd3d_strips *s, double **load)
   }
   /* ---- finish: faults' known parts, rings, step_end ---- */
   for(k = 0; k < nf; k++){
-    f_2 = s->f[k];
-    ly_5 = s->ly[k];
-    N_3 = f_2->N;
-    nz_4 = ly_5->nz;
-    nys_5 = ly_5->nys;
-    ns_4 = ly_5->ns;
-    slot_3 = ly_5->hk % ly_5->L;
-    Mh_5 = ly_5->Mh;
-    tmpf = calloc(N_3, sizeof(double));
-    vmf = malloc(sizeof(double)*N_3);
-    vms = malloc(sizeof(double)*3*ns_4);
-    for(i = 0; i < 3*ns_4; i++){
-      vms[i] = nl ? 0.5*(ly_5->Vold3[i] + ly_5->V3[i]) : ly_5->V3[i];
-      ly_5->delta3[i] += vms[i]*dt;
+    f = s->f[k];
+    ly = s->ly[k];
+    N = f->N;
+    nz = ly->nz;
+    nys = ly->nys;
+    ns = ly->ns;
+    slot = ly->hk % ly->L;
+    Mh = ly->Mh;
+    tmpf = calloc(N, sizeof(double));
+    vmf = malloc(sizeof(double)*N);
+    vms = malloc(sizeof(double)*3*ns);
+    for(i = 0; i < 3*ns; i++){
+      vms[i] = nl ? 0.5*(ly->Vold3[i] + ly->V3[i]) : ly->V3[i];
+      ly->delta3[i] += vms[i]*dt;
     }
     for(c = 0; c < 3; c++)
-      layer_rows_hat(ly_5, vms + (size_t)c*ns_4, ly_5->hsx3 + ((size_t)slot_3*3 + c)*Mh_5*nys_5);
-    memcpy(s->sring[k] + (size_t)(s->hk % s->Lb)*3*ns_4, vms, sizeof(double)*3*ns_4);
-    memset(Yf[k], 0, sizeof(double _Complex)*2*Mh_5*nz_4);
+      layer_rows_hat(ly, vms + (size_t)c*ns, ly->hsx3 + ((size_t)slot*3 + c)*Mh*nys);
+    memcpy(s->sring[k] + (size_t)(s->hk % s->Lb)*3*ns, vms, sizeof(double)*3*ns);
+    memset(Yf[k], 0, sizeof(double _Complex)*2*Mh*nz);
     for(c = 0; c < 3; c++){
-      layer_rows_hat(ly_5, ly_5->V3 + (size_t)c*ns_4, Xs[k]);
+      layer_rows_hat(ly, ly->V3 + (size_t)c*ns, Xs[k]);
       for(r = 0; r < 2; r++)
-        lxp_apply(ly_5, nz_4, nys_5, ly_5->Tsf[r][c][2], Xs[k], Yf[k] + (size_t)r*Mh_5*nz_4);
+        lxp_apply(ly, nz, nys, ly->Tsf[r][c][2], Xs[k], Yf[k] + (size_t)r*Mh*nz);
     }
-    surf_reduce(ly_5, Yf[k], 2*Mh_5*nz_4);
-    lx_inv(ly_5, nz_4, Yf[k], ly_5->nx, ly_5->m, hw, tmpf);
-    for(i = 0; i < N_3; i++)
-      f_2->H[i] += Hx[k][i] + Kx[k][i] + tmpf[i];
+    surf_reduce(ly, Yf[k], 2*Mh*nz);
+    lx_inv(ly, nz, Yf[k], ly->nx, ly->m, hw, tmpf);
+    for(i = 0; i < N; i++)
+      f->H[i] += Hx[k][i] + Kx[k][i] + tmpf[i];
     for(q = 0; q < nf; q++)
       if(q != k)
-        dtab_mv(&s->sf[q][k], s->sf[q][k].K1, s->ly[q]->V3, hw, 0, N_3, f_2->H);
+        dtab_mv(&s->sf[q][k], s->sf[q][k].K1, s->ly[q]->V3, hw, 0, N, f->H);
     if(s->mx)
       for(q = 0; q < nf; q++){
-        cp_3 = &s->mx->c[q][k];
-        if(q == k || !cp_3->has_k1)
+        cp = &s->mx->c[q][k];
+        if(q == k || !cp->has_k1)
           continue;
         multi_rows(s->mx, k, &i0, &i1);
         for(i = i0; i < i1; i++){
-          a_6 = 0.0;
-          for(j = 0; j < cp_3->ns; j++)
-            a_6 += cp_3->K1s[(size_t)(i - i0)*cp_3->ns + j]*s->f[q]->V[j];
-          f_2->H[i] += hw*s->fsg[k]*s->fsg[q]*a_6;
+          sum_s = 0.0;
+          for(j = 0; j < cp->ns; j++)
+            sum_s += cp->K1s[(size_t)(i - i0)*cp->ns + j]*s->f[q]->V[j];
+          f->H[i] += hw*s->fsg[k]*s->fsg[q]*sum_s;
         }
       }
     if(nf > 1)
-      strips_fgather(s, k, f_2->H);
-    for(i = 0; i < N_3; i++)
-      vmf[i] = nl ? 0.5*(f_2->Vold[i] + f_2->V[i]) : f_2->V[i];
-    fault_rows_hat(ly_5, vmf, ly_5->hfx + (size_t)slot_3*Mh_5*nz_4);
-    memcpy(s->fring[k] + (size_t)(s->hk % s->Lb)*N_3, vmf, sizeof(double)*N_3);
+      strips_fgather(s, k, f->H);
+    for(i = 0; i < N; i++)
+      vmf[i] = nl ? 0.5*(f->Vold[i] + f->V[i]) : f->V[i];
+    fault_rows_hat(ly, vmf, ly->hfx + (size_t)slot*Mh*nz);
+    memcpy(s->fring[k] + (size_t)(s->hk % s->Lb)*N, vmf, sizeof(double)*N);
     if(s->mx)
-      memcpy(s->mx->ring[k] + (size_t)(s->mx->hk % s->mx->Lb)*N_3, vmf, sizeof(double)*N_3);
-    ly_5->hk = (ly_5->hk + 1) % ly_5->L;
-    if(ly_5->nhist < ly_5->L)
-      ly_5->nhist++;
+      memcpy(s->mx->ring[k] + (size_t)(s->mx->hk % s->mx->Lb)*N, vmf, sizeof(double)*N);
+    ly->hk = (ly->hk + 1) % ly->L;
+    if(ly->nhist < ly->L)
+      ly->nhist++;
     free(tmpf);
     free(vmf);
     free(vms);
@@ -7528,14 +7446,14 @@ int fd3d_strips_step(struct fd3d_strips *s, double **load)
   if(s->mx)
     s->mx->hk++;
   for(k = 0; k < nf; k++){
-    f_3 = s->f[k];
-    ly_6 = s->ly[k];
-    step_end(f_3);
-    if(ly_6->normal_coupling)
-      for(i = 0; i < f_3->N; i++){
-        f_3->sigma[i] = ly_6->sig0[i] - ly_6->tn[i];
-        if(f_3->sigma[i] < 0.0)
-          f_3->sigma[i] = 0.0;
+    f = s->f[k];
+    ly = s->ly[k];
+    step_end(f);
+    if(ly->normal_coupling)
+      for(i = 0; i < f->N; i++){
+        f->sigma[i] = ly->sig0[i] - ly->tn[i];
+        if(f->sigma[i] < 0.0)
+          f->sigma[i] = 0.0;
       }
     free(Hx[k]);
     free(Hn[k]);

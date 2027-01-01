@@ -304,10 +304,14 @@ Other start states and gaps, FD at 125 m from QD states, one megathrust event an
 
 | start, gap | event | megathrust | splay 1 | splay 2 | splay 3 |
 |---|---|---|---|---|---|
+| s1581, 0.25 km | 1591 yr | 21.2 / 12.8 | 1.9 / 0 | 2.1 / 0 | -0.02 / -0.005 |
 | B, 0.25 km | 9293 yr | 25.4 / 15.4 | 4.3 / 0 | 6.6 / 0 | -0.40 / -0.09 |
 | s5739, 0.25 km | 5749 yr | 21.3 / 12.8 | 4.0 / 0 | 3.5 / 0 | -0.16 / -0.04 |
 | s9436, 0.5 km | 9446 yr | 21.4 / 12.9 | 3.6 / 0 | 5.6 / 0 | -0.34 / -0.06 |
 
-Run A (the history of FD itself), first three events: event 1 (17.9 yr) 21.2 / 5.4 / 4.4 / -0.002 m, event 2 (866 yr) 21.4 / 0.016 / 0.002 / -0.005 m, event 3 (1671 yr) 19.8 / 0.006 / 0.000 / -0.014 m: in events 2 and 3 the splays do NOT break, nor by themselves up to 2469 yr. QD does not break them in this period either: 0.003 m at most in its events 2 to 12 (550 to 5749 yr), the first earthquake of a splay by itself is at 5822 yr. So up to 2469 yr both agree on quiet splays after event 1; the difference, if there is one in cycles, can only come later.
-s1581 (FD of the event at 1591 yr from the QD state) tests whether the early QD state breaks with the megathrust in FD; running. So the three cases above show what FD does to splays loaded by a QD history;
+Run A (the history of FD itself), first four events: event 1 (17.9 yr) 21.2 / 5.4 / 4.4 / -0.002 m, event 2 (866 yr) 21.4 / 0.016 / 0.002 / -0.005 m, event 3 (1671 yr) 19.8 / 0.006 / 0.000 / -0.014 m: in events 2 and 3 the splays do NOT break, nor by themselves up to 2469 yr. QD does not break them in this period either: 0.003 m at most in its events 2 to 12 (550 to 5749 yr), the first earthquake of a splay by itself is at 5822 yr. So up to 2469 yr both agree on quiet splays after event 1; the difference, if there is one in cycles, can only come later.
+Event 4 of run A (2469 yr): 21.0 / 0.001 / 0.000 / -0.025 m, no splay rupture either.
+FD from the QD state at 1581 yr (s1581, done 2027-01-01) does break both, at about the same model time at which run A does not (event 3, 1671 yr): so it is the stress on the splays, left by the earlier events, and not the time, that differs. Mean of shear over normal stress about 10 yr before the event, splay 1 / 2:
+QD at 1582 yr 0.40 / 0.54 (breaks in FD); run A before events 2, 3, 4: 0.19 / 0.37, 0.23 / 0.41, 0.27 / 0.43 (do not break), rising from event to event. Consistent with FD events unloading the splays more; that the stress level alone decides is not tested.
+So the four cases above show what FD does to splays loaded by a QD history;
 whether, and how often, splays break within a sequence that is FD throughout is open until run A has more events.

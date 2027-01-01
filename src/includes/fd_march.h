@@ -77,7 +77,7 @@ struct fd_sys {
   /* cumulative kernels per k (cached) */
   int nops;
   struct fd_ops ops[16];
-  /* M6: uniformly partitioned convolution over the lag axis (conv = 1).
+  /* M6: uniformly partitioned convolution over the lag axis (conv = 2: with the direct sum for long substeps; 0: off).
      Lags lag0..D are summed directly from the ring; lags D+1..L in
      partitions of B lags by overlap-save FFTs of length F = 2B along time,
      per spatial mode, once per block of B output times. */

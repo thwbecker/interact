@@ -242,6 +242,11 @@ Development and diagnostics (examples; the full list is in `rsf_solve -h`):
 - `-fd_et <f>` (1.0) collocation offset of the first-order scheme (1 end of step; about 2
   is the Peirce-Siebrits scheme, halves grid-scale noise at a 0.5 percent cost in
   accuracy).
+- `-fd_nk <0|1>` (0) 3-D: long steps (`-fd_kmax3 1`) by Newton-Krylov (experimental).
+- `-fd_strips <0|1>` (0) 3-D half space, several planes: 1 uses one surface strip per fault in every case. By default vertical
+  strike-slip planes use free-surface images, other planes one common virtual surface if they share a strike and strips if not.
+- `fd3d_test` only, test `h6strike`: `-fd3d_h6_junction <0|1|2>` (0) geometry of the two faults (1: fault 1 starts at the
+  end of fault 0's trace, a corner; 2: a branch), `-fd3d_h6_gap <m>` distance of fault 1 from that junction.
 - `-fd_poly_full`, `-fd_force_dense`, `-fd_ct_explicit`, `-fd_mpi_allrows`,
   `-fd_table_hash`, `-fd_profile`, `-fd_verbose`, `-fd_debug`.
 

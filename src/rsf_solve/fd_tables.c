@@ -459,9 +459,6 @@ static int hp_last(const double *os, const double *on, const double *ks, const d
   return -1;
 }
 
-/* the dense pair of two segments of any geometry (fd_tables.h), built entry by entry (poly_entry:
-   rotated closed-form kernels), with the half-plane reflected part added (hp_reflected) and the lag
-   increments compressed (ct_compress_pair); only the rows r0 .. r1 of this MPI rank are filled */
 /* bytes for the reflected series of one block of receiver rows: a quarter of the physical memory
    (at least 1e9); rsf_solve divides it by the ranks on the machine (rsf_fd.c), -fd_hp_mem overrides */
 static double hp_block_bytes(void)
@@ -478,6 +475,9 @@ static double hp_block_bytes(void)
   return m;
 }
 
+/* the dense pair of two segments of any geometry (fd_tables.h), built entry by entry (poly_entry:
+   rotated closed-form kernels), with the half-plane reflected part added (hp_reflected, hp_add) and
+   the lag increments compressed (ct_entry); only the rows of this MPI rank (FD_MINE) are filled */
 struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd_segment *rcv, int mode,
     double dt, double et, double alpha, double beta, double rho, double tol, int lmax, int M, char *errmsg)
 {
@@ -548,7 +548,7 @@ struct fd_pair *fd_pair_build_poly(const struct fd_segment *src, const struct fd
   hr0 = 0;
   hr1 = nown;
   if(hp){
-    /* the reflected waves (fd_plan.md M10): window of three S times along the image paths */
+    /* the reflected waves (fd_plan.md M10): window of -fd_hpdwn_win S times along the image paths */
     dimg = 0.0;
     for(i = 0; i < nr; i++)                     /* all rows: the window independent of the MPI split */
       for(j = 0; j < ns; j++){

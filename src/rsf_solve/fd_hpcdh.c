@@ -608,7 +608,7 @@ static double cdh_lagrange(const int *ia, const double *y, int k0, int np_, int 
 /* one entry: the lag series (shear, normal) with the late tail from the static rates. Lags up to
    the last arrival over the segment (all rays) plus two are evaluated directly; after it the
    response is smooth and only anchors are evaluated, their spacing growing with the time since
-   the last arrival (CDH_SMOOTH of it, at most CDH_STRIDE lags; FD_HPCDH_EVERY=1 evaluates every
+   the last arrival (CDH_SMOOTH of it, at most CDH_STRIDE lags; -fd_hpcdh_every evaluates every
    lag), the lags between them by cubic interpolation */
 #define CDH_SMOOTH 0.1
 #define CDH_STRIDE 32
