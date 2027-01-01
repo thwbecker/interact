@@ -173,12 +173,12 @@ def write_cells(f, a):
 
 def write_stations(f, a):
     """cells (from 0) for rsf_solve -rsf_stations: cattania: loading point (first creeping cell), deepest velocity-weakening cell and
-    top cell; wuchen: one end and the centre"""
+    top cell; wuchen: both ends (the one that exceeds the event threshold first shows where a rupture starts)"""
     with open(os.path.join(a.out, "stations.in"), "w") as out:
         if a.model == "cattania":
             out.write("load %i\nvwbot %i\ntop 0\n" % (f.n_weak, f.n_weak - 1))
         else:
-            out.write("end 0\nmid %i\n" % (f.n_weak // 2))
+            out.write("end 0\nfar %i\n" % (f.n_weak - 1))
 
 
 def write_options(f, a):

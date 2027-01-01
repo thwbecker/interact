@@ -48,7 +48,7 @@ shift of the next two earthquakes for eps 1e-6, over the length of the cycle:
 | law | two | one | two_vs | one_vs |
 |---|---|---|---|---|
 | aging | 0.15 | 0.23 | 1e-7 | 4e-7 |
-| slip | 0.11 | 0.21 | 2e-7 | 6e-7 (disturbances in the last fifth of the cycle not finished) |
+| slip | 0.11 | 0.21 | 2e-7 | 6e-7 |
 
 So it is the creeping part that matters, not the number of loaded ends. Without it,
 disturbances from the first half of the cycle count most; at 0.8 of the
@@ -69,6 +69,44 @@ cycle and later the shift is 0.004 or less, since they have no time left to grow
 
 Why creep is slower next to a creeping part was not tested; the after-effects of the
 last rupture there are a possible cause.
+
+## Even rounding errors count without a creeping part
+
+`symmetry.py` computes the uniform fault of Wu & Chen (two, a/b 0.5, aging law) with a matrix
+that is exactly symmetric about the centre of the fault, and with known random relative errors in its entries. Time
+between full ruptures in years, 20 cells per hc, means of nine intervals:
+
+| errors | W/hc 22 | W/hc 31.5 |
+|---|---|---|
+| only half of the fault computed, no asymmetry possible | 0.749 | 0.86 |
+| none | 0.749 | 0.88 to 0.89 (two starts, single intervals 0.87 to 0.93) |
+| 1e-14 | 0.747 | 0.839 |
+| 1e-12 | 0.728 | 0.789 |
+| 1e-10 | 0.694 | - |
+| 1e-8 | 0.614 | 0.644 |
+| 1e-6 | 0.541 | - |
+| `rsf_solve`, dense matrix, 5dp 1e-10, six starts | 0.7467 | 0.8197 |
+| Wu & Chen (2014) | - | 0.89 |
+
+- The recurrence time has no limit that better time steps reach: it is set by the errors in the matrix,
+  through their logarithm. Without them it is that of the paper.
+- With 50 cells per hc and no errors it is 0.748 at W/hc 22, as with 20 (0.749).
+- In `rsf_solve` all six starts give the same end of the fault as the starting point of all later ruptures. With the start
+  mirrored, only the first rupture changes its end (`../hmat_test/mirror.sh`): the errors choose the end, not the start.
+- Small errors therefore do not average out here, as they are the same in each cycle.
+
+Larger faults, 16 to 20 events from the start (F full, p partial rupture), same test:
+
+| errors | W/hc 42 | W/hc 50 | W/hc 63 |
+|---|---|---|---|
+| none | 0.91, F only | 0.93, F only | FFFppFFFFFppppFFFFFF; other start FFFFFFFppFFFFFFFFFFF |
+| 1e-14 | 0.86, F only | 0.86, F only | FFFppppFFppppFppppFF |
+| 1e-10 | - | - | FppFppFppFppFppFppFp |
+| `rsf_solve`, 5dp 1e-10 | 0.854, F only | 0.852, F only | running |
+
+At 63 partial ruptures are rarer the smaller the errors: 13 of 20 events with 1e-10, 12 with 1e-14, 6 and 2 without. Errors of the
+time steps (tolerance 1e-10) and rounding in the sums remain, so that it is open whether there are any without errors. Wu & Chen show
+full ruptures only up to W/hc 66 at this a/b.
 
 ## Schemes and tolerances
 

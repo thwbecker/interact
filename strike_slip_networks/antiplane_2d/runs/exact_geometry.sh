@@ -1,8 +1,16 @@
 #!/bin/bash
 #
-# exact_geometry.sh top cores ranks run ...: repeat runs with the cells of geom.in given to all digits, everything else as in the run (friction,
+# exact_geometry.sh [-o options] top cores ranks run ...: repeat runs with the cells of geom.in given to all digits, everything else as in the run (friction,
 # start, options, length), in top/<run>. Until 2026-12-30 gen_antiplane.py wrote 9 digits, which leaves gaps between the cells
 #
+#   -o options   further options of rsf_solve in one argument, e.g. -o "-ts_rk_type 3bs -rtol 1e-5" for the time steps of the runs before 2026-12-31
+#
+options=""
+if [ "$1" = -o ]; then
+    options=$2
+    shift 2
+fi
+export options
 top=$1 cores=$2 ranks=$3
 shift 3
 . "$(dirname "$0")/common.sh"
@@ -29,7 +37,7 @@ with open(sys.argv[2], "w") as f:
 PY
     # number of recurrence estimates of the old run
     run_case $new $(awk -v t="$(awk '!/#/ {t = $3} END {print t}' $old/rsf_monitor.dat)" \
-        '{for (i = 1; i < NF; i++) if ($i == "t_est_yr") {print t / $(i + 1); exit}}' $old/params.txt) $2 < /dev/null
+        '{for (i = 1; i < NF; i++) if ($i == "t_est_yr") {print t / $(i + 1); exit}}' $old/params.txt) $2 $options < /dev/null
 }
 export -f repeat
 printf '%s\n' "$@" | xargs -P $((cores / ranks)) -I{} bash -c 'repeat "$@"' _ $top $ranks {}
