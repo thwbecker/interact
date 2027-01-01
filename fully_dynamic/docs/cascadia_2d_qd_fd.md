@@ -308,10 +308,13 @@ Other start states and gaps, FD at 125 m from QD states, one megathrust event an
 | B, 0.25 km | 9293 yr | 25.4 / 15.4 | 4.3 / 0 | 6.6 / 0 | -0.40 / -0.09 |
 | s5739, 0.25 km | 5749 yr | 21.3 / 12.8 | 4.0 / 0 | 3.5 / 0 | -0.16 / -0.04 |
 | s9436, 0.5 km | 9446 yr | 21.4 / 12.9 | 3.6 / 0 | 5.6 / 0 | -0.34 / -0.06 |
+| s9535, 0.125 km | 9545 yr | 23.5 / 15.9 | 0.001 / 0 | 0.000 / 0 | -0.20 / -0.11 |
 
 Run A (the history of FD itself), first four events: event 1 (17.9 yr) 21.2 / 5.4 / 4.4 / -0.002 m, event 2 (866 yr) 21.4 / 0.016 / 0.002 / -0.005 m, event 3 (1671 yr) 19.8 / 0.006 / 0.000 / -0.014 m: in events 2 and 3 the splays do NOT break, nor by themselves up to 2469 yr. QD does not break them in this period either: 0.003 m at most in its events 2 to 12 (550 to 5749 yr), the first earthquake of a splay by itself is at 5822 yr. So up to 2469 yr both agree on quiet splays after event 1; the difference, if there is one in cycles, can only come later.
 Event 4 of run A (2469 yr): 21.0 / 0.001 / 0.000 / -0.025 m, no splay rupture either.
 FD from the QD state at 1581 yr (s1581, done 2027-01-01) does break both, at about the same model time at which run A does not (event 3, 1671 yr): so it is the stress on the splays, left by the earlier events, and not the time, that differs. Mean of shear over normal stress about 10 yr before the event, splay 1 / 2:
 QD at 1582 yr 0.40 / 0.54 (breaks in FD); run A before events 2, 3, 4: 0.19 / 0.37, 0.23 / 0.41, 0.27 / 0.43 (do not break), rising from event to event. Consistent with FD events unloading the splays more; that the stress level alone decides is not tested.
-So the four cases above show what FD does to splays loaded by a QD history;
+s9535 (gap 0.125 km, one element; 2027-01-01, phase finished, years after it running) does NOT break the splays, although it starts from a QD state too, with a stress ratio of 0.50 / 0.52 (splay_stress.py), higher on splay 1 than in s1581 (0.40 / 0.54), which breaks both.
+So neither a QD start state nor the mean stress ratio decides by itself. What does is open: the gap, the stress along the splays and near the roots, and the element size (the gap is one element here) are not separated by these runs.
+The five cases above show what FD does to splays loaded by a QD history, four times with and once without splay rupture;
 whether, and how often, splays break within a sequence that is FD throughout is open until run A has more events.
