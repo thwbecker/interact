@@ -272,14 +272,14 @@ void eval_2dsegment_plane_stress(double *, struct flt *, double *, double *, dou
 void eval_2dsegment_plane_strain_basic(double *, struct flt *, double *, double *, double [3][3], int *, struct el_par);
 void eval_2dsegment_plane_stress_basic(double *, struct flt *, double *, double *, double [3][3], int *, struct el_par);
 void get_2dseg_geo(double *, double, double *, double *, double *, double *, double *, double *, double *, double *, double *, int *);
-void get_2dseg_ffac(double *, double *, double *, double *, double *, double *, double, double, double, double, double, double, double, double, double, double, double *);
+void get_2dseg_ffac(double *, double *, double *, double *, double *, double *, double, double, double, double, double, double, double *);
 void get_2dseg_disp(double *, double *, double *, double, double, double, double, double, double);
 void get_2dseg_stress(double [3][3], double *, double *, double, double, double, double, struct el_par);
 void eval_2dsegment_plane_strain_tdd(double *, struct flt *, double *, double *, double [3][3], int, int *, unsigned char, struct el_par);
 void eval_2dsegment_antiplane(double *, struct flt *, double *, double *, double [3][3], int, int *, unsigned char, struct el_par);
 void eval_2dsegment_antiplane_basic(double *, struct flt *, double *, double *, double [3][3], int, int *, struct el_par);
 void get_2dseg_antiplane_terms(double *, struct flt *, double *, double *, int *);
-void get_2dseg_antiplane_ffac(double *, double *, double *, double, double, double, double, double, double *);
+void get_2dseg_antiplane_ffac(double *, double *, double *, double, double, double, double, double, double, double *);
 /* src/green/eval_iquad.c */
 void eval_iquad(double *, struct flt *, double *, double *, double [3][3], int *, unsigned char, struct el_par);
 /* src/green/eval_okada.c */

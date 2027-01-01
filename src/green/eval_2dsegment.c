@@ -87,8 +87,7 @@ void eval_2dsegment_plane_strain(COMP_PRECISION *x,
     set_stress_and_disp_nan(sm_global,u_global,mode);
   }else{
     // get f factors
-    get_2dseg_ffac(&f2,&f3,&f4,&f5,&f6,&f7,c1,c2,c12,c22,c3,c4,
-		   c32,c42,pfac1,y2,x_local);
+    get_2dseg_ffac(&f2,&f3,&f4,&f5,&f6,&f7,fault->l,c1,c2,c3,c4,pfac1,x_local);
     // displacements
     get_2dseg_disp(u,disp,x_local,f2,f3,f4,f5,pfac2,pfac3);
     //
@@ -160,8 +159,8 @@ void eval_2dsegment_plane_stress(COMP_PRECISION *x,struct flt *fault,
 #endif
     set_stress_and_disp_nan(sm_global,u_global,mode);
   }else{
-    get_2dseg_ffac(&f2,&f3,&f4,&f5,&f6,&f7,c1,c2,c12,c22,
-		   c3,c4,c32,c42,pfac1,y2,x_local);
+    get_2dseg_ffac(&f2,&f3,&f4,&f5,&f6,&f7,fault->l,c1,c2,
+		   c3,c4,pfac1,x_local);
     get_2dseg_disp(u,disp,x_local,f2,f3,f4,f5,pfac2,pfac3);
     get_2dseg_stress(sm_local,disp,x_local,f4,f5,f6,f7,elastic);
     // no shear stresses with z 
@@ -226,8 +225,7 @@ void eval_2dsegment_plane_strain_basic(COMP_PRECISION *x,
 #endif
     set_stress_and_disp_nan(sm_global,u_global,GC_DISP_AND_STRESS);
   }else{
-    get_2dseg_ffac(&f2,&f3,&f4,&f5,&f6,&f7,c1,c2,c12,c22,c3,c4,
-		   c32,c42,pfac1,y2,x);
+    get_2dseg_ffac(&f2,&f3,&f4,&f5,&f6,&f7,fault->l,c1,c2,c3,c4,pfac1,x);
     get_2dseg_disp(u_global,disp,x,f2,f3,f4,f5,pfac0,pfac3);
     get_2dseg_stress(sm_global,disp,x,f4,f5,f6,f7,elastic);
     sm_global[INT_X][INT_Z] = sm_global[INT_Z][INT_X] = sm_global[INT_Z][INT_Y] =
@@ -278,8 +276,8 @@ void eval_2dsegment_plane_stress_basic(COMP_PRECISION *x,
 #endif
     set_stress_and_disp_nan(sm_global,u_global,GC_DISP_AND_STRESS);
   }else{
-    get_2dseg_ffac(&f2,&f3,&f4,&f5,&f6,&f7,c1,c2,c12,c22,
-		   c3,c4,c32,c42,pfac1,y2,x);
+    get_2dseg_ffac(&f2,&f3,&f4,&f5,&f6,&f7,fault->l,c1,c2,
+		   c3,c4,pfac1,x);
     get_2dseg_disp(u_global,disp,x,f2,f3,f4,f5,pfac2,pfac3);
     get_2dseg_stress(sm_global,disp,x,f4,f5,f6,f7,elastic);
     sm_global[INT_X][INT_Z] = sm_global[INT_Z][INT_X] =
@@ -327,7 +325,21 @@ void get_2dseg_geo(COMP_PRECISION *x,COMP_PRECISION l,
 /*
    calculate F factors, see Crouch & starfield, p.58 and 91
 
+   f2 and f4 to f7 are differences between the contributions of the two
+   tips, 1/(z-l) and 1/(z+l) with z = x + i y, which nearly cancel for
+   distant points: evaluated as written in C & S the relative rounding
+   error grows as the distance over the length, 1e-13 for a fault with
+   1000 cells. here, the difference is taken analytically, which leaves a
+   product
 
+     f5 - i f4 = 2 l / P,     f6 - i f7 = 4 l z / P^2,     P = (z-l)(z+l)
+
+   l is the half length of the segment, c1 to c4 are from get_2dseg_geo
+
+   f3 is problematic for y = 0 and x = l, see C & S, p. 51
+     lim(atan(y/(x-l)) - atan(y/(x+l)) =  0  for |x| > l, y = 0
+                                       =  pi for |x| < l, y = 0+
+                                       = -pi for |x| < l, y = 0-
    TO DO: make sure that the atan2 works the same on all
    platforms
 
@@ -335,27 +347,24 @@ void get_2dseg_geo(COMP_PRECISION *x,COMP_PRECISION l,
 void get_2dseg_ffac(COMP_PRECISION *f2,  COMP_PRECISION *f3,
 		    COMP_PRECISION *f4,  COMP_PRECISION *f5,
 		    COMP_PRECISION *f6,  COMP_PRECISION *f7,
+		    COMP_PRECISION l,
 		    COMP_PRECISION c1,   COMP_PRECISION c2,
-		    COMP_PRECISION c12,  COMP_PRECISION c22,
 		    COMP_PRECISION c3,   COMP_PRECISION c4,
-		    COMP_PRECISION c32,  COMP_PRECISION c42,
-		    COMP_PRECISION pfac1,COMP_PRECISION y2,
-		    COMP_PRECISION *x)
+		    COMP_PRECISION pfac1,COMP_PRECISION *x)
 {
-  *f2 =  0.5*(log(c3)              -              log(c4))/pfac1;
-  // this is problematic for y=0 and x=a, see c & S, p. 51
-  //
-  // lim(atan(y/(x-a)) - atan(y/(x+a)) =  0  for |x|>a, y=0
-  //                                   =  pi for |x|<a y=0+
-  //                                   = -pi for |x|<a,y=0-
-  //
-  *f3 =     -(atan2(x[INT_Y],c1)       -       atan2(x[INT_Y],c2))/pfac1;
-  *f4 =      (x[INT_Y]/c3              -              x[INT_Y]/c4)/pfac1;
-  *f5 =      (        c1/c3        -                c2/c4)/pfac1;
-  *f6 =      ((c12 - y2)/c32       -         (c22-y2)/c42)/pfac1;
-  *f7 =      2.0*x[INT_Y]*(c1/c32-                     c2/c42)/pfac1;
+  COMP_PRECISION sr,si;
+  get_2dseg_antiplane_ffac(f3,f4,f5,l,c1,c2,c3,c4,pfac1,x);
+  /* log(c3/c4)/2 with c4 - c3 = 4 x l, and always a positive argument */
+  if(x[INT_X] > 0)
+    *f2 = -0.5 * log1p( 4.0 * x[INT_X] * l / c3) / pfac1;
+  else
+    *f2 =  0.5 * log1p(-4.0 * x[INT_X] * l / c4) / pfac1;
+  /* s = (f5 - i f4)^2 / l, f6 - i f7 = s z */
+  sr = ((*f5) * (*f5) - (*f4) * (*f4)) * pfac1 / l;
+  si = -2.0 * (*f4) * (*f5) * pfac1 / l;
+  *f6 =    x[INT_X] * sr - x[INT_Y] * si;
+  *f7 = - (x[INT_X] * si + x[INT_Y] * sr);
 }
-		   
 /*
   
 assign part of the displacements, u[INT_Z] depends on approximation
@@ -651,7 +660,7 @@ void eval_2dsegment_antiplane_basic(COMP_PRECISION *x,
     set_stress_and_disp_nan(sm_global,u_global,GC_DISP_AND_STRESS);
     return;
   }
-  get_2dseg_antiplane_ffac(&f3,&f4,&f5,c1,c2,c3,c4,pfac1,x);
+  get_2dseg_antiplane_ffac(&f3,&f4,&f5,fault->l,c1,c2,c3,c4,pfac1,x);
   if(ihalf){
     /* 
        for a segment at the origin with alpha = 0, the local and
@@ -665,7 +674,7 @@ void eval_2dsegment_antiplane_basic(COMP_PRECISION *x,
       set_stress_and_disp_nan(sm_global,u_global,GC_DISP_AND_STRESS);
       return;
     }
-    get_2dseg_antiplane_ffac(&f3i,&f4i,&f5i,c1,c2,c3,c4,pfac1,xm);
+    get_2dseg_antiplane_ffac(&f3i,&f4i,&f5i,fault->l,c1,c2,c3,c4,pfac1,xm);
     f3 += f3i;
     f4 += f4i;
     f5 -= f5i;			/* sign flip for the y derivative */
@@ -722,7 +731,7 @@ void get_2dseg_antiplane_terms(COMP_PRECISION *dx,
 #endif
     return;
   }
-  get_2dseg_antiplane_ffac(&f3,&f4,&f5,c1,c2,c3,c4,2.0*PI,x_local);
+  get_2dseg_antiplane_ffac(&f3,&f4,&f5,fault->l,c1,c2,c3,c4,2.0*PI,x_local);
   *uz = f3;
   grad_local[INT_X] =   f4;
   grad_local[INT_Y] = - f5;
@@ -749,12 +758,15 @@ void get_2dseg_antiplane_terms(COMP_PRECISION *dx,
 
 */
 void get_2dseg_antiplane_ffac(COMP_PRECISION *f3, COMP_PRECISION *f4,
-			      COMP_PRECISION *f5,
+			      COMP_PRECISION *f5,COMP_PRECISION l,
 			      COMP_PRECISION c1, COMP_PRECISION c2,
 			      COMP_PRECISION c3, COMP_PRECISION c4,
 			      COMP_PRECISION pfac1,COMP_PRECISION *x)
 {
+  COMP_PRECISION fac;
   *f3 =    -(atan2(x[INT_Y],c1)  -  atan2(x[INT_Y],c2))/pfac1;
-  *f4 =     (x[INT_Y]/c3         -         x[INT_Y]/c4)/pfac1;
-  *f5 =     (        c1/c3       -               c2/c4)/pfac1;
+  /* y/c3 - y/c4 and c1/c3 - c2/c4 as products, see get_2dseg_ffac */
+  fac = 2.0 * l / (c3 * c4) / pfac1;
+  *f4 =     fac * 2.0 * x[INT_X] * x[INT_Y];
+  *f5 =     fac * (c1 * c2 - x[INT_Y] * x[INT_Y]);
 }

@@ -25,6 +25,8 @@ choice of the matrix is in [../../../test_hmatrix/README.md](../../../test_hmatr
    point follows from the mechanism, it was not tested.)
 7. **Compare schemes, not only tolerances.** With `3bs` alone 1e-5 looked regular,
    and 1e-7 was worse than 1e-5.
+8. **Cells whose size has few binary digits** (`gen_antiplane.py` does this), so that distances are exact. Needed for uniform
+   faults without creeping parts only, as far as tested.
 
 ## Faults
 
@@ -94,6 +96,52 @@ between full ruptures in years, 20 cells per hc, means of nine intervals:
 - In `rsf_solve` all six starts give the same end of the fault as the starting point of all later ruptures. With the start
   mirrored, only the first rupture changes its end (`../hmat_test/mirror.sh`): the errors choose the end, not the start.
 - Small errors therefore do not average out here, as they are the same in each cycle.
+
+### Where the errors in the matrix of `rsf_solve` come from
+
+They were 8e-14 (rms, relative) at W/hc 63 with 1260 cells, 500 times the rounding error of a number, for two reasons:
+
+| cause | relative error | largest for | remedy |
+|---|---|---|---|
+| positions of up to 300 m are rounded, distances are differences of them | 1.5e-13 | the next cells | `gen_antiplane.py` rounds the cell size to 26 binary digits (1e-8): all positions and distances are exact |
+| the kernel was the difference of two nearly equal terms, 1/(d - l) - 1/(d + l) | 1.4e-13, grows with d | far cells | `src/green/eval_2dsegment.c` takes the difference analytically, also for plane strain and plane stress |
+
+With both the error is 1.7e-16 and the matrix exactly symmetric. Only the first matters for this fault: the stress from the wrong
+coordinates is 2.4e-10 a sigma (W/hc 63), with exact ones 2e-13 to 3e-13 with either kernel, as the far entries are small.
+`rsf_solve`, W/hc 31.5, 5dp 1e-10 (`../hmat_test/rounding.sh`), mean time between ruptures [yr]:
+
+| kernel | coordinates rounded | exact |
+|---|---|---|
+| old | 0.820 | 0.884 |
+| new | 0.820 | 0.885 |
+
+So `rsf_solve` gives the 0.89 of the paper, and of `symmetry.py` without errors, within its scatter from cycle to cycle (0.02); with 1e-12 it is
+0.877. With the origin in the centre of the fault, which makes the matrix symmetric but leaves the coordinates rounded, it is 0.832 (old kernel): the
+irregular errors count, not only the asymmetry. Runs at 50 and 63, also with 1e-12, are going. An H-matrix with a
+tolerance of 1e-9 or 1e-11 has larger errors than the coordinates, so that this fault needs the dense matrix. Runs made before 2027-01-01 have the
+rounded coordinates; with a creeping part errors of 1e-6 changed event times by less than 1e-6 cycles (a/b 0.5 tested).
+
+### How much errors grow, and why
+
+`amplification.py` follows an infinitely small disturbance through a cycle and compares it with the theory for a zone that creeps uniformly at
+v and is held at both ends (one state variable, aging law): disturbances grow if the zone is longer than (pi^2/4) hc = 2.5 hc, and a long zone by
+exp((b/a - 1) s/dc) while it slips s. Logarithm of the growth until 0.98 of the cycle (0.95 at 31.5), nothing fitted:
+
+| W/hc | slip at the plate rate in a cycle | longest zone / hc | computed | theory |
+|---|---|---|---|---|
+| 8.6 | 114 dc | 3.8 | 0.8 | 1.6 |
+| 12 | 155 dc | 5.1 | 4.2 | 5.9 |
+| 16 | 200 dc | 6.5 | 10.8 | 12.5 |
+| 22 | 262 dc | 8.3 | 21.4 | 23.4 |
+| 31.5 | 301 dc | 8.3 | 23.1 | 26.6 |
+| 63 | 323 dc | 8.4 | 24.6 | 30.1 |
+
+- Steady creep of a velocity-weakening zone is an unstable equilibrium. The fault stays close to it while it slips hundreds of dc, and each few
+  dc multiply a disturbance by e. That makes 5e10 at W/hc 63: 2.4e-10 a sigma from the coordinates becomes of order one when the
+  earthquake is due. Errors then decide when, and at which end, it starts.
+- It is a property of the equations, not of the solver: no scheme removes it, only smaller errors or real heterogeneity.
+- With a creeping part the earthquake starts when the zone is about 4 hc long, before much growth (table of `sensitivity.py` above).
+- Not tested: the growth for the slip law and for other a/b.
 
 Larger faults, 16 to 20 events from the start (F full, p partial rupture), same test:
 

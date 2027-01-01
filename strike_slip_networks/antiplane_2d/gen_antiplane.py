@@ -84,6 +84,13 @@ def arguments():
     return a
 
 
+def short(x):
+    """x to 26 binary digits (1e-8), so that all multiples of half a cell are exact, and with them the distances between cells. Otherwise the
+    rounding of the coordinates, 1e-13 of a cell, sets recurrence times and partial ruptures of uniform faults (accuracy/README.md)"""
+    mantissa, exponent = math.frexp(x)
+    return math.ldexp(round(mantissa * 2 ** 26), exponent - 26)
+
+
 class Fault:
     """friction, lengths and cells of the fault"""
 
@@ -115,7 +122,8 @@ class Fault:
             self.two_state_variables(a.rho, a.b2_b1)
         self.ds = self.cell_size(a)
         self.n_weak = max(2, int(math.ceil(self.W / self.ds)))
-        self.ds = self.W / self.n_weak
+        self.ds = short(self.W / self.n_weak)
+        self.W = self.n_weak * self.ds
         self.n_creep = 0 if a.model == "wuchen" else int(math.ceil(a.vs_W * self.W / (self.ds * a.vs_cell)))
         # rough recurrence estimate [yr] for the run length: stress drop of a few (b - a) sigma over the fault, slip ~ dtau W/G, at vpl
         self.t_est = 20.0 * (self.b - self.a) * SIGMA * self.W / self.G / self.vpl / YR
