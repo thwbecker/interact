@@ -125,12 +125,13 @@ of the whole run after the start):
 | 50 | exact | 1e-10 | 40 of 40 | 0.931 |
 | 50 | exact | 1e-12 | 39 of 39 | 0.934 |
 | 63 | rounded | 1e-10 | 36 of 110 | 1.34 |
+| 63 | rounded | 1e-12 | 33 of 102 | 1.31 |
 | 63 | rounded, origin in the centre, old kernel | 1e-10 | 24 of 113 | 2.09 |
 | 63 | exact, old kernel | 1e-10 | 46 of 56 | 1.01 |
 | 63 | exact | 1e-10 | 45 of 57 | 1.04 |
 | 63 | exact | 1e-12, two starts | 49 of 49, both | 0.940 |
 
-At 63 exact coordinates are not enough with 1e-10; rounded ones with 1e-12 were not run yet; `symmetry.py` has only full ruptures there too, every 0.955 yr. An H-matrix with a
+At 63 both are needed: exact coordinates with 1e-10 and rounded ones with 1e-12 still give partial ruptures; `symmetry.py` has only full ruptures there too, every 0.955 yr. An H-matrix with a
 tolerance of 1e-9 or 1e-11 has larger errors than the coordinates, so that this fault needs the dense matrix. Runs made before 2027-01-01 have the
 rounded coordinates; with a creeping part errors of 1e-6 changed event times by less than 1e-6 cycles (a/b 0.5 tested).
 
@@ -184,6 +185,33 @@ who show full ruptures only up to W/hc 66 at this a/b. Both ends start ruptures,
 
 Cells of hc/40 (20 events, one start each) give full ruptures only as well. The time still changes with the tolerance and with the cells.
 
+### Why `rsf_solve` and `symmetry.py` differ by 2 to 3 percent
+
+Model D of Wu & Chen (a 0.001, b 0.004), W/hc 31.5, 5dp or DOP853, tolerance 1e-10 to 1e-13; means of 42 to 46 intervals, standard error 0.001 yr
+or less (`../hmat_test/solvers.sh`, `../hmat_test/solvers/cause/`, not in git). At W/hc 8.6 both agree to seven digits.
+
+| stress and state stored | loading K vpl | `rsf_solve` [yr] | `symmetry.py` with the same [yr] |
+|---|---|---|---|
+| full, tau and psi (as in `rsf_solve`), f0 0.1 / 0.3 / 0.55 | rounded, constant | 0.492 / 0.490 / 0.486 | 0.497 / 0.492 / 0.487 (loading not constant) |
+| as differences tau - f0 sigma, psi - f0; f0 0.1, 0.3, 0.55 | rounded, constant | 0.495 to 0.497 | 0.495, 0.496 |
+| as differences | sum in higher precision | 0.503 to 0.505 | 0.505, 0.506 |
+| as differences | K (v - vpl) | - | 0.502, 0.503 |
+
+- The equations, the matrix (the same to 2e-16, exactly symmetric) and the time stepping method (5dp or 8th order) are not the cause. The
+  rates of `rsf_solve` are as exact as those of `symmetry.py`, compared with higher precision.
+- Stress and state contain f0, which has no effect on slip at constant normal stress but is f0/a = 300 in ln v here: the rounding of the stored
+  numbers and a tolerance relative to them allow larger errors in ln v. Therefore the time depends on f0.
+- The loading is computed once. Its rounding error, at most 4e-15 of 17 Pa/s, is the same in each cycle: it makes almost all ruptures start at the
+  same end, and 0.01 yr earlier. Without it the end changes irregularly.
+- None of these times is known to be the exact one. If the digits lost in each step are carried over (5dp, `symmetry.py`), it is 0.510 and 0.521 yr
+  with full variables (f0 0.3 and 0.1) and 0.504 and 0.505 yr with differences (two starts, scatter between cycles 0.002 instead of 0.008 yr);
+  5dp with differences and without this 0.506 and 0.508. So the remaining rounding errors change the time by up to 4 percent, and
+  not always towards longer times when one of them is removed. Why full variables give the longest times then is open.
+- At W/hc 63 (model A, b/a 2, two starts, 44 or 45 intervals each, standard error 0.002 to 0.003) `rsf_solve` gives 0.940 yr for both as it is (1e-12) and
+  0.960 and 0.964 with differences (tolerance 1e-11 in ln v, loading still rounded), `symmetry.py` 0.955. All 48 ruptures of both runs are full, and
+  the starting end changes irregularly. The runs with differences took 3.7 and 4.9 hours instead of 51 and 53 minutes; the tolerance is stricter, and the load of the host was not the same.
+- `rsf_solve` was changed in a copy only and stays as it is: nothing in it is wrong, and the times of such faults are quoted to a few percent. Whether this matters for other faults has not been tested with these changes.
+
 Larger faults without matrix errors, b/a 2, 1e-12, hc/20 with 30 events and hc/40 with 12 to 24 (`symmetry_90.log`, `symmetry_onset.log`, `symmetry_models.log`):
 
 | W/hc | whole fault | half, mirrored | `rsf_solve`, six starts |
@@ -208,7 +236,7 @@ Larger faults without matrix errors, b/a 2, 1e-12, hc/20 with 30 events and hc/4
 
 | model | W/hc | whole fault | half, mirrored | paper |
 |---|---|---|---|---|
-| B | 83.8 | irregular, 16 and 20 full of 30 (two starts) | running | F only |
+| B | 83.8 | irregular, 16 and 20 full of 30 (two starts) | F only, 1.24 yr | F only |
 | B | 125.7 | Fpp (24 events), 2.32 yr | - | one full, two partial |
 | E | 42.7 | F only (two starts, and hc/40), 0.61 yr; with 1e-10 11 of 30 partial | F only | F only |
 | E | 60 | Fpp, 1.19 yr | - | one full, two partial |
@@ -223,7 +251,8 @@ Larger faults without matrix errors, b/a 2, 1e-12, hc/20 with 30 events and hc/4
   depend neither on the tolerance nor on the cells. Why the paper has none is open.
 - Onset of partial ruptures of the whole fault in W/h* = (W/hc)(1 - a/b): 32.5 to 33.5 at b/a 2, 28.5 to 30 at b/a 3 (b 0.016), 24 to 27 at b/a 4; the
   paper draws one curve at 33. So it is not at one value of W/h*.
-- B at 83.8 with 1e-13 and hc/40, at 63 and 70, and b/a 1.27 (a 0.015, b 0.019 of model C, sigma and dc as here) at 112 are going: `symmetry_b.log`.
+- B at 83.8 is irregular with 1e-13 (two starts) and with hc/40 too; at 63 and 70 F only, 1.19 yr. b/a 1.27 (a 0.015, b 0.019 of model C, sigma and dc
+  as here) at 112: F only, 2.08 yr, as in the paper (`symmetry_b.log`).
 
 Full is a rupture of at least 0.9 W. At 63 the lengths of the `rsf_solve` runs are spread from 0.8 W to W, so that the number of events per
 full rupture depends on this limit: 1.7 to 2.0 with 0.5 W, 3.2 to 3.6 with 0.9 W, 4.2 to 5.0 with 0.95 W. At 50 and 90 it does not.

@@ -1,11 +1,13 @@
 """
-symmetry.py W/hc noise [seed] [cells per hc] [tolerance] [events] [a/b] [b]: recurrence time, kind of sequence (F full, p partial rupture)
+symmetry.py W/hc noise [seed] [cells per hc] [tolerance] [events] [a/b] [b] [f0]: recurrence time, kind of sequence (F full, p partial rupture)
 and starting end of the uniform fault of Wu & Chen ("two" in setups.py, aging law), with an exactly mirror-symmetric matrix and known errors
 in it: each entry times 1 + noise xi, xi uniform in -1..1. Without errors the ends are equivalent, so that the start decides which one breaks
 first. noise "half": only half of the fault is computed and mirrored, so that no asymmetry can develop: the limit without any error; two
 ruptures from both ends then count as one of twice the length. Independent solver as in sensitivity.py; default: tolerance 1e-10, ten
 events, a/b 0.5, b 0.016 (models of the paper with sigma 50 MPa and dc 0.1 mm: A 0.5 0.016, D 0.25 0.004, E 0.333333 0.003).
 Full: at least 0.9 of the cells were faster than 0.01 m/s, as in bench_wuchen.py; the recurrence time is that of the full ruptures.
+Errors are controlled in ln v and ln theta. With f0 > 0 they are instead allowed to be as large as those of rsf_solve, which controls stress and
+psi relative to their size: the tolerance times f0/a in ln v and times f0/b in ln theta.
 The lengths of all ruptures over W are printed too, as at W/hc 63 they are spread up to W and the count depends on the 0.9.
 """
 import sys
@@ -41,7 +43,9 @@ if half:
     m = n // 2                                              # an even number of cells
     K = K[:m, :m] + K[:m, :m - 1 - n:-1][:, :m]
     asig, bsig, ln, n = asig[:m], bsig[:m], ln[:m], m
-solver = DOP853(rate, 0.0, np.r_[ln, -ln], np.inf, rtol=TOL, atol=TOL, first_step=1.0, max_step=0.01 * YR)
+f0 = float(sys.argv[9]) if len(sys.argv) > 9 else 0.0
+rtol, atol = (TOL, TOL) if f0 == 0 else (3e-14, TOL * np.r_[f0 * SIGMA / asig, f0 * SIGMA / bsig])
+solver = DOP853(rate, 0.0, np.r_[ln, -ln], np.inf, rtol=rtol, atol=atol, first_step=1.0, max_step=0.01 * YR)
 onsets, last, ends, broken, moving, waiting = [], -1.0, "", [], False, False
 while len(onsets) < EVENTS or moving:
     solver.step()
@@ -64,5 +68,5 @@ while len(onsets) < EVENTS or moving:
         waiting = False
 length = np.array([b.mean() for b in broken])               # over W
 full = length >= 0.9
-print("W/hc %g a/b %g b %g c%g noise %s tol %g seed %i %s ends %s intervals %s" % (x, ab, b, n * (2 if half else 1) / x, sys.argv[2], TOL, seed, "".join("F" if f else "p" for f in full), ends,
+print("W/hc %g a/b %g b %g c%g noise %s tol %g f0 %g seed %i %s ends %s intervals %s" % (x, ab, b, n * (2 if half else 1) / x, sys.argv[2], TOL, f0, seed, "".join("F" if f else "p" for f in full), ends,
       np.diff(np.array(onsets)[full]).round(4)), "lengths", *["%.2f" % v for v in length], flush=True)
