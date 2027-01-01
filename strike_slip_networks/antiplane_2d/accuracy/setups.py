@@ -23,9 +23,11 @@ A_CREEP = 0.024                                             # a - b = 0.008 in t
 
 
 class Setup:
-    def __init__(self, name, x, cells=20):
+    def __init__(self, name, x, cells=20, a_over_b=A / B, b=B):
         weak = int(round(x * cells))
-        self.name, self.h, self.W = name, x * HC / weak, x * HC
+        a_weak = a_over_b * b
+        hc = 2 / np.pi * G * DC / ((b - a_weak) * SIGMA)
+        self.name, self.h, self.W = name, x * hc / weak, x * hc
         self.half_space = name.startswith("one")
         above = weak // 2 if name == "two_vs" else 0
         below = {"two": 0, "two_vs": weak // 2, "one": 0, "one_vs": weak}[name]
@@ -33,8 +35,8 @@ class Setup:
         self.weak = np.zeros(self.n, bool)
         self.weak[above:above + weak] = True
         self.z = (np.arange(self.n) + 0.5) * self.h         # depth, or distance from the end of the fault in the whole space
-        self.a = np.where(self.weak, A, A_CREEP)
-        self.b = np.full(self.n, B)
+        self.a = np.where(self.weak, a_weak, A_CREEP)
+        self.b = np.full(self.n, b)
 
     def kernel(self):
         """stress [Pa] at the cell centres for unit slip of each cell"""

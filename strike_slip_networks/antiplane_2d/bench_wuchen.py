@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 bench_wuchen.py [directory]: runs of runs/wuchen.sh (uniform antiplane fault in a whole space, aging law) against Wu & Chen (2014, JGR 119,
-4890): kind of sequence against their boundaries W/h* of 33 and 105 in Fig. 9, h* = hc/(1 - a/b), and recurrence time against the values in
-their text. Writes bench_wuchen.txt.
+4890): kind of sequence against the runs in their Fig. 9 and recurrence time against the values in their text. Writes bench_wuchen.txt.
+Only b/a 2 can be compared (their model A): the others have b 0.016 here and other values in the paper (accuracy/README.md).
 
 The fault has no free surface, so an event is a full rupture if at least 0.9 of the cells were faster than 0.01 m/s at some time during it.
 The column "between" gives the smallest length of a full and the largest of a partial rupture over W, which shows how sharp this is.
@@ -19,12 +19,9 @@ import antiplane as pa
 
 NAME = r"ab([\d.]+)_X([\d.]+)_c(\d+)_t([\de-]+)_s(\d+)a([\de.-]+)$"
 RECURRENCE = {(0.5, 8.6): 0.33, (0.5, 31.5): 0.89, (0.5, 105.0): 2.0}       # [yr], text of the paper, b/a 2; about 2 at 105
-PARTIAL, INTERMEDIATE = 33.0, 105.0
+# kind in Fig. 9 at b/a 2, read off the figure; its runs are at about 21 and 60 instead of 22 and 63, and there are none in between 60 and 105
+KIND = {8.6: "full", 22.0: "full", 31.5: "full", 42.0: "full", 50.0: "full", 63.0: "full", 105.0: "full + 2 partial"}
 LOG_V = -2.0                                                # event threshold, log10 m/s
-
-
-def published(x_star):
-    return "full" if x_star < PARTIAL else "full + 2 partial" if x_star < INTERMEDIATE else "more"
 
 
 def first_end(d, r):
@@ -60,7 +57,7 @@ def row(d):
     x_star = x * (1 - ab)
     text = "%5.2f %6g %6.1f  %3s %4s %-5s %4i %4i %6.2f  %s  %7.4f %7.4f %5s  %-17s %-32s %s" % (
         1 / ab, x, x_star, cells, seed, amp, len(full), full.sum(), pa.events_per_full(full), between, period, scatter,
-        paper or "-", published(x_star), ends[:32], pa.letters(r["full"])[:60])
+        paper or "-", KIND.get(x, "-") if round(ab, 3) == 0.5 else "-", ends[:32], pa.letters(r["full"])[:60])
     return (-ab, x, int(cells), float(amp), int(seed)), text
 
 

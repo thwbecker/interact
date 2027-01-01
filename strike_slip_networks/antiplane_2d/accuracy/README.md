@@ -102,11 +102,70 @@ Larger faults, 16 to 20 events from the start (F full, p partial rupture), same 
 | none | 0.91, F only | 0.93, F only | FFFppFFFFFppppFFFFFF; other start FFFFFFFppFFFFFFFFFFF |
 | 1e-14 | 0.86, F only | 0.86, F only | FFFppppFFppppFppppFF |
 | 1e-10 | - | - | FppFppFppFppFppFppFp |
-| `rsf_solve`, 5dp 1e-10 | 0.854, F only | 0.852, F only | running |
+| `rsf_solve`, 5dp 1e-10 | 0.854, F only | 0.852, F only | partial ruptures from all six starts, 58 to 65 of 85 to 90 events |
 
-At 63 partial ruptures are rarer the smaller the errors: 13 of 20 events with 1e-10, 12 with 1e-14, 6 and 2 without. Errors of the
-time steps (tolerance 1e-10) and rounding in the sums remain, so that it is open whether there are any without errors. Wu & Chen show
-full ruptures only up to W/hc 66 at this a/b.
+At 63, 30 events per run from several starts (the table has the first runs, 20 events):
+
+| errors | tolerance of the time steps | starts | partial ruptures |
+|---|---|---|---|
+| 1e-14 | 1e-10 | 2 | 20 of 30 in both |
+| none | 1e-10 | 4 | 6, 4, 1 and 2 of 30 |
+| none | 1e-12 | 3 | none |
+| half of the fault, mirrored | 1e-10 (2 starts), 1e-12 (1) | 3 | none |
+
+So the partial ruptures at 63 come from errors, of the matrix and of the time steps; without them the fault breaks as a whole, as in Wu & Chen,
+who show full ruptures only up to W/hc 66 at this a/b. Both ends start ruptures, in no fixed order. Time between ruptures [yr] without matrix errors:
+
+| | hc/20, 1e-10 | hc/20, 1e-12 | hc/40, 1e-12 |
+|---|---|---|---|
+| whole fault | 0.935 to 0.939 | 0.950 to 0.953 | 0.955 |
+| half of the fault, mirrored | 0.912 | 0.935 | 0.965 |
+
+Cells of hc/40 (20 events, one start each) give full ruptures only as well. The time still changes with the tolerance and with the cells.
+
+Larger faults without matrix errors, b/a 2, 1e-12, hc/20 with 30 events and hc/40 with 12 to 24 (`symmetry_90.log`, `symmetry_onset.log`, `symmetry_models.log`):
+
+| W/hc | whole fault | half, mirrored | `rsf_solve`, six starts |
+|---|---|---|---|
+| 50 | F only, 0.938 yr | - | F only, 0.852 yr |
+| 67, 70 | irregular: 10 and 14 full of 30 at 67, 10 and 8 at 70 (two starts each) | F only, 0.921 and 0.951 yr | - |
+| 75 | irregular: 8, 11 and 10 full ruptures of 30 (three starts), 10 of 30 with 1e-13, 7 of 20 with hc/40 | F only, 0.922 yr (two starts, 1e-13 too), 0.961 yr with hc/40 | - |
+| 80, 85 | irregular: 10 and 13 full of 30 (one start each) | F only, 0.947 and 0.941 yr | - |
+| 90 | Fpp without exception, three starts, 1.859 to 1.885 yr; 1e-10: 1.838; hc/40: 1.831 | Fp, 1.850 yr; hc/40: 1.839 | Fpp with few exceptions, 1.785 to 1.809 yr |
+| 105 | Fpp without exception, 1.904 yr | Fp, 1.888 yr | Fpp, 1.793 to 1.802 yr |
+
+- With the mirrored half, two ruptures of about W/3 from both ends happen at once and count as one partial rupture, so that Fp is the same cycle
+  as Fpp. One full and two partial ruptures at 90 and 105 do not come from errors.
+- At 75 the number of partial ruptures does not fall with the tolerance or the cell size, unlike at 63. They need a start that is not symmetric:
+  with the mirrored half both ends always break together and the fault breaks as a whole up to 85. So for the whole fault the partial
+  ruptures begin between 65 (F only, 0.959 yr) and 67, for the symmetric one between 85 and 90.
+- Wu & Chen show runs at b/a 2 up to about 60 (full ruptures from one side) and then at 105 (one full, two partial), Fig. 9. 75 and 90 are not in
+  the paper; their boundary W/h* 33 (66 here) is a curve between the two that they call rough.
+- Without matrix errors, 1e-12, hc/20, with the parameters of the paper for b/a 1.67 (model B, a 0.012, b 0.020; dc 0.1 mm here, which only scales
+  times and lengths), 3 (model E, a 0.001, b 0.003) and 4 (model D, a 0.001, b 0.004), against the points of its Fig. 9 (read off the figure,
+  about 2 percent), `symmetry_models.log`, `symmetry_edge.log`:
+
+| model | W/hc | whole fault | half, mirrored | paper |
+|---|---|---|---|---|
+| B | 83.8 | irregular, 16 and 20 full of 30 (two starts) | running | F only |
+| B | 125.7 | Fpp (24 events), 2.32 yr | - | one full, two partial |
+| E | 42.7 | F only (two starts, and hc/40), 0.61 yr; with 1e-10 11 of 30 partial | F only | F only |
+| E | 60 | Fpp, 1.19 yr | - | one full, two partial |
+| D | 31.5 | F only, 0.503 yr | - | F only |
+| D | 36 | irregular, 18 and 17 full of 30 (two starts) | - | - |
+| D | 40 | irregular, 15, 11 and 13 full of 30 (three starts), 13 of 30 with 1e-13, 12 of 24 with hc/40 | F only | F only |
+| D | 50 | Fpp, 0.970 yr | Fp, 0.963 yr | one full, two partial |
+
+- b/a 3 with b 0.016 (not in the paper): F only at 36 and 42.7; irregular at 45 from two starts, with 1e-13 and with hc/40; the mirrored half F only
+  at 45.
+- The two differences, B at 83.8 and D at 40, are the largest faults with full ruptures only in the paper at that b/a. At 40 the partial ruptures
+  depend neither on the tolerance nor on the cells. Why the paper has none is open.
+- Onset of partial ruptures of the whole fault in W/h* = (W/hc)(1 - a/b): 32.5 to 33.5 at b/a 2, 28.5 to 30 at b/a 3 (b 0.016), 24 to 27 at b/a 4; the
+  paper draws one curve at 33. So it is not at one value of W/h*.
+- B at 83.8 with 1e-13 and hc/40, at 63 and 70, and b/a 1.27 (a 0.015, b 0.019 of model C, sigma and dc as here) at 112 are going: `symmetry_b.log`.
+
+Full is a rupture of at least 0.9 W. At 63 the lengths of the `rsf_solve` runs are spread from 0.8 W to W, so that the number of events per
+full rupture depends on this limit: 1.7 to 2.0 with 0.5 W, 3.2 to 3.6 with 0.9 W, 4.2 to 5.0 with 0.95 W. At 50 and 90 it does not.
 
 ## Schemes and tolerances
 
