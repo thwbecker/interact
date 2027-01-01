@@ -1,3 +1,4 @@
+#include "fortran_constants.h"
 ! tdbench_driver.F90
 !
 ! Standalone micro-benchmark + accuracy harness for the triangular-dislocation
@@ -95,7 +96,7 @@ contains
     ! always kept below the free surface (z < 0)
     do i = 1, 32
        r   = 0.3d0 + 9.7d0 * dble(modulo(i*7, 17)) / 16.0d0
-       ang = 6.2831853071795862d0 * dble(modulo(i*5, 13)) / 13.0d0
+       ang = FORTRAN_TWOPI * dble(modulo(i*5, 13)) / 13.0d0
        pts(1,i) = c(1) + r * cos(ang)
        pts(2,i) = c(2) + r * sin(ang) * 0.8d0
        pts(3,i) = c(3) - r * 0.5d0 * abs(sin(ang*1.3d0)) - 0.05d0

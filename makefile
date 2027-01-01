@@ -377,7 +377,7 @@ VE_OBJS = $(ODIR)/prony_kernel.o
 # include dependencies for all source codes
 #
 GEN_P_INC = src/includes/interact.h src/includes/precision_single.h \
-	src/includes/precision_double.h \
+	src/includes/precision_double.h src/includes/fortran_constants.h \
 	src/includes/structures.h src/includes/macros.h \
 	src/includes/auto_proto.h src/includes/auto_proto.sgl.h \
 	src/includes/fortran_proto.h src/includes/rsf.h \

@@ -3,6 +3,7 @@ c     this routine uses double precision for all computations
 c      
 c however, this cannot be too greedy for the nodal line checks
 #define EPS_DC3D_PREC 1.0D-8
+#include "fortran_constants.h"
 c
 c
 c     This routine is based on the original source code as 
@@ -188,7 +189,7 @@ C
      *           UY,VY,WY,UZ,VZ,WZ                                      
 !$OMP THREADPRIVATE(/C1/)
       DATA F0,F1,F3/0.D0,1.D0,3.D0/                                     
-      DATA PI2/6.283185307179586D0/                                     
+      DATA PI2/FORTRAN_TWOPI/
 C-----                                                                  
       DO 111  I=1,12                                                    
       U(I)=F0
@@ -322,7 +323,7 @@ C
 !$OMP THREADPRIVATE(/C1/)
       DATA F0,F1,F2,F3,F4,F5,F8,F9                                      
      *        /0.D0,1.D0,2.D0,3.D0,4.D0,5.D0,8.D0,9.D0/                 
-      DATA PI2/6.283185307179586D0/                                     
+      DATA PI2/FORTRAN_TWOPI/
 C-----                                                                  
       C=D+Z                                                             
       RD=R+D                                                            
@@ -471,7 +472,7 @@ C
 !$OMP THREADPRIVATE(/C1/)
       DATA F0,F1,F2,F3,F5,F7,F10,F15                                    
      *        /0.D0,1.D0,2.D0,3.D0,5.D0,7.D0,10.D0,15.D0/               
-      DATA PI2/6.283185307179586D0/                                     
+      DATA PI2/FORTRAN_TWOPI/
 C-----                                                                  
       C=D+Z                                                             
       Q2=Q*Q                                                            
@@ -642,7 +643,7 @@ C*****   IRET        : RETURN CODE  ( =0....NORMAL,   =1....SINGULAR )
 C                                                                       
       COMMON /C0/DUMMY(5),SD,CD,dummy2(5)
 !$OMP THREADPRIVATE(/C0/)
-      DIMENSION  XI(2),ET(2),KXI(2),KET(2)                              
+      DIMENSION  XI(2),ET(2)
       DIMENSION  U(12),DU(12),DUA(12),DUB(12),DUC(12)                   
       DATA  F0,EPS/ 0.D0, EPS_DC3D_PREC /                                       
 C-----                                                                  
@@ -698,27 +699,15 @@ C----- ON FAULT EDGE
      *     .AND.(    (XI(1)*XI(2).LE.F0 .AND. ET(1)*ET(2).EQ.F0)          
      *     .OR.(ET(1)*ET(2).LE.F0 .AND. XI(1)*XI(2).EQ.F0) ))       
      *     GO TO 99                                                       
-C-----ON NEGATIVE EXTENSION OF FAULT EDGE                              
-      KXI(1)=0                                                          
-      KXI(2)=0                                                          
-      KET(1)=0                                                          
-      KET(2)=0                                                          
-c     changed this, th
-      tmpd1=XI(2)*XI(2)
-      tmpd2=Q*Q
-      tmpd3=ET(2)*ET(2)
-      R12=DSQRT(XI(1)*XI(1)+tmpd3+tmpd2)                            
-      R21=DSQRT(tmpd1+ET(1)*ET(1)+tmpd2)                            
-      R22=DSQRT(tmpd1+tmpd3+tmpd2)                            
-c     
-      IF(XI(1).LT.F0 .AND. R21+XI(2).LT.EPS) KXI(1)=1                   
-      IF(XI(1).LT.F0 .AND. R22+XI(2).LT.EPS) KXI(2)=1                   
-      IF(ET(1).LT.F0 .AND. R12+ET(2).LT.EPS) KET(1)=1                   
-      IF(ET(1).LT.F0 .AND. R22+ET(2).LT.EPS) KET(2)=1                   
+C-----BOTH ENDS AT NEGATIVE XI OR ET: MIRRORED FORM, SEE DCCON2
+      KXI=0
+      KET=0
+      IF(XI(1).LT.F0 .AND. XI(2).LT.F0) KXI=1
+      IF(ET(1).LT.F0 .AND. ET(2).LT.F0) KET=1
 C=====                                                                  
       DO 223 K=1,2                                                      
       DO 222 J=1,2                                                      
-         CALL DCCON2(XI(J),ET(K),Q,SD,CD,KXI(K),KET(J))                  
+         CALL DCCON2(XI(J),ET(K),Q,SD,CD,KXI,KET)                  
          CALL UA(XI(J),ET(K),Q,DD1,DD2,DD3,DUA)                          
 C-----
          DO 220 I=1,10,3                                                 
@@ -759,27 +748,15 @@ C----- ON FAULT EDGE
      *     .AND.(    (XI(1)*XI(2).LE.F0 .AND. ET(1)*ET(2).EQ.F0)          
      *     .OR.(ET(1)*ET(2).LE.F0 .AND. XI(1)*XI(2).EQ.F0) ))       
      *     GO TO 99                                                       
-C----- ON NEGATIVE EXTENSION OF FAULT EDGE                              
-      KXI(1)=0                                                          
-      KXI(2)=0                                                          
-      KET(1)=0                                                          
-      KET(2)=0       
-c     changed this, th
-      tmpd1=XI(2)*XI(2)
-      tmpd2=Q*Q
-      tmpd3=ET(2)*ET(2)
-c                                                   
-      R12=DSQRT(XI(1)*XI(1)+tmpd3+tmpd2)                            
-      R21=DSQRT(tmpd1+ET(1)*ET(1)+tmpd2)                            
-      R22=DSQRT(tmpd1+tmpd3+tmpd2)                            
-      IF(XI(1).LT.F0 .AND. R21+XI(2).LT.EPS) KXI(1)=1                   
-      IF(XI(1).LT.F0 .AND. R22+XI(2).LT.EPS) KXI(2)=1                   
-      IF(ET(1).LT.F0 .AND. R12+ET(2).LT.EPS) KET(1)=1                   
-      IF(ET(1).LT.F0 .AND. R22+ET(2).LT.EPS) KET(2)=1                   
+C-----BOTH ENDS AT NEGATIVE XI OR ET: MIRRORED FORM, SEE DCCON2
+      KXI=0
+      KET=0
+      IF(XI(1).LT.F0 .AND. XI(2).LT.F0) KXI=1
+      IF(ET(1).LT.F0 .AND. ET(2).LT.F0) KET=1
 C=====                                                                  
       DO 334 K=1,2                                                      
       DO 333 J=1,2                                                      
-         CALL DCCON2(XI(J),ET(K),Q,SD,CD,KXI(K),KET(J))                  
+         CALL DCCON2(XI(J),ET(K),Q,SD,CD,KXI,KET)                  
          CALL UA(XI(J),ET(K),Q,DD1,DD2,DD3,DUA)                          
          CALL UB(XI(J),ET(K),Q,DD1,DD2,DD3,DUB)                          
          CALL UC(XI(J),ET(K),Q,ZZ,DD1,DD2,DD3,DUC)                       
@@ -864,7 +841,8 @@ C
       COMMON /C2/XI2,ET2,Q2,R,R2,R3,R5,Y,D,TT,ALX,ALE,X11,Y11,X32,Y32,  
      *           EY,EZ,FY,FZ,GY,GZ,HY,HZ                                
 !$OMP THREADPRIVATE(/C2/)
-      DATA F0,F2,PI2/0.D0,2.D0,6.283185307179586477D0/   
+      DATA F0,F2/0.D0,2.D0/
+      DATA PI2/FORTRAN_TWOPI/
 C-----                                                                  
       DO 111  I=1,12                                                    
          U(I)=F0
@@ -964,7 +942,8 @@ C
       COMMON /C2/XI2,ET2,Q2,R,R2,R3,R5,Y,D,TT,ALX,ALE,X11,Y11,X32,Y32,  
      *           EY,EZ,FY,FZ,GY,GZ,HY,HZ                                
 !$OMP THREADPRIVATE(/C2/)
-      DATA  F0,F1,F2,PI2/0.D0,1.D0,2.D0,6.283185307179586D0/            
+      DATA  F0,F1,F2/0.D0,1.D0,2.D0/
+      DATA PI2/FORTRAN_TWOPI/
       real*8 tmpd1,tmpd2
 C-----                                                                  
       RD=R+D                                                            
@@ -1098,11 +1077,15 @@ C
       COMMON /C2/XI2,ET2,Q2,R,R2,R3,R5,Y,D,TT,ALX,ALE,X11,Y11,X32,Y32,  
      *           EY,EZ,FY,FZ,GY,GZ,HY,HZ                                
 !$OMP THREADPRIVATE(/C2/)
-      DATA F0,F1,F2,F3,PI2/0.D0,1.D0,2.D0,3.D0,6.283185307179586D0/     
+      DATA F0,F1,F2,F3/0.D0,1.D0,2.D0,3.D0/
+      DATA PI2/FORTRAN_TWOPI/
 C-----                                                                  
       C=D+Z                                                             
-      X53=(8.D0*R2+9.D0*R*XI+F3*XI2)*X11*X11*X11/R2                     
-      Y53=(8.D0*R2+9.D0*R*ET+F3*ET2)*Y11*Y11*Y11/R2                     
+c     X11<0, Y11<0: mirrored form, see DCCON2
+      SXI=DSIGN(F1,X11)
+      SET=DSIGN(F1,Y11)
+      X53=(8.D0*R2+9.D0*SXI*R*XI+F3*XI2)*X11*X11*X11/R2
+      Y53=(8.D0*R2+9.D0*SET*R*ET+F3*ET2)*Y11*Y11*Y11/R2
       H=Q*CD-Z                                                          
       Z32=SD/R3-H*Y32                                                   
       Z53=F3*SD/R5-H*Y53                                                
@@ -1304,7 +1287,14 @@ C
 C***** INPUT                                                            
 C*****   XI,ET,Q : STATION COORDINATES IN FAULT SYSTEM                  
 C*****   SD,CD   : SIN, COS OF DIP-ANGLE                                
-C*****   KXI,KET : KXI=1, KET=1 MEANS R+XI<EPS, R+ET<EPS, RESPECTIVELY  
+C*****   KXI,KET : KXI=1, KET=1 : USE THE MIRRORED FORM IN XI, ET      
+C                                                                       
+C     R+XI cancels for XI<0. The mirrored form replaces R+XI by R-XI,
+C     ALX=LN(R+XI) by -LN(R-XI), and X11=1/(R*(R+XI)) by
+C     -1/(R*(R-XI)), likewise X32, and X53 in UC. This changes each
+C     function by a term that does not depend on XI, and drops out in
+C     the difference between the two ends. It has to be used for both
+C     ends, or for none. ET works the same way. th
 C                                                                       
 C### CAUTION ### IF XI,ET,Q ARE SUFFICIENTLY SMALL, THEY ARE SET TO ZER0
 C                                                                       
@@ -1334,22 +1324,27 @@ C-----
       ENDIF                                                             
 C-----                                                                  
       IF(KXI.EQ.1) THEN                                                 
-         ALX=-DLOG(R-XI)                                                 
-         X11=F0                                                          
-         X32=F0                                                          
+         RXI=R-XI                                                        
+         ALX=-DLOG(RXI)                                                  
+         X11=-F1/(R*RXI)                                                 
+         X32=-(R+RXI)*X11*X11/R                                          
       ELSE                                                              
          RXI=R+XI                                                        
+c     same as R+XI, without cancellation
+         IF(XI.LT.F0) RXI=(ET2+Q2)/(R-XI)
          ALX=DLOG(RXI)                                                   
          X11=F1/(R*RXI)                                                  
          X32=(R+RXI)*X11*X11/R                                           
       ENDIF                                                             
 C-----                                                                  
       IF(KET.EQ.1) THEN                                                 
-         ALE=-DLOG(R-ET)                                                 
-         Y11=F0                                                          
-         Y32=F0                                                          
+         RET=R-ET                                                        
+         ALE=-DLOG(RET)                                                  
+         Y11=-F1/(R*RET)                                                 
+         Y32=-(R+RET)*Y11*Y11/R                                          
       ELSE                                                              
          RET=R+ET                                                        
+         IF(ET.LT.F0) RET=(XI2+Q2)/(R-ET)
          ALE=DLOG(RET)                                                   
          Y11=F1/(R*RET)                                                  
          Y32=(R+RET)*Y11*Y11/R                                           

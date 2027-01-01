@@ -4,6 +4,7 @@
 #include "precision_single.h"
 #endif
 #include "properties.h"
+#include "fortran_constants.h"
 
 
 ! TDdispHS 
@@ -115,7 +116,7 @@
 !
 subroutine  tddisphs(loc,P1,P2,P3,Ss,Ds,Ts,u,nu)
   implicit none
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0, zero = FORTRAN_ZERO
+  C_PREC, PARAMETER :: pi = FORTRAN_PI, zero = FORTRAN_ZERO
   C_PREC,intent(in) :: ss,ds,ts
   double precision,intent(in) :: nu
   C_PREC,intent(in),dimension(3) :: p1,p2,p3,loc
@@ -173,7 +174,7 @@ subroutine TDdispFS(X,Y,Z,P1,P2,P3,Ss,Ds,Ts,nu,ue,un,uv,Ar)
   C_PREC,intent(out) :: ue,un,uv
   C_PREC,intent(out), dimension(3,3) :: Ar
   
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0,&
+  C_PREC, PARAMETER :: pi = FORTRAN_PI,&
        one_over_four_pi = 1.0d0/(4.0d0*pi)
   
   C_PREC,dimension(3) :: p1_,p2_,p3_,e12,e13,e23,a,b,c
@@ -374,7 +375,7 @@ subroutine TDSetupD(x,y,z,alpha,bx,by,bz,nu,TriVertex,SideVec,u,v,w)
   C_PREC,intent(in),dimension(3) :: sidevec,trivertex
   C_PREC :: by1, bz1, v0, w0,y1,z1
   C_PREC, DIMENSION(2, 2) :: A
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0
+  C_PREC, PARAMETER :: pi = FORTRAN_PI
 
   call get_tdcd_adcs(sidevec,trivertex,y,z,by,bz,A,y1,z1,by1,bz1)
 
@@ -400,7 +401,7 @@ subroutine AngSetupFSC(X,Y,Z,bX,bY,bZ,PA,PB,nu,ue,un,uv)
   double precision,intent(in) :: nu
   C_PREC, DIMENSION(3), INTENT(IN) :: PA, PB
   C_PREC, INTENT(OUT) :: ue, un, uv
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0
+  C_PREC, PARAMETER :: pi = FORTRAN_PI
   C_PREC :: b1, b2, b3, beta, v1, v1A, v1B, v2, v2A, v2B, &
        v3, v3A, v3B, y1A, y1AB, y1B, y2A, y2AB, y2B, y3A, y3AB, y3B
   C_PREC, DIMENSION(3) :: ey1, ey2, ey3, SideVec
@@ -477,7 +478,7 @@ SUBROUTINE Angdisdisp(x, y, z, alpha, bx, by, bz, nu, & ! inputs
   !test point at (x, y, z), and each of these is a simple C_PREC scalar number.
 
   IMPLICIT NONE
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0,one_over_eight_pi = 1.0d0/(8.0d0*pi)
+  C_PREC, PARAMETER :: pi = FORTRAN_PI,one_over_eight_pi = 1.0d0/(8.0d0*pi)
   double precision, intent(in) :: nu
   C_PREC, INTENT(IN) :: x, y, z, alpha, bx, by, bz
   C_PREC, INTENT(OUT) :: u, v, w
@@ -565,7 +566,7 @@ SUBROUTINE Angdisdispfsc(y1, y2, y3, beta, b1, b2, b3, nu, a, & ! inputs
   !test point at (y1, y2, y3), and each of these is a simple C_PREC scalar number.
 
   IMPLICIT NONE
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0,&
+  C_PREC, PARAMETER :: pi = FORTRAN_PI,&
        unity = FORTRAN_UNITY, one_over_four_pi = unity/(4.0d0*pi)
   double precision,intent(in) :: nu
   C_PREC, INTENT(IN) :: y1, y2, y3, beta, b1, b2, b3, a

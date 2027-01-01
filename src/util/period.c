@@ -209,7 +209,7 @@ void realft(SPECA_PREC *data,int n,int isign)
   SPECA_PREC c1=0.5,c2,h1r,h1i,h2r,h2i;
   double wr,wi,wpr,wpi,wtemp,theta;
   
-  theta=3.141592653589793/(double) (n>>1);
+  theta=PI/(double) (n>>1);
   if (isign == 1) {
     c2 = -0.5;
     four1(data,n>>1,1);
@@ -271,7 +271,7 @@ void four1(SPECA_PREC *data,int nn,int isign)
   mmax=2;
   while (n > mmax) {
     istep=mmax << 1;
-    theta=isign*(6.28318530717959/mmax);
+    theta=isign*(TWOPI/mmax);
     wtemp=sin(0.5*theta);
     wpr = -2.0*wtemp*wtemp;
     wpi=sin(theta);

@@ -1,3 +1,4 @@
+#include "fortran_constants.h"
 !-------------------------------------------------------------------------------
 !
 ! these routines are from the HBI code by So Ozawa, who he presumably converted
@@ -358,7 +359,7 @@ SUBROUTINE hbi_SetupD(x, y, z, alpha, bx, by, bz, nu, TriVertex, SideVec, & ! in
   REAL*8, DIMENSION(3), INTENT(IN) :: SideVec, TriVertex
   REAL*8, INTENT(OUT) :: exx,eyy,ezz,exy,exz,eyz
   REAL*8 :: exx_,eyy_,ezz_,exy_,exz_,eyz_
-  real(8),parameter::pi=4*atan(1.d0)
+  real(8),parameter::pi=FORTRAN_PI
   
   REAL*8 :: by1, bz1, y1, z1
   REAL*8, DIMENSION(2) :: r1, r2
@@ -413,7 +414,7 @@ subroutine hbi_AngSetupFSC_S(X,Y,Z,bX,bY,bZ,PA,PB,mu,lambda,Sxx,Syy,Szz,Sxy,Sxz,
   real(8) :: y1A, y2A, y3A, y1AB, y2AB, y3AB, y1B, y2B, y3B, b1, b2, b3
   real(8)::v11A,v22A,v33A,v12A,v13A,v23A,v11B,v22B,v33B,v12B,v13B,v23B
   real(8)::v11,v22,v33,v12,v13,v23,exx,eyy,ezz,exy,exz,eyz
-  real(8),parameter::pi=4*atan(1d0)
+  real(8),parameter::pi=FORTRAN_PI
   nu = lambda/(lambda+mu)/2!; % Poisson's ratio
   !
   SideVec = PB-PA
@@ -559,7 +560,7 @@ SUBROUTINE hbi_AngDisStrain(x, y, z, alpha, bx, by, bz, nu, & ! inputs
      & Exx,Eyy,Ezz,Exy,Exz,Eyz) ! outputs
   
   IMPLICIT NONE
-  REAL*8, PARAMETER :: pi = 4*atan(1.d0)
+  REAL*8, PARAMETER :: pi = FORTRAN_PI
   REAL*8, INTENT(IN) :: x, y, z, alpha, bx, by, bz, nu
   REAL*8, INTENT(OUT) :: Exx,Eyy,Ezz,Exy,Exz,Eyz
   REAL*8 :: cosA, eta, r, sinA, zeta
@@ -631,7 +632,7 @@ subroutine hbi_AngDisStrainFSC(y1,y2,y3,beta,b1,b2,b3,nu,a,&
   real(8),intent(out)::v11,v22,v33,v12,v13,v23
   real(8)::sinB,cosB,cotB,y3b,z1b,z3b,rb2,rb,W1,W2,W3,W4,W5,W6,W7,W8,W9,N1
   real(8)::rFib_ry2,rFib_ry1,rFib_ry3
-  REAL*8, PARAMETER :: pi = 4*datan(1.d0)
+  REAL*8, PARAMETER :: pi = FORTRAN_PI
   sinB = dsin(beta)
   cosB = dcos(beta)
   cotB = 1d0/dtan(beta)

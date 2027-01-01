@@ -4,6 +4,7 @@
 #include "precision_single.h"
 #endif
 #include "properties.h"
+#include "fortran_constants.h"
 
 
 subroutine tdstresshs(loc,P1,P2,P3,Ss,Ds,Ts,stress,strain,nu,mu2,lambda)
@@ -341,7 +342,7 @@ subroutine TDSetupS(x,y,z,alpha,bx,by,bz,TriVertex,SideVec,&
   C_PREC, DIMENSION(3), INTENT(IN) :: SideVec, TriVertex
   C_PREC, INTENT(OUT) :: exxt,eyyt,ezzt,exyt,exzt,eyzt
   C_PREC :: exx,eyy,ezz,exy,exz,eyz
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0
+  C_PREC, PARAMETER :: pi = FORTRAN_PI
   C_PREC, DIMENSION(2, 2) :: A
   C_PREC, DIMENSION(3, 3) :: B
   C_PREC by1,bz1,y1,z1
@@ -374,7 +375,7 @@ subroutine AngSetupFSC_S(X,Y,Z,bX,bY,bZ,PA,PB,Stress,Strain,nu,two_mu,lambda)
   double precision,intent(in) :: nu,lambda,two_mu
   C_PREC, dimension(6), intent(out) :: stress,strain
   C_PREC, DIMENSION(3), INTENT(IN) :: PA, PB
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0
+  C_PREC, PARAMETER :: pi = FORTRAN_PI
   C_PREC, parameter, dimension(3) :: eZ = (/ FORTRAN_ZERO, FORTRAN_ZERO, FORTRAN_UNITY /)
   C_PREC, PARAMETER :: eps = EPS_FOR_FORTRAN ! a crude approximation of the MatLab "eps" constant.
   
@@ -485,7 +486,7 @@ subroutine AngDisStrain(x,y,z,alpha,bx,by,bz,Exx,Eyy,Ezz,Exy,Exz,Eyz,nu)
 
   C_PREC sinA,cosA,eta,zeta,x2,y2,z2,r2,r,r3,rz,r3z,W,W2,Wr,W2r,Wr3,W2r2, C,S,S2,y3
   C_PREC rFi_rx,rFi_ry,rFi_rz,r2z2,cfac,rmz,C2
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0, unity = FORTRAN_UNITY,&
+  C_PREC, PARAMETER :: pi = FORTRAN_PI, unity = FORTRAN_UNITY,&
        P4 = unity/(4.0d0*pi), P8 = P4/2.0d0
 
   C_PREC N0,N1,N2
@@ -590,7 +591,7 @@ subroutine AngDisStrainFSC(y1,y2,y3,beta,b1,b2,b3,a,v11,v22,v33,v12,v13,v23,nu)
   C_PREC, intent(in) :: y1,y2,y3,beta,b1,b2,b3,a
   double precision,intent(in) :: nu
   C_PREC, intent (out) :: v11,v22,v33,v12,v13,v23
-  C_PREC, PARAMETER :: pi = 3.14159265358979D0, unity = FORTRAN_UNITY,&
+  C_PREC, PARAMETER :: pi = FORTRAN_PI, unity = FORTRAN_UNITY,&
        two = 2.0d0,  three = 3.0d0, &
        one_quarter = unity/4.0d0, one_half = unity/two, three_halves = 3.0d0/two
  

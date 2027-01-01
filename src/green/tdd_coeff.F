@@ -3,6 +3,7 @@
 #else
 #include "precision_single.h"
 #endif
+#include "fortran_constants.h"
 c
 c       this subroutine calculates the stresses and displacemnts
 c       in a plane or half-plane given constant slip on a segment
@@ -81,14 +82,9 @@ c
 c
 c       do calculation only for non-Nan quantities 
 c       
-         fl1 = 0.5d0 * log(r1s)
-         fl2 = 0.5d0 * log(r2s)
-         fb2 = con * (fl1 - fl2)
+         call det_ffac(xb,yb,a,xbma,xbpa,r1s,r2s,con,
+     &                 fb2,fb4,fb5,fb6,fb7,fb8,fb9)
          call det_atan_f3(xbpa,xbma,xb,yb,a,con,fb3)
-           fb4 = con * (yb/r1s - yb/r2s)
-         fb5 = con * ((xbma)/r1s - (xbpa)/r2s)
-         fb6 = con * (((xbma)**2-yb*yb)/r1s**2-((xbpa)**2-yb*yb)/r2s**2)
-         fb7 = 2.*con*yb*((xbma)/r1s**2-(xbpa)/r2s**2)
 c
 c       the `actual' displacements and stresses
 c       
@@ -133,22 +129,9 @@ c
          iret=1
             endif
             if(iret.eq.0)then
-         fl1p = 0.5d0 * log(r1sp)
-         fl2p = 0.5d0 * log(r2sp)
-         fbp2 = con * (fl1p - fl2p)
+         call det_ffac(xbp,ybp,a,xbpma,xbppa,r1sp,r2sp,con,
+     &                 fbp2,fbp4,fbp5,fbp6,fbp7,fbp8,fbp9)
          call det_atan_f3(xbppa,xbpma,xbp,ybp,a,con,fbp3)
-                 fbp4 = con * (ybp/r1sp - ybp/r2sp)
-         fbp5 = con * ((xbpma)/r1sp - (xbppa)/r2sp)
-         fbp6 = con * (((xbpma)**2-ybp*ybp)/r1sp**2-
-     1                ((xbppa)**2-ybp*ybp)/r2sp**2)
-         fbp7 = 2.0d0*con*ybp*((xbpma)/r1sp**2-(xbppa)/r2sp**2)
-         fbp8 = 2.0d0*con*ybp*((ybp**2-3*(xbpma)**2)/
-     1                     ((xbpma)**2+ybp**2)**3-
-     1                     (ybp**2-3*(xbppa)**2)/((xbppa)**2+ybp**2)**3)
-         fbp9 = 2.0d0*con*((xbpma)/((xbpma)**2+ybp**2)**2-
-     1                 (xbppa)/((xbppa)**2+ybp**2)**2+
-     2                 4.0d0*ybp**2*((xbppa)/((xbppa)**2+ybp**2)**3-
-     3                           (xbpma)/((xbpma)**2+ybp**2)**3))
 
 
          uxpds = pr1*sinb*fbp2-pr2*cosb*fbp3+
@@ -230,13 +213,64 @@ c
       return
       end
 c
+c       f2 and f4 to f9 functions of C&S (5.4 and 7.4)
+c
+c       those are differences between the contributions of the two
+c       tips, which nearly cancel for distant points. here, the
+c       difference is taken analytically, which leaves products. with
+c       z = x + i y and P = (z-a)(z+a)
+c
+c         f5 - i f4 = con 2 a / P
+c         f6 - i f7 = con 4 a z / P^2
+c         f9 + i f8 = con 4 a (3 z^2 + a^2) / P^3
+c
+c       see also get_2dseg_ffac in eval_2dsegment.c
+c
+c       input:
+c
+c       x, y: local coordinates, a: half-length
+c       xma, xpa: x - a and x + a
+c       r1s, r2s: squared distances from the tips at a and -a
+c
+      subroutine det_ffac(x,y,a,xma,xpa,r1s,r2s,con,
+     &                    f2,f4,f5,f6,f7,f8,f9)
+      implicit C_PREC(a-h,o-z)
+      implicit integer(i-n)
+c       log(r1s/r2s)/2, where r2s - r1s = 4 a x
+      q = 4.0d0*a*x/(r1s + r2s)
+      if (abs(q).lt.0.5d0) then
+         f2 = -con * atanh(q)
+      else
+         f2 = con * 0.5d0 * (log(r1s) - log(r2s))
+      endif
+c       1/P = pre + i pim
+      pre =  (xma*xpa - y*y)/r1s/r2s
+      pim = -2.0d0*x*y/r1s/r2s
+      f4 = -2.0d0*a*con * pim
+      f5 =  2.0d0*a*con * pre
+c       z/P^2 = sr + i si
+      tr = pre*pre - pim*pim
+      ti = 2.0d0*pre*pim
+      sr = x*tr - y*ti
+      si = x*ti + y*tr
+      f6 =  4.0d0*a*con * sr
+      f7 = -4.0d0*a*con * si
+c       (3 z^2 + a^2)/P^3 = 3 (z/P^2) (z/P) + a^2/P^3
+      vr = x*pre - y*pim
+      vi = x*pim + y*pre
+      f8 = 4.0d0*a*con * (3.0d0*(sr*vi + si*vr) + a*a*(tr*pim + ti*pre))
+      f9 = 4.0d0*a*con * (3.0d0*(sr*vr - si*vi) + a*a*(tr*pre - ti*pim))
+
+      return
+      end
+c
 c       deal with special cases for f3 function
 c       
 c
       subroutine det_atan_f3(xpa,xma,x,y,a,con,f3)
       implicit C_PREC(a-h,o-z)
       implicit integer(i-n)
-      data pi/3.14159265358979324d0/
+      data pi/FORTRAN_PI/
 
 
       if (abs(y).le.EPS_COMP_PREC_FOR_NAN_TDD) then
