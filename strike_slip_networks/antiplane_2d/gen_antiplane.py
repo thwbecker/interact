@@ -34,7 +34,7 @@ import sys
 import numpy as np
 
 YR = 365.25 * 86400.0
-F0, SIGMA, DC = 0.6, 50e6, 1e-4
+SIGMA, DC = 50e6, 1e-4
 STATE_LAW = {"aging": 1, "slip": 2, "prz": 3}
 
 
@@ -46,7 +46,9 @@ def arguments():
     p.add_argument("--law", choices=("aging", "slip", "prz", "two"), default="aging", help="state evolution law")
     p.add_argument("--a_over_b", type=float, default=0.0,
                    help="a/b of the velocity-weakening part (b fixed); 0: value of the paper (0.5 Wu & Chen model A, 0.75 Cattania)")
-    p.add_argument("--b", type=float, default=0.0, help="cattania: b of the velocity-weakening part (default 0.02; the study also used 0.01)")
+    p.add_argument("--b", type=float, default=0.0, help="b of the velocity-weakening part (default: wuchen 0.016, model A; cattania 0.02, the study also used 0.01)")
+    p.add_argument("--f0", type=float, default=0.6,
+                   help="friction at v0. At constant normal stress it has no effect on slip, but rsf_solve needs f0/a well below 600 (default 0.6)")
     p.add_argument("--cpl", type=float, default=4.0, help="cells per L_b")
     p.add_argument("--cmin", type=float, default=0.0,
                    help="if > 0, cells per min(L_inf, L_b) instead of --cpl (Cattania used 7.7 or more); with two state variables the "
@@ -97,7 +99,7 @@ class Fault:
     def __init__(self, a):
         self.G = a.mu * 1e9
         if a.model == "wuchen":
-            self.b = 0.016
+            self.b = a.b if a.b > 0 else 0.016
             self.a = (a.a_over_b if a.a_over_b > 0 else 0.5) * self.b
             self.vpl = 0.035 / YR
             self.lscale = 2.0 / math.pi * self.G * DC / ((self.b - self.a) * SIGMA)
@@ -173,7 +175,7 @@ def write_cells(f, a):
             aa, bb = (f.a, f.b) if weak else (f.a_creep, f.b_creep)
             # steady state at a slightly perturbed plate rate, which breaks the unstable uniform equilibrium
             v = f.vpl * (1.0 + a.ic_amp * rng.uniform(-1, 1))
-            tau = SIGMA * aa * math.asinh(v / (2 * v0) * math.exp((F0 + bb * math.log(v0 / v)) / aa)) + eta * v
+            tau = SIGMA * aa * math.asinh(v / (2 * v0) * math.exp((a.f0 + bb * math.log(v0 / v)) / aa)) + eta * v
             geom.write("0 %.17e 0 0 -90 %.17e 0 0\n" % (-z, size / 2.0))      # all digits: rounding leaves gaps between the cells
             rsf.write("%.6f %.6f\n" % (aa, f.b1 if a.law == "two" else bb))
             ic.write("%.10e %.6e\n" % (tau, v))
@@ -192,7 +194,7 @@ def write_stations(f, a):
 def write_options(f, a):
     """run.opts, and law.in if the creeping part has another law"""
     opts = ("-geom_file geom.in -rsf_file rsf.dat -rsf_ic_file ic.in -dc %.6e -sigma_init %.6e -f0 %g "
-            "-v0 %.6e -vpl %.6e -shear_modulus %.6e -s_wave_speed %g" % (f.dc1 if a.law == "two" else DC, SIGMA, F0, f.vpl, f.vpl, f.G, a.cs))
+            "-v0 %.6e -vpl %.6e -shear_modulus %.6e -s_wave_speed %g" % (f.dc1 if a.law == "two" else DC, SIGMA, a.f0, f.vpl, f.vpl, f.G, a.cs))
     if a.law == "two":
         opts += " -state_law 2 -rsf_two_state 1 -rsf_b2 %.8e -rsf_dc2 %.8e" % (f.b2, f.dc2)
     elif a.law != "aging":

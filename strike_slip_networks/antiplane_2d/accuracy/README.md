@@ -117,7 +117,20 @@ coordinates is 2.4e-10 a sigma (W/hc 63), with exact ones 2e-13 to 3e-13 with ei
 
 So `rsf_solve` gives the 0.89 of the paper, and of `symmetry.py` without errors, within its scatter from cycle to cycle (0.02); with 1e-12 it is
 0.877. With the origin in the centre of the fault, which makes the matrix symmetric but leaves the coordinates rounded, it is 0.832 (old kernel): the
-irregular errors count, not only the asymmetry. Runs at 50 and 63, also with 1e-12, are going. An H-matrix with a
+irregular errors count, not only the asymmetry. At 63, where the coordinates decide whether there are partial ruptures (new kernel unless noted, events
+of the whole run after the start):
+
+| W/hc | coordinates | tolerance | full ruptures of all events | mean time between full ruptures [yr] |
+|---|---|---|---|---|
+| 50 | exact | 1e-10 | 40 of 40 | 0.931 |
+| 50 | exact | 1e-12 | 39 of 39 | 0.934 |
+| 63 | rounded | 1e-10 | 36 of 110 | 1.34 |
+| 63 | rounded, origin in the centre, old kernel | 1e-10 | 24 of 113 | 2.09 |
+| 63 | exact, old kernel | 1e-10 | 46 of 56 | 1.01 |
+| 63 | exact | 1e-10 | 45 of 57 | 1.04 |
+| 63 | exact | 1e-12, two starts | 49 of 49, both | 0.940 |
+
+At 63 exact coordinates are not enough with 1e-10; rounded ones with 1e-12 were not run yet; `symmetry.py` has only full ruptures there too, every 0.955 yr. An H-matrix with a
 tolerance of 1e-9 or 1e-11 has larger errors than the coordinates, so that this fault needs the dense matrix. Runs made before 2027-01-01 have the
 rounded coordinates; with a creeping part errors of 1e-6 changed event times by less than 1e-6 cycles (a/b 0.5 tested).
 
