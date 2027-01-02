@@ -322,11 +322,14 @@ INTERACT_OBJS_SGL = $(INTERACT_OBJS:.o=.sgl.o)
 # objects for rsf_solve
 # the rsf_* sources live in src/rsf_solve/ (VPATH); rsf_fd.o and fd_fft.o
 # are the fully dynamic extension, inert unless -fd_mode is given
+# 3-D dynamic phases, by part of the method
+FD3D_OBJS = $(ODIR)/fd3d_kernels.o $(ODIR)/fd3d_tables.o $(ODIR)/fd3d_march.o $(ODIR)/fd3d_layer.o $(ODIR)/fd3d_surf.o \
+	$(ODIR)/fd3d_pair.o $(ODIR)/fd3d_multi.o $(ODIR)/fd3d_msurf.o $(ODIR)/fd3d_strips.o
 FD_OBJS = $(ODIR)/fd_opts.o $(ODIR)/fd_fit.o $(ODIR)/fd_fft.o $(ODIR)/fd_kernels.o $(ODIR)/fd_hpdwn.o $(ODIR)/fd_hpcdh.o $(ODIR)/tdd_coeff.o $(ODIR)/fd_series_coeffs.o \
-	$(ODIR)/fd_tables.o $(ODIR)/fd_segments.o $(ODIR)/fd_march.o $(ODIR)/fd_band.o $(ODIR)/fd3d.o
+	$(ODIR)/fd_tables.o $(ODIR)/fd_segments.o $(ODIR)/fd_march.o $(ODIR)/fd_band.o $(FD3D_OBJS)
 RSF_SOLVE_OBJS = $(ODIR)/rsf_solve.o $(ODIR)/rsf_engine.o $(ODIR)/rsf_imex.o \
-	$(ODIR)/rsf_init.o $(ODIR)/rsf_output.o $(ODIR)/rsf_ve.o \
-	$(ODIR)/rsf_fd.o $(FD_OBJS) $(VE_OBJS)
+	$(ODIR)/rsf_init.o $(ODIR)/rsf_output.o $(ODIR)/rsf_checkpoint.o $(ODIR)/rsf_ve.o \
+	$(ODIR)/rsf_fd.o $(ODIR)/rsf_fd_output.o $(FD_OBJS) $(VE_OBJS)
 
 #
 # objects for randomflt
@@ -452,18 +455,19 @@ testing:	$(BDIR)/noda_crack_test $(BDIR)/ve_check $(BDIR)/ve_laplace_check \
 rsf_testing: $(BDIR)/test_fd_fft $(BDIR)/test_fd_rsf $(BDIR)/test_fd_hplap $(BDIR)/test_fd_hpdwn $(BDIR)/test_fd_hpdwn_batch $(BDIR)/test_fd_dense $(BDIR)/test_fd_tables $(BDIR)/test_fd_segments $(BDIR)/fd_dynamic $(BDIR)/fd3d_test
 
 # 3-D extension (standalone so far): kernels, tables, marcher and its test driver
-$(BDIR)/fd3d_test: $(ODIR)/fd3d_test.o $(ODIR)/fd3d.o $(ODIR)/fd_fit.o $(ODIR)/fd_fft.o $(ODIR)/fd_opts.o $(GEN_P_INC)
-	$(CC) $(ODIR)/fd3d_test.o $(ODIR)/fd3d.o $(ODIR)/fd_fit.o $(ODIR)/fd_fft.o $(ODIR)/fd_opts.o -o $(BDIR)/fd3d_test $(FFTW_LIBS) $(MATHLIBS) -lm $(LDFLAGS)
+$(BDIR)/fd3d_test: $(ODIR)/fd3d_test.o $(ODIR)/fd3d_h6_checks.o $(FD3D_OBJS) $(ODIR)/fd_fit.o $(ODIR)/fd_fft.o $(ODIR)/fd_opts.o $(GEN_P_INC)
+	$(CC) $(ODIR)/fd3d_test.o $(ODIR)/fd3d_h6_checks.o $(FD3D_OBJS) $(ODIR)/fd_fit.o $(ODIR)/fd_fft.o $(ODIR)/fd_opts.o -o $(BDIR)/fd3d_test $(FFTW_LIBS) $(MATHLIBS) -lm $(LDFLAGS)
 
 # explicit header dependencies of the fully dynamic sources (the generic
 # pattern rules only depend on the .c file and GEN_P_INC), so that a change
 # to an fd header rebuilds the objects that include it
-FD_HEADERS = src/includes/fd.h src/includes/fd_march.h src/includes/fd_tables.h src/includes/fd3d.h \
+# (all of rsf_solve: an object with an older struct fd_vars reads wrong members without any message)
+FD_HEADERS = src/includes/fd.h src/includes/fd_march.h src/includes/fd_tables.h src/includes/fd3d.h src/includes/fd3d_internal.h \
 	src/includes/fd_segments.h src/includes/fd_fft.h src/includes/fd_kernels.h \
 	src/includes/fd_opts.h src/includes/fd_fit.h src/includes/fd_hpcdh.h src/includes/fd_hpdwn.h
-$(FD_OBJS) $(ODIR)/rsf_fd.o $(ODIR)/rsf_solve.o $(ODIR)/fd_dynamic.o \
+$(RSF_SOLVE_OBJS) $(ODIR)/fd_dynamic.o \
 	$(ODIR)/test_fd_fft.o $(ODIR)/test_fd_dense.o $(ODIR)/test_fd_rsf.o $(ODIR)/test_fd_hplap.o $(ODIR)/test_fd_hpdwn.o $(ODIR)/test_fd_hpdwn_batch.o $(ODIR)/test_fd_tables.o $(ODIR)/test_fd_segments.o \
-	$(ODIR)/fd3d.o $(ODIR)/fd3d_test.o: $(FD_HEADERS)
+	$(FD3D_OBJS) $(ODIR)/fd3d_test.o $(ODIR)/fd3d_h6_checks.o: $(FD_HEADERS)
 
 $(BDIR)/fd_dynamic: $(ODIR)/fd_dynamic.o $(FD_OBJS) $(GEN_P_INC)
 	$(CC) $(ODIR)/fd_dynamic.o $(FD_OBJS) -o $(BDIR)/fd_dynamic $(FFTW_LIBS) $(MATHLIBS) $(LDFLAGS)
@@ -1074,7 +1078,7 @@ $(ODIR)/fd_hpcdh.o: CFLAGS += $(OPENMP_FLAGS)
 # convolution loops from vectorising (13 percent of a dynamic phase; results bit-identical, since
 # the formula of a product is the same). Added only if the compiler accepts the flag.
 FD_CX_FLAGS := $(shell $(CC) -fcx-limited-range -x c -c /dev/null -o /dev/null > /dev/null 2>&1 && echo -fcx-limited-range)
-$(ODIR)/fd_fft.o $(ODIR)/fd_march.o $(ODIR)/fd3d.o $(ODIR)/fd_hpdwn.o $(ODIR)/fd_hpcdh.o $(ODIR)/rsf_fd.o: CFLAGS += $(FD_CX_FLAGS)
+$(ODIR)/fd_fft.o $(ODIR)/fd_march.o $(FD3D_OBJS) $(ODIR)/fd_hpdwn.o $(ODIR)/fd_hpcdh.o $(ODIR)/rsf_fd.o: CFLAGS += $(FD_CX_FLAGS)
 
 $(ODIR)/%.o:	%.c $(GEN_P_INC)
 	$(CC) $(CFLAGS)  $(OPTIM_FLAGS)  $(MY_PRECISION) -c $< -o $(ODIR)/$*.o

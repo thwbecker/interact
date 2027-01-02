@@ -79,9 +79,11 @@ def events(rundir, t, merge_s=86400.0):
             last_off = ty
             on = None
     out = []
+    eps = 2e-10                                    # yr, 6 ms
     for (t0, t1) in ev:
-        k0 = max(int(np.searchsorted(t, t0)) - 1, 0)
-        k1 = min(int(np.searchsorted(t, t1, side="right")), len(t) - 1)
+        # eps: the records at the onset and the arrest themselves count, rsf_events.dat holds their times with 10 decimals only
+        k0 = max(int(np.searchsorted(t, t0 + eps, side="right")) - 1, 0)
+        k1 = min(int(np.searchsorted(t, t1 - eps)), len(t) - 1)
         out.append((k0, k1, t0))
     return out
 

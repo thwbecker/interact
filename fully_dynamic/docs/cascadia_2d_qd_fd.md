@@ -6,6 +6,26 @@ The comparison set to run next, with the validated program and one resolution fo
 Code: bin/rsf_solve of 2026-12-21 22:51 (-fd_hp_keep, cdh_entry_split). Runs: fd_checks/cascadia (run_pd13.sh, run_pd13_long.sh, check_pd13.sh).
 Earlier FD results on these sections (differences of 1 to 4 percent) came from faulty half-plane tables and are superseded.
 
+## Where things stand (2027-01-02)
+
+- **Inertia makes megathrust events larger and rarer.** PD13: FD/QD 1.5 in interval and slip; the gentler sections PD07 and PD06 1.1 to 1.2 (settled cycles, section 7); with rooted splays over 6000 yr 799 against 520 yr, 20 to 21 against 13 m.
+- **FD and QD events start at different depths.** After event 1, FD events start at 8 to 13 km, QD events mostly at 25 to 41 km, with splays or without. So the splays are not the cause; the cause is open, and it turns the direction of the rupture around.
+- **Splays (section 11)** break in event 1 in both. Later, in its own FD history, no megathrust event breaks them up to 6000 yr; their first own earthquakes are small (FD 5678 yr, QD 5822 yr). FD started from a QD state does break them, at 62.5 m as at 125 m.
+  Exchanging states shows that this takes both: an event that starts deep and passes their roots fast, and splays already close to failure.
+- **Long runs matter.** QD gets less regular after 6000 yr; PD06 with fixed normal stress needs 12,000 yr to settle. Running: FD with rooted splays from 7200 to 20,000 yr, FD of the megathrust alone to 20,000 yr, QD of both to 50,000 yr.
+- **Not validated here:** elastic rock, flat free surface, no topography or fluids, normal stress that grows without limit near the roots; a and b as assumed.
+
+How to run, continue, tabulate, and show (all in `fully_dynamic/subduction2d/`):
+
+| step | script |
+|---|---|
+| sections, splays, element size | `make_2d_subduction.py`, `make_rooted_splays.py`, `make_active_splays.py`, `coarsen_2d.py`, `check_2d_resolution.py` |
+| one run, QD or FD, continues by itself from its checkpoint | `run_case.sh` |
+| start from the state of another run | `start_state.py` |
+| events: slip per fault, start depth, stress on the splays | `event_table.py` |
+| overview figure, QD against FD | `plot_cascadia_overview.py` |
+| movie of one event; waves in the rock | `movie_event.py`, `wavefield_2d.py` |
+
 ## 1. The QD set-ups (test_twod/cascadia, prepare_files, run_cycle)
 
 - Inputs complete and consistent for PD06, PD07, PD13 (one row per element in every file); <section>_nosigma and _sigma have identical
@@ -53,7 +73,7 @@ of 0.02 to 0.03 at 50 MPa is about half of the QD stress drop. The estimate of 2
 | -fd_hp_keep 0 (the code before the fix of 2026-12-21) | 19.34 |
 
 Independent code: single ruptures at 60 and 30 degrees agree to 0.3 to 1.2 percent in potency, at 20 and 15 degrees to 0.2 to 1.2 percent
-(defaults, 100 m; fd_2d_validation.md). FD cycle on a dipping fault: first
+(defaults, 100 m; history/fd_2d_validation.md). FD cycle on a dipping fault: first
 three events of BP3-FD at 60 degrees, thrust and normal, within about 1 percent in time of sem2dpack's (fd_2d_validation_matrix.md, point 14, 2026-12-26); at 30 degrees event 1 agrees, later events are not settled.
 
 ## 4. Before using these numbers
@@ -293,14 +313,14 @@ Resolution (gap 0.25 km; fd_checks/cascadia_rooted/res.py): cohesive zone (9 pi 
 5000 yr, 2.6 at 10000 yr, 2.1 at 20000 yr (its normal stress grows to 94 MPa). 62.5 m: 29, 6.9, and 7.5 falling to 4.6 at 15000 yr. So 125 m is marginal on the splays, for FD above all.
 QD, 62.5 against 125 m, 20000 yr: 35 megathrust events and 4 / 3 / 0 splay earthquakes in both, mean interval from event 3 on 577.3 against 577.5 yr. The same order of splay earthquakes to 16000 yr, megathrust events within 20 yr, slip within about 6 percent; splay slip within about 10 percent
 but for splay 1 at 13100 yr (1.05 against 1.40 m). After that the last earthquake of splay 1 comes at 16667 (0.79 m) against 17227 yr (0.61 m): counts and sizes hold, the date of a single late splay earthquake does not.
-QD against FD (running, 2026-12-31): (A) FD cycles, 125 m, 6000 yr (r_g250_h125/fd_mpi); (B) one sequence from one state, that of the 62.5 m QD run at 9283 yr (fd_checks/cascadia_rooted/start_state.py; e_g250_h125, e_g250_h62): megathrust event, then splay 1 3.4 yr later,
+QD against FD (running, 2026-12-31): (A) FD cycles, 125 m, 6000 yr (r_g250_h125/fd_mpi); (B) one sequence from one state, that of the 62.5 m QD run at 9283 yr (start_state.py; e_g250_h125, e_g250_h62): megathrust event, then splay 1 3.4 yr later,
 FD at 125 and 62.5 m; (C) FD at 62.5 m of event 1 (r_g250_h62/fd_mpi), against A. Control of B in QD: megathrust 15.450 (125 m) and 15.444 m (62.5 m) against 15.443 m of the run it starts from, splay 1 1.152 and 1.146 against 1.146 m, onsets within 0.06 yr.
 B, FD at 125 m (2026-12-31, PRELIMINARY: 125 m is marginal on the splays, 62.5 m is running): megathrust event at the same time as in QD (9293.20 yr), but splays 1 and 2 break in it; no splay earthquake of their own in the 190 yr after (QD: splay 1, 3.4 yr later, 1.15 m).
 Mean slip, FD / QD: megathrust 25.4 / 15.4 m, splay 1 4.3 / 0, splay 2 6.6 / 0, splay 3 -0.40 / -0.09 m. Peak slip rate at the megathrust under the roots of splays 2 and 1 at 147.4 and 151.8 s after the switch, on splay 2 from 149.7 to 151.3 s, on splay 1 from 155.0 to 157.3 s.
 Not tested yet: (1) element size; (2) the start state comes from QD, where the splays have been loaded without breaking with the megathrust since event 1; an FD history leaves them with other stress. Run A tests that to 6000 yr.
 Floor of the normal stress, B at 125 m, one event, values read back from run.log (2027-01-01): 0.1, 1, 5 MPa give megathrust 25.417, 25.414, 25.409 m, splay 1 4.325, 4.323, 4.311 m, splay 2 6.651, 6.649, 6.635 m, splay 3 -0.400, -0.396, -0.392 m (up to 26, 29, 39 elements at the floor, held up by at most 9.7, 10.5, 13.7 MPa).
 So the floor value does not decide whether the splays break. Tested for this one event at 125 m and the 20 yr after it, not over cycles.
-Other start states and gaps, FD at 125 m from QD states, one megathrust event and about 100 yr after it (2027-01-01, PRELIMINARY as B; fd_checks/cascadia_active/s*, event.py). Mean slip in m, FD / QD:
+Other start states and gaps, FD at 125 m from QD states, one megathrust event and about 100 yr after it (2027-01-01, PRELIMINARY as B; fd_checks/cascadia_active/s*, event_table.py). Mean slip in m, FD / QD:
 
 | start, gap | event | megathrust | splay 1 | splay 2 | splay 3 |
 |---|---|---|---|---|---|
@@ -317,17 +337,26 @@ FD from the QD state at 1581 yr (s1581, done 2027-01-01) does break both, at abo
 QD at 1582 yr 0.40 / 0.54 (breaks in FD); run A before events 2, 3, 4: 0.19 / 0.37, 0.23 / 0.41, 0.27 / 0.43 (do not break), rising from event to event. Consistent with FD events unloading the splays more; that the stress level alone decides is not tested.
 s9535 (gap 0.125 km, one element; finished 2027-01-01): the splays do not break DURING the megathrust event (peak slip rate 3e-4 and 1e-6 m/s), but splay 1 breaks by itself about 11 hours later (FD phase 2, mean slip 2.9 m, up to 7.3 m/s) and splay 2 5.7 yr later (FD phase 3, 1.1 m, up to 3.1 m/s).
 QD from the same state breaks neither in the 98 yr after the event. (An earlier version of this note, written after phase 1 only, said that the splays do not break in this case; that held for the megathrust event alone.)
-Its stress ratio before the event, 0.50 / 0.52 (splay_stress.py), is higher on splay 1 than in s1581 (0.40 / 0.54), where both break during the event. So the mean stress ratio does not decide by itself whether the splays break with the megathrust or later.
+Its stress ratio before the event, 0.50 / 0.52 (event_table.py), is higher on splay 1 than in s1581 (0.40 / 0.54), where both break during the event. So the mean stress ratio does not decide by itself whether the splays break with the megathrust or later.
 What does is open: the gap, the stress along the splays and near the roots, and the element size (the gap is one element here) are not separated by these runs.
 In all five cases FD breaks both splays within 6 yr of the megathrust event from a state left by QD, four times during the event and once after it; QD breaks neither during it;
 Event 4 of the QD cycles with the other two gaps (done 2027-01-01, 125 m, PRELIMINARY as B; FD / QD mean slip in m, both splays break DURING the event):
 s1578, gap 0.5 km (1588 yr): megathrust 21.4 / 12.9, splay 1 2.0 / 0, splay 2 2.2 / 0, splay 3 -0.02 / -0.005; s1924, gap 0.125 km (1934 yr): 25.1 / 15.3, 3.1 / 0, 2.5 / 0, -0.04 / -0.009. So at the same event number all three gaps break the splays: the gap does not by itself explain s9535.
 Run A, events 5 and 6 (3272, 4069 yr): splays 0.000 m, no rupture either.
-Where the megathrust event starts separates all cases so far (nucl.py, roots.py in fd_checks/cascadia_rooted; depth of the fastest megathrust element when it first passes 1e-6 m/s):
+Where the megathrust event starts separates all cases so far (event_table.py; depth of the fastest megathrust element when it first passes 1e-6 m/s):
 splays break during the event: 20.8 (run A event 1), 24.3 (B), 26.2 (s1924), 27.4 (s5739), 28.1 (s1581), 37.7 km (s1578); they do not: 9.5, 11.6, 8.2, 11.8, 9.7 km (run A events 2 to 6), 8.4 km (s9535).
 In the first group the rupture passes the splay roots (4.9 and 6.7 km) updip, mean of the peak slip rate within 3 km of them 3.6 to 7.5 m/s; in the second it starts near them and the rate is 0.7 to 2.0 m/s, at about the same slip.
-This is a correlation in 12 events, and swB below shows that it is not the whole cause. Test: swA = megathrust of run A at 1661 yr with the splays of s1581, swB = the reverse, a1661 = run A at 1661 yr unchanged (control) (swap.py). Why the FD sequence starts its events shallow and the QD one mostly at depth is open.
-swB (done 2027-01-02, 125 m): QD megathrust of 1581 yr, splays of run A at 1661 yr. The event starts at 28 km, passes the roots at 6.7 and 5.9 m/s as in s1581, megathrust 21.1 m, but the splays slip only 0.33 (at most 0.96) and 0.03 m, against 1.92 and 2.11 m in s1581. So with the same megathrust rupture the stress the splays start with decides: a deep start is not sufficient. Whether a shallow start keeps splays with the QD stress quiet is what swA (running) tests.
+This is a correlation in 12 events; the cause was tested by exchanging states (2027-01-02, 125 m, start_state.py --splays):
+
+| megathrust from | splays from | start of the event | rate under the roots of splays 1, 2 | slip megathrust, splay 1, splay 2 |
+|---|---|---|---|---|
+| QD, 1581 yr | QD, 1581 yr (s1581) | 28.1 km | 6.7, 5.9 m/s | 21.2, **1.92, 2.11 m** |
+| QD, 1581 yr | FD, 1661 yr (swB) | 28.1 km | 6.7, 5.9 m/s | 21.1, 0.33, 0.03 m |
+| FD, 1661 yr | QD, 1581 yr (swA) | 11.6 km | 1.4, 0.7 m/s | 19.8, 0.004, 0.001 m |
+| FD, 1661 yr | FD, 1661 yr (a1661, control; same slip as event 3 of run A) | 11.6 km | 1.4, 0.7 m/s | 19.8, 0.006, 0.000 m |
+
+So both are needed: the deep start and the stress on the splays. Why the FD sequence starts its events shallow and the QD one mostly at depth is open.
+swB (done 2027-01-02, 125 m): QD megathrust of 1581 yr, splays of run A at 1661 yr. The event starts at 28 km, passes the roots at 6.7 and 5.9 m/s as in s1581, megathrust 21.1 m, but the splays slip only 0.33 (at most 0.96) and 0.03 m, against 1.92 and 2.11 m in s1581. So with the same megathrust rupture the stress the splays start with decides: a deep start is not sufficient.
 Element size, B at 62.5 m (done 2027-01-02, 32 ranks of theo3, 38.6 h), 62.5 / 125 m: megathrust 25.41 / 25.41 m, splay 1 4.46 / 4.32, splay 2 6.62 / 6.65, splay 3 -0.395 / -0.396 m; peak slip rate on splay 1 12.5 / 11.2, splay 2 9.7 / 8.8 m/s. One event, no splay earthquake in the 190 yr after it, in both.
 So 125 m is sufficient for the slip in this event (3 percent on splay 1), not for the peak slip rate on the splays (10 to 12 percent). That splays break in B is not an effect of the element size. A case with quiet splays at 62.5 m is running: run A from 1661 yr (a1661_g250_h62); then C.
 Run A finished (2027-01-02, 125 m, 6000 yr, 24 ranks of walter, 37.4 h): 8 megathrust events, mean interval from event 3 on 799 yr (QD over the same 6000 yr 520 yr), slip 19.8 to 21.4 m (QD 12.7 to 13.2 m).

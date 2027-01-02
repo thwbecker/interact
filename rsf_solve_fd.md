@@ -120,7 +120,7 @@ BP1-FD results by less than the printed precision. In the in-plane half plane
 1e-2 leaves single ruptures 1.5 percent too large in potency against sem2dpack
 at every element size, 1e-3 converges with the element size (1.010 / 1.006 /
 1.003 at 100 / 50 / 25 m) for 10 to 15 percent more time; hence its default
-there since 2026-12-21 (fully_dynamic/docs/fd_2d_validation.md). `-fd_lmax` caps the window (memory), which is
+there since 2026-12-21 (fully_dynamic/docs/history/fd_2d_validation.md). `-fd_lmax` caps the window (memory), which is
 appropriate when the natural window is set by distant pairs.
 
 ## 2. Verification
@@ -189,6 +189,10 @@ Switching between QD and FD:
   slip rate that is constant over a window equals the QD radiation damping;
   0.05 shortened BP1 phases by about 40 percent and moved event times by
   about 1e-5 relative.
+- `-fd_snapshot_dt <s>` 2-D: slip rate, shear and normal stress and slip of all elements every s seconds of a phase, to
+  `fd_phase_<n>_snap.bin` (format in `rsf_fd_output.c`), as long as the largest slip rate is above `-fd_snapshot_vmin`
+  (1e-2 m/s). Default 0: off, and without cost. For movies: `fully_dynamic/subduction2d/movie_event.py`, and
+  `wavefield_2d.py` for the waves in the rock.
 - `-fd_dt_restart <s>` first QD step after a phase (3-D: 1e-2; 2-D: only if given, else the integrator's own choice).
 
 Time marching:

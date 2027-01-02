@@ -40,8 +40,11 @@ bool CmpBlockDataCR (const BlockData& bd1, const BlockData& bd2) {
     return (bd1.r0 == bd2.r0) ? bd1.c0 < bd2.c0 : bd1.r0 < bd2.r0;
 }
 
+// Blocks of equal size by position: their order in the file depends on which
+// MPI task finished first in the compression, and with it the order of summation
+// in the product, which then differed in the last digits from run to run.
 bool CmpBlockDataNnz (const BlockData& bd1, const BlockData& bd2) {
-  return bd1.nnz > bd2.nnz;
+  return (bd1.nnz == bd2.nnz) ? CmpBlockDataCR<false>(bd1, bd2) : bd1.nnz > bd2.nnz;
 }
       
 void GetBlocks (const string& filename, HmatData* h, vector<BlockData>* bds) {

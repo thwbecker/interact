@@ -15,7 +15,7 @@
 # 28.2 MPa in the middle patch, 28.5 and 28.8 MPa in the left and right weakening segments). Initial slip rate and state are
 # not stated; a uniform slip rate makes the first event start on the left, theirs starts on the right.
 # mode: antiplane, as stated and as the rupture speed in their Figure 2 shows. mu: 30 GPa stated, their curves behave like about 36 GPa
-# (fd_2d_validation.md); extra "-shear_modulus 3.6e10" sets it.
+# (history/fd_2d_validation.md); extra "-shear_modulus 3.6e10" sets it.
 #
 # usage: fully_dynamic/benchmarks/run_thomas2014.sh [dx_m] [tend_yr] [parts] [ab_mid] [mpi] [extra] [tag] [copies] [mode] [theta0]
 #   dx 50 (they used 29 m; the quasi-static cohesive zone is about 280 m), tend 1500, parts "q f",

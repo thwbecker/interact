@@ -44,3 +44,12 @@ comparison of two codes, meshes or settings, 3-D and Cascadia included.
 ## 3. Before a result is reported
 
 settings read back from the output; both runs complete (return code, end time); same definition and window; three sizes or "not converged" said; second quantity looked at; largest outlier looked at; cause tested or marked untested; number computed twice.
+
+## Added 2027-01-02
+
+- **Judge a run when it has ended, not when its first phase has.** s9535: "the splays do not break" was reported after the megathrust phase; splay 1 broke 11 hours and splay 2 5.7 years later in the same run.
+- **A correlation is a reason for a test, not a result.** In 12 events the splays broke if and only if the megathrust event started deep. Exchanging megathrust and splay states between runs (start_state.py --splays) showed that depth alone is not enough: the stress on the splays counts as much.
+- **Look at the end of long runs separately.** Cycles can take more than 10,000 yr to settle; means over the first part depend on the time step.
+- **After a change to a header, check that every object was rebuilt.** An object with an older struct reads wrong members without a message. The makefile now lists the headers for all of rsf_solve; the sign was a checkpoint file that had become smaller.
+- **Time a change on an idle machine, alternating old and new.** On a shared one the same run took 32 and 58 s, and a speed-up of a third that was first noted did not exist.
+- **Every process started by a script gets OMP_NUM_THREADS.** Eight ranks without it put a load of 400 on walter.

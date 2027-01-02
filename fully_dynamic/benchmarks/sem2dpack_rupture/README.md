@@ -45,4 +45,4 @@ result as a uniform 200 m box (potency to 1e-6).
   fd_dynamic half plane at -fd_tol 1e-3 potency 1.0146 / 1.0097 / 1.0056 / 1.0031 at 200 / 100 / 50 /
   25 m, every lag at 50 m 1.0011; at 1e-2 1.013 to 1.016 at every size (why the half-plane default
   became 1e-3). Runs in fd_checks/validation/s2, s2t, s4; results in
-  ../../docs/fd_2d_validation.md.
+  ../../docs/history/fd_2d_validation.md.

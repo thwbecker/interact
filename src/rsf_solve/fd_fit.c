@@ -1,4 +1,4 @@
-/* fit of the lag series of the compressed fully dynamic tables, 2-D (fd_tables.c) and 3-D (fd3d.c), see fd_fit.h */
+/* fit of the lag series of the compressed fully dynamic tables, 2-D (fd_tables.c) and 3-D (fd3d_*.c), see fd_fit.h */
 #include <math.h>
 #include "fd_fit.h"
 

@@ -49,7 +49,7 @@ struct fd_vars {
   PetscInt  coarse;		/* coarse history for aligned long steps (1: on) */
   PetscReal dt_restart;		/* TS step after a phase [s] */
   PetscBool dt_restart_set;	/* -fd_dt_restart given: used in 2-D too (otherwise PETSc's step before the phase) */
-  /* 3-D (fd3d.c): square elements on one plane */
+  /* 3-D (fd3d_*.c): square elements on one plane */
   PetscBool dim3, mirror3;
   PetscInt nl;			/* 1: second-order time marching (Noda et al. 2020) */
   PetscInt kmax3;		/* 3-D: 1 allows steps of several substeps (experimental) */
@@ -94,6 +94,10 @@ struct fd_vars {
   PetscInt nstat,stat[16];
   int sstat[16];
   FILE *fstat[16];
+  /* snapshots of all elements during phases, rsf_fd_output.c */
+  PetscReal snap_dt,snap_vmin,snap_next;	/* interval [s] (0: off), smallest peak slip rate [m/s], time of the next one */
+  FILE *snap_f;
+  float *snap_buf;
   /* accepted-step record for the history seeding */
   PetscInt nrec,irec,nrec_used;
   PetscReal *rec_t;

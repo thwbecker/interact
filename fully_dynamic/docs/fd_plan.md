@@ -4727,7 +4727,7 @@ sem2dpack in the state before the event, coseismic slip, rupture times and after
 
 ### Default window tolerance 1e-3 in the in-plane half plane (2026-12-21, Claude Code on walter; Thor's decision)
 
-Step 3 of fd_2d_validation_plan.md (single rupture, vertical, to the surface, against sem2dpack 50 m,
+Step 3 of history/fd_2d_validation_plan.md (single rupture, vertical, to the surface, against sem2dpack 50 m,
 graded mesh, ngll 5): at -fd_tol 1e-2 the potency ratio is 1.015 / 1.016 / 1.016 / 1.013 at 200 / 100 /
 50 / 25 m, a bias set by the window; at 1e-3 1.0146 / 1.0097 / 1.0056 / 1.0031, converging about
 linearly; every lag at 50 m 1.0011. Whole plane (Toeplitz, 1e-2) 1.0145 / 1.0080 / 1.0048 / 1.0032.
@@ -4900,7 +4900,7 @@ New tests: 10 degree thrust from the surface; two parallel faults (fd_dynamic fs
 
 ### 2-D simple cases: summary of the validation; 3-D notes (2026-12-21)
 
-Results: fd_2d_validation.md (top), practices: fd_2d_best_practices.md, consequences for 3-D: fd_3d_notes.md. sem2dpack's BP3 runs at 60 and 30 degrees
+Results: history/fd_2d_validation.md (top), practices: fd_2d_best_practices.md, consequences for 3-D: fd_3d_notes.md. sem2dpack's BP3 runs at 60 and 30 degrees
 were stopped: no Kelvin-Voigt rows, 1e10 m/s at the first event at 60 degrees.
 
 ### Cascadia PD13, QD against FD with the corrected half-plane code (2026-12-22, Claude Code on walter)
@@ -4912,7 +4912,7 @@ estimate of 2026-12-08 that supported them, are superseded.
 ### 20 and 15 degrees against sem2dpack (2026-12-22, Claude Code on walter)
 
 fd_checks/validation/s15; Courant 0.25 sin(dip) (0.129 at 15 and 0.171 at 20 degrees were unstable), kv 0.2, 200 m. Potency fd/sem at 100 m, defaults:
-20 degrees thrust 1.0105, normal 1.0023; 15 degrees thrust 1.0114, normal 1.0086. Details: fd_2d_validation.md, top.
+20 degrees thrust 1.0105, normal 1.0023; 15 degrees thrust 1.0114, normal 1.0086. Details: history/fd_2d_validation.md, top.
 
 ### Straight faults: threads for the Toeplitz history and the static products, zeros of the step operators skipped (2026-12-22, Claude Code on walter)
 
@@ -4928,7 +4928,7 @@ of 2026-12-22 09:17 (md5 a7096ee5) contains it; Cascadia runs finished before 09
 ### Curved faults in the whole plane: tighter window for pairs that are not parallel; resampling fixed (2026-12-22, night, Claude Code on walter and theo3)
 
 Papers read and archived in fully_dynamic/papers (not under git, README.md there). Test found in them: the seamount of Romanet and Ozawa (2021), a curved in-plane fault with
-rate-and-state friction and normal stress changes, against their space-time solution (benchmarks/run_romanet2021.sh, plot_romanet2021.py; fd_2d_validation.md).
+rate-and-state friction and normal stress changes, against their space-time solution (benchmarks/run_romanet2021.sh, plot_romanet2021.py; history/fd_2d_validation.md).
 - rsf_fd.c, fd.h: pairs that are not parallel, in-plane whole plane, use -fd_tol 1e-4 unless it is given (fd->tol_dense). At 1e-2 slip was 17 percent too large, at 80 m elements 81.
   Straight faults and stepovers do not change, the half plane neither. New test: "2-D curved fault, rate and state" (e2e/test_fd_curved.sh, 11 s), fails with the old binary. Suite before it was added: 76 passed.
 - Half plane at its defaults, the same fault 40 km deep at five dips: 0.22 percent rms.
@@ -4939,7 +4939,7 @@ rate-and-state friction and normal stress changes, against their space-time solu
 
 ### FD against sem2dpack: resolved cycles, dipping cycle; Cascadia at 250 m (2026-12-23, night, Claude Code on walter and theo3)
 
-Numbers and reading in fd_2d_validation.md and cascadia_2d_qd_fd.md; settings in fd_2d_best_practices.md.
+Numbers and reading in history/fd_2d_validation.md and cascadia_2d_qd_fd.md; settings in fd_2d_best_practices.md.
 - Thomas geometry with a resolved cohesive zone (L 26 mm, 22 cells): the two codes give the same large events for 1000 yr, then the same statistics (333 +- 15 and 347 +- 31 yr, 12.7 +- 0.9 and 13.6 +- 0.8 m).
 - Thomas et al. as published: our FD statistics at 100 and 50 m do not match theirs; 30 m to 2600 yr from two initial states is running (full30.sh, full30_th1.sh), about two days.
 - BP3-FD, 60 degrees, event 1: mean slip and time within 0.6 percent of sem2dpack. sem2dpack needs a delay between normal stress and strength (mk_bp3_dip_2s.py, last argument); without it it loses the event at the free surface.

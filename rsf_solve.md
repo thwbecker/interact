@@ -129,49 +129,45 @@ suite are documented in visco_elastic/anti_plane/README_ve_antiplane.md,
 ve_loading_conditions.md, noda_mn_tests.md, and
 visco_elastic/anti_plane_cycles/README_cycles2d.md.
 
+## How much output
+
+The defaults write every step above 1e-6 m/s to the all-cell series (`-rsf_series_file`): 10 to 30 GB for 20,000 yr of a
+2-D section with 2000 to 4000 elements. `-rsf_series_stride 20` keeps every 20th of these; steps at which an event
+starts or ends are always written, so slip and times of the events stay the same to four digits, in a tenth of the space.
+`-rdx_monitor 1e-3` thins `rsf_monitor.dat` in the same way. `fully_dynamic/subduction2d/run_case.sh` sets both;
+`fully_dynamic/tools/thin_series.py` thins existing files. Full output of an event, for a movie, is for special runs:
+`-rsf_series_stride 1` (QD) and `-fd_snapshot_dt` (inside dynamic phases, off by default).
+
 ## Checkpoint and restart
 
-`-rsf_checkpoint <N>` writes a restart checkpoint every N accepted
-steps and once more after a regular finish; `-rsf_checkpoint_wall <s>`
-adds a WALLCLOCK cadence (every s seconds), which is what long runs
-usually want since the accepted-step rate varies by orders of
-magnitude through a cycle; `-rsf_checkpoint_file`
-sets the name (default `rsf_checkpoint.bin`), and the previous
-checkpoint is kept as `<file>.prev`. Writes are crash safe (written
-to a temporary name and renamed). `-rsf_restart <file>` resumes a
-run: the full evolving state is the TS solution vector (psi, tau,
-sigma, and slip per patch), so the checkpoint is that vector plus
-time, dt, step number, and validation metadata in one PETSc binary
-file, which makes restarts portable across MPI rank counts through
-VecLoad. On restart the patch count and state dimension are
-validated, changes of state law or slip mode produce a warning, and
-the output files (monitor, events, catalog, budget) are opened in
-append mode with a `# restarted` marker line; rows that an interrupted
-run wrote after the checkpoint are not removed. The all-cell series
-file (`-rsf_series_file`) is instead cut back to its complete records
-up to the checkpoint time before the restarted run appends (a crash can
-leave a partial record, which would otherwise misalign all later ones).
-Two caveats: the in-progress event tracker is not checkpointed, so an
-event spanning the restart boundary is split between the two runs'
-outputs; and `-ts_max_steps` counts the steps of the restarted run only
-(the absolute step number is carried as an offset, as `-h` states). In a single-fault test, a run split
-at a checkpoint reproduced the uninterrupted reference catalog to
-all printed digits, including an event entirely after the restart;
-trajectories are expected to be near identical rather than bit
-identical in general, since the timestep controller's internal
-history is not preserved. Since 2027-01-01 `psi` and `tau` are stored
-without `f0` (see the state evolution law below), with `f0` in the
-metadata. Older checkpoints with the full values can still be read;
-programs built before that date refuse the new ones.
+`-rsf_checkpoint_wall <s>` writes a checkpoint every s seconds of wall clock (what long runs want, as steps per year
+change by orders of magnitude through a cycle), `-rsf_checkpoint <N>` every N accepted steps; with either, one more is
+written after each dynamic phase (`-fd_mode 1`) and after a regular end of the run. `-rsf_checkpoint_file` sets the name
+(default `rsf_checkpoint.bin`); the previous checkpoint is kept as `<file>.prev`. Files are written under another name
+and renamed, so a kill while writing does no harm. `-rsf_restart <file>` continues a run, with the same options, also to
+a later `-stop_time_yr`.
+
+**A restarted run is bit by bit the run without the stop**, with the same program, options and number of MPI ranks
+(since 2027-01-02; `src/testing/rsf_solve/e2e/test_restart_exact.py` compares all output files, QD and FD, 2-D, 1 and 3
+ranks; also checked: three kills (SIGKILL) of an FD run with splays, and one 3-D fault with the stop after its dynamic
+phase). Besides the solution vector (psi, tau, sigma, slip per patch), time and time step, the file holds the last
+right-hand side of the Runge-Kutta method, the slip rates from which a dynamic phase takes its history, and the state of
+the output files: the text files are cut back to their length at the checkpoint, so rows written after it do not appear
+twice; restarted files have a `# restarted` line. `rsf_checkpoint.c` describes the file.
+
+Limits:
+- A dynamic phase cannot be interrupted: after a kill inside one, the run repeats it from its start. The same holds for
+  slip events (`-vel_event`) in QD; a run that ends in one says so, and its restart is not exact.
+- A restart on another number of ranks works but is not bit-identical, as the sums then differ in the last digits.
+- Implicit runs (`-imex`) and visco-elastic runs restart as before, closely; exactness is not tested there.
+- Checkpoints from before 2027-01-02 can be read; the restart is then close, not exact. Until 2027-01-01 `psi` and `tau`
+  were stored with `f0`; those files are converted. Older programs refuse the newer files.
+- `-ts_max_steps` counts the steps of the restarted run only.
 
 Visco-elastic runs append the memory states (h vectors, slip
 reference, and the h clock in meta slots 9/10) after the solution
 vector; elastic checkpoints remain readable, and elastic/VE runs
-refuse each other's checkpoints with a clear message. Since 2026-08
-the periodic write is suppressed at the restart step itself (it could
-previously rewrite the file with an uninitialized dt when chaining
-runs); when chaining interrupted runs, prefer frequent checkpoints
-(e.g. `-rsf_checkpoint 30000`) and avoid killing a run mid-write.
+refuse each other's checkpoints with a clear message.
 Restarting from a checkpoint already at or past `-stop_time_yr` (a
 completed run re-invoked, e.g. by an idempotent driver script) is a
 clean no-op: the solver prints "run already complete, nothing to do"
@@ -181,14 +177,8 @@ without touching the checkpoint or output files.
 
 ## Source layout
 
-`rsf_solve` was split (2026-06) from a single `rsf_solve.c` into four translation
-units plus a shared header, separating the driver, the physics, the option/IC
-parsing, and the output. The split is mechanical: the RHS, friction inversion,
-initial conditions, backslip loading, and defaults are unchanged from the
-single-file version (verified by reproducing the BP5 cycle, see below). All
-rate-and-state parameters that used to live in file-scope statics now hang off
-`medium->rsf` (a `struct rsf_vars`, allocated in `init_medium_rsf`), so no mutable
-rsf state is global.
+The driver is `src/rsf_solve.c`; everything else is in `src/rsf_solve/`, one file per task. All rate-and-state parameters
+hang off `medium->rsf` (a `struct rsf_vars`, allocated in `init_medium_rsf`), so no mutable state is global.
 
 | file | role | key routines |
 |----|----|----|
@@ -197,30 +187,17 @@ rsf state is global.
 | `src/rsf_solve/rsf_engine.c` | physics | `vel_from_rsf` (invert the regularized friction law for slip rate); `rsf_state_rate` (the state evolution rate for all five laws, with optional analytic partial derivatives; the single place a new law is added, shared by both integrator paths); `rsf_compute_vel_and_stressing` (fill the slip-rate vector from the state and apply the `Is` and, if enabled, `In` matvecs; shared by both paths); `rsf_ODE_RHSFunction` (the monolithic quasi-dynamic RHS used by the default explicit integrator, where the backslip `sinc` loading enters); `rsf_domain_check` (per-step validity gate) |
 | `src/rsf_solve/rsf_imex.c` | IMEX variant (`-imex`) | `rsf_IMEX_RHSFunction` (explicit part: matvec stressing rates and the non-stiff local terms); `rsf_IMEX_IFunction` (implicit part: state evolution and the radiation-damping correction, purely local, no matvec); `rsf_IMEX_IJacobian` (exact analytic per-cell block Jacobian); `rsf_IMEX_setup` (switch a TS to ARKIMEX with these functions, create the block-diagonal Jacobian matrix, set the `imex_` options prefix and stage-solver defaults); `rsf_IMEX_set_stage_solver` (assert the exact block stage solve after the options pass) |
 | `src/rsf_solve/rsf_output.c` | output | `rsf_init_monitor_and_event` and `rsf_finalize_monitor_and_event` (set up and tear down the TS monitor, event detector, gather, and output files); `rsf_TS_Monitor` (state-change logging to `rsf_monitor.dat`, per-frame field output and its `rsf_vel.times` index, optional per-group GMT slip-rate fields); `rsf_post_event`; and the field-output group helpers (`rsf_build_groups`, `rsf_group_coords`, `rsf_write_group_geometry`, `rsf_free_groups`, `rsf_dcmp`) |
+| `src/rsf_solve/rsf_checkpoint.c` | checkpoints | `rsf_checkpoint_if_due` (called at every step), `rsf_write_checkpoint`, `rsf_read_checkpoint`, `rsf_restore_output`; `rsf_open_output` (text output files that a restart continues) |
+| `src/rsf_solve/rsf_ve.c` | visco-elastic runs | memory states and their stressing rates |
+| `src/rsf_solve/rsf_fd.c` | dynamic phases (`-fd_mode 1`) | set-up from interact's geometry, static checks, the hand-over in both directions, and the time loops of the phases (`fd_run_phase` 2-D, `fd3d_run_phase` 3-D) |
+| `src/rsf_solve/rsf_fd_output.c` | output inside phases | stations, snapshots |
+| `src/rsf_solve/fd_*.c` | 2-D method | kernels (`fd_kernels.c`, `fd_hpcdh.c`, `fd_hpdwn.c` reflected waves), tables (`fd_tables.c`), time steps (`fd_march.c`), geometry (`fd_segments.c`), FFT, fits, options |
+| `src/rsf_solve/fd3d_*.c` | 3-D method | kernels, tables, one plane (`fd3d_march.c`), free surface (`fd3d_layer.c`, `fd3d_surf.c`), two planes (`fd3d_pair.c`), several (`fd3d_multi.c`, `fd3d_msurf.c`, `fd3d_strips.c`) |
 | `src/includes/rsf.h` | header | the output/grid/settings structs (`rsf_out_ctx`, `rsf_group_grid`, `rsf_solve_settings`), the rsf prototypes, and the single shared `rsf_par_static` (the geometry pointer the domain check reads) |
 
-The build links all four objects via `RSF_SOLVE_OBJS` in the makefile:
-
-    RSF_SOLVE_OBJS = $(ODIR)/rsf_solve.o $(ODIR)/rsf_engine.o $(ODIR)/rsf_imex.o $(ODIR)/rsf_init.o $(ODIR)/rsf_output.o
-
-(`rsf_imex.o` was added with the IMEX option, 2026-07, see the IMEX section
-below.  The state-law formulas that used to be inlined in the RHS moved to the
-shared `rsf_state_rate` at the same time; the default explicit path calls the
-same helper.  The refactor was verified to be bit-identical for the aging law
-over a 0.2 yr BP5 test; the PRZ trajectory was identical for 297 monitor rows
-before diverging by one unit in the ninth digit of dt, consistent with a
-floating-point contraction difference from the function extraction rather than
-a formula change.)
-
-One build caveat worth flagging: this split also moved three `Vec` fields out of
-`struct med` and added the `medium->rsf` pointer, which shifts the offsets of
-later `struct med` members. After pulling that change, do a clean rebuild
-(`rm objects/*.o objects/*.a`, or `make clean`) so every object sees the same
-`structures.h` layout. A partial rebuild that reuses a stale `petsc_interact.o`
-(which writes `medium->rs/re/rn`) against freshly built rsf objects will read the
-ownership range at the wrong offset and segfault in the monitor on the first
-output step. This is a stale-object hazard, not a code defect: a clean build
-fixes it.
+The objects are listed in `RSF_SOLVE_OBJS`, `FD_OBJS` and `FD3D_OBJS` in the makefile. All of them are rebuilt when one of their headers
+changes. An object built with an older header reads structures at wrong places, without a message or with a crash later; if in doubt after
+pulling changes, use `make clean`.
 
 ## Command-line options and the `-h` help
 

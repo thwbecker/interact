@@ -67,12 +67,14 @@ struct rsf_group_grid{
   int nx,ny,regular;
 };
 
+#define RSF_MONITOR_FLUSH 5.0	/* [s] wall clock between flushes of the monitor files */
 struct rsf_out_ctx{
   struct interact_ctx *par;	/* fault geometry and medium */
   /* change/time triggered state monitor */
   PetscReal old_time,dt_monitor,adx_monitor,rdx_monitor,monitor_tmin;
   Vec Xold;
   FILE *fout_monitor;
+  PetscLogDouble monitor_flushed;	/* wall clock when the monitor files were last flushed */
   /*
      optional per fault group monitor (-rsf_monitor_by_group): the same
      columns as fout_monitor, on the same cadence, but reduced over the
@@ -159,6 +161,7 @@ struct rsf_out_ctx{
   PetscBool series_final;	/* write the final accepted step */
   PetscBool series_have_prev;	/* series_buf holds a written record */
   float *series_prev;		/* rank 0: 5*nrflt, last written record */
+  PetscBool series_at_crossing;	/* a threshold was crossed: record this step, the start or end of an event */
   PetscBool series_skip_first;	/* restart: the file already has the record at t_restart */
   int series_nfield;		/* 5, or 6 with -rsf_two_state (log10 theta2 added) */
   PetscReal series_t_restart;	/* restart time */
@@ -179,18 +182,9 @@ struct rsf_out_ctx{
     by local k with global patch i = medium->rs + k.
   */
   /*
-     checkpoint/restart: the full evolving state is the TS solution
-     vector (psi,tau,sigma,slip per patch), so a checkpoint is that
-     vector plus time/step/dt and validation metadata, written as a
-     PETSc binary file (rank-count portable through VecLoad). Written
-     every ckpt_every accepted steps (0: off) and once more after a
-     regular TSSolve return; the previous checkpoint is kept as
-     <file>.prev. Restart validates nrflt/dim and warns on law or
-     slip-mode changes; output files are opened in append mode on
-     restart with a marker comment. Note the in-progress event tracker
-     is not checkpointed: an event spanning the restart is split, and
-     -ts_max_steps counts absolute step numbers, so raise it when
-     chaining runs.
+     checkpoint/restart, see rsf_checkpoint.c: written every ckpt_every
+     accepted steps (0: off) or ckpt_wall seconds of wall clock, after
+     each dynamic phase, and after a regular end of the run
   */
   PetscInt ckpt_every;
   PetscReal ckpt_wall;		/* [s] wallclock checkpoint cadence
@@ -216,6 +210,21 @@ struct rsf_out_ctx{
 				   can be 0 there, and the TS time step is not
 				   yet valid at that first monitor call) */
   char ckpt_file[300];
+#define RSF_CKPT_MAXFILE 256
+#define RSF_CKPT_NAMELEN 64
+  PetscReal ckpt_t_seen;	/* latest time at which the event function was evaluated */
+  PetscReal ckpt_t_event;	/* time after the last threshold crossing and its dynamic phase, if any */
+  int ckpt_nfile;		/* rank 0: text output files that a restart continues */
+  FILE *ckpt_f[RSF_CKPT_MAXFILE];
+  char ckpt_name[RSF_CKPT_MAXFILE][RSF_CKPT_NAMELEN];
+  /* read from a checkpoint, until the output is set up (rsf_restore_output) */
+  PetscBool ckpt_have_extra,ckpt_rup_done;
+  PetscReal ckpt_old_time,ckpt_next_print,ckpt_series_last,*ckpt_stat_last;
+  PetscInt ckpt_kdense;
+  int ckpt_nevent,ckpt_field_out,ckpt_nstat,ckpt_nfile_read;
+  PetscInt64 ckpt_len_read[RSF_CKPT_MAXFILE],*ckpt_stat_len;
+  char ckpt_name_read[RSF_CKPT_MAXFILE][RSF_CKPT_NAMELEN];
+  Vec ckpt_Xold;
   PetscBool restarted;
   PetscInt ckpt_dim,ckpt_slip_mode,ckpt_law; /* stashed for the metadata */
   PetscBool cat_enable;		/* -rsf_catalog: write rsf_catalog.dat */

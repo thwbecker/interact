@@ -81,9 +81,7 @@ static int rsf_init_monitor_groups(struct rsf_out_ctx *uc)
     }else{
       for(j=0;j < ng;j++){
 	snprintf(fname,STRLEN,RSF_MONITOR_GROUP_FORMAT,uc->mgrp_id[j]);
-	uc->mgrp_fout[j] = myopen(fname,(uc->restarted)?("a"):("w"));
-	if(uc->restarted)
-	  fprintf(uc->mgrp_fout[j],"# restarted\n");
+	uc->mgrp_fout[j] = rsf_open_output(uc,fname);
 	fprintf(uc->mgrp_fout[j],"# fault group %i, %i of %i patches, cadence as in %s\n",
 		uc->mgrp_id[j],uc->mgrp_np[j],n,RSF_MONITOR_FILE);
 	fprintf(uc->mgrp_fout[j],"# step time[s] time[yr] dt[s] log10(max|v|[m/s]) mean_slip[m] mean_mu max_sigma[Pa] min_sigma[Pa] log10(mean|v|[m/s])\n");
@@ -93,6 +91,64 @@ static int rsf_init_monitor_groups(struct rsf_out_ctx *uc)
     }
   }
   return ng;
+}
+
+/*
+   per-station time series (-rsf_stations FILE, lines NAME CELL_INDEX), SEAS
+   style: one file fltst_NAME.dat per patch, written by the rank that owns it
+*/
+PetscErrorCode rsf_init_stations(struct rsf_out_ctx *uc)
+{
+  struct med *medium = uc->par->medium;
+  char stat_file[300],lbuf[256],nm[64],fn[128];
+  PetscBool have_stat = PETSC_FALSE;
+  PetscReal stat_dt_yr = 0.1,stat_vd = 1e-6;
+  FILE *fs;
+  int ic,i;
+  PetscFunctionBeginUser;
+  uc->nstat = 0;
+  PetscCall(PetscOptionsGetString(NULL,NULL,"-rsf_stations",stat_file,sizeof(stat_file),&have_stat));
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-rsf_station_dt_yr",&stat_dt_yr,NULL));
+  PetscCall(PetscOptionsGetReal(NULL,NULL,"-rsf_station_vdense",&stat_vd,NULL));
+  if(!have_stat)
+    PetscFunctionReturn(PETSC_SUCCESS);
+  fs = fopen(stat_file,"r");
+  if(!fs)
+    SETERRQ(PETSC_COMM_WORLD,PETSC_ERR_FILE_OPEN,"rsf_init_stations: cannot open station file %s",stat_file);
+  uc->stat_cell = NULL;
+  uc->stat_name = NULL;
+  while(fgets(lbuf,sizeof(lbuf),fs)){
+    if((lbuf[0] == '#') || (sscanf(lbuf,"%63s %d",nm,&ic) != 2))
+      continue;
+    uc->stat_cell = (int *)realloc(uc->stat_cell,(uc->nstat+1)*sizeof(int));
+    uc->stat_name = (char **)realloc(uc->stat_name,(uc->nstat+1)*sizeof(char *));
+    uc->stat_cell[uc->nstat] = ic;
+    uc->stat_name[uc->nstat] = strdup(nm);
+    uc->nstat++;
+  }
+  fclose(fs);
+  uc->stat_dt = stat_dt_yr * SEC_PER_YEAR;
+  uc->stat_vdense = stat_vd;
+  uc->stat_f = (FILE **)calloc(uc->nstat,sizeof(FILE *));
+  uc->stat_last = (PetscReal *)malloc(uc->nstat*sizeof(PetscReal));
+  for(i = 0;i < uc->nstat;i++){
+    uc->stat_last[i] = -1e300;
+    if((uc->stat_cell[i] < medium->rs) || (uc->stat_cell[i] >= medium->re))
+      continue;
+    snprintf(fn,sizeof(fn),"fltst_%s.dat",uc->stat_name[i]);
+    if(uc->restarted && (uc->ckpt_nstat == uc->nstat))	/* rows after the checkpoint come again */
+      rsf_cut_file(fn,uc->ckpt_stat_len[i]);
+    uc->stat_f[i] = myopen(fn,(uc->restarted)?("a"):("w"));
+    if(!uc->restarted)
+      fprintf(uc->stat_f[i],"# station %s cell %d: t[s] slip[m] log10(|v|[m/s]) tau[MPa] sigma[MPa] log10(theta[s])\n",
+	      uc->stat_name[i],uc->stat_cell[i]);
+    else
+      fprintf(uc->stat_f[i],"# restarted\n");
+  }
+  HEADNODE
+    fprintf(stderr,"rsf_init_stations: time series for %d stations (dt %g yr, vdense %g m/s)\n",
+	    uc->nstat,(double)stat_dt_yr,(double)stat_vd);
+  PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /* 
@@ -155,6 +211,19 @@ static FILE *rsf_series_open_restart(const char *series_file,int ncell,int nfiel
   return f;
 }
 
+/* restart (rank 0): the last record of the open series file is the one that the next is compared with (-rsf_series_mode 1) */
+static void rsf_series_read_last(struct rsf_out_ctx *uc,size_t nbuf)
+{
+  long rec = (long)sizeof(double) + (long)(nbuf*sizeof(float));
+  fseek(uc->series_f,0L,SEEK_END);
+  if(ftell(uc->series_f) >= 3L*(long)sizeof(int32_t) + rec){
+    fseek(uc->series_f,-(long)(nbuf*sizeof(float)),SEEK_END);
+    if(fread(uc->series_prev,sizeof(float),nbuf,uc->series_f) == nbuf)
+      uc->series_have_prev = PETSC_TRUE;
+  }
+  fseek(uc->series_f,0L,SEEK_END);
+}
+
 /*
    compact all-cell binary time series (-rsf_series_file), helper
    routines.  File layout: int32 magic 0x52534631 ('RSF1'), int32
@@ -199,7 +268,7 @@ static PetscErrorCode rsf_series_init(struct rsf_out_ctx *uc,struct med *medium,
   uc->series_dstress = 0.1;
   uc->series_final = PETSC_FALSE;
   uc->series_have_prev = PETSC_FALSE;
-  uc->series_skip_first = PETSC_FALSE;
+  uc->series_skip_first = uc->series_at_crossing = PETSC_FALSE;
   uc->series_t_restart = t_init;
   uc->series_nfield = (medium->rsf->two_state) ? 6 : 5;
   PetscCall(PetscOptionsGetString(NULL,NULL,"-rsf_series_file",series_file,STRLEN,&uc->series_enable));
@@ -237,7 +306,9 @@ static PetscErrorCode rsf_series_init(struct rsf_out_ctx *uc,struct med *medium,
       fprintf(stderr,"rsf_series_init: series buffer alloc failed\n");
       exit(-1);
     }
-    if(!uc->restarted){
+    if(uc->restarted)
+      rsf_series_read_last(uc,nbuf);
+    else{
       hdr[0] = 0x52534631;	/* 'RSF1' */
       hdr[1] = (int32_t)medium->nrflt;
       hdr[2] = (int32_t)uc->series_nfield;
@@ -252,27 +323,25 @@ static PetscErrorCode rsf_series_init(struct rsf_out_ctx *uc,struct med *medium,
     if(uc->series_final)
       fprintf(stderr,"rsf_series_init: the final accepted step is recorded\n");
   }
+  PetscCallMPI(MPI_Bcast(&uc->series_skip_first,1,MPI_C_BOOL,0,PETSC_COMM_WORLD));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
 /*
    fill the five record blocks of uc->series_buf from the gathered
-   state sv (rank 0); returns the maximum |v| [m/s] over all cells
+   state sv (rank 0)
 */
-static PetscReal rsf_series_fill(struct rsf_out_ctx *uc,const PetscScalar *sv,
+static void rsf_series_fill(struct rsf_out_ctx *uc,const PetscScalar *sv,
 				 struct med *medium,struct flt *fault)
 {
   struct rsf_vars *rsf;
-  PetscReal vv,d1,d2,d3,vmax,bloc,l10th,psi1;
+  PetscReal vv,d1,d2,d3,bloc,l10th,psi1;
   int ip,nf,k;
   rsf = medium->rsf;
   nf = medium->nrflt;
-  vmax = 0.0;
   for(ip=0;ip < nf;ip++){
     k = ip*rsf->dim;
     vv = fabs(vel_from_rsf(sv[k+1],sv[k+2],sv[k+0],fault[ip].mu_sa,rsf->v0,&d1,&d2,&d3,medium));
-    if(vv > vmax)
-      vmax = vv;
     bloc = fault[ip].mu_db;
     psi1 = (rsf->two_state) ? (sv[k] - sv[k+4]) : (sv[k]); /* without f0 */
     if(bloc != 0.0)
@@ -288,7 +357,6 @@ static PetscReal rsf_series_fill(struct rsf_out_ctx *uc,const PetscScalar *sv,
     uc->series_buf[3*nf + ip] = (float)sv[k+3];
     uc->series_buf[4*nf + ip] = (float)(sv[k+2]/1e6);
   }
-  return vmax;
 }
 
 /*
@@ -318,7 +386,7 @@ static void rsf_series_change(struct rsf_out_ctx *uc,int nf,PetscReal *dlogv,Pet
    mode 0 selection: the n-th dense step counter is advanced at every
    call, so it has to be evaluated exactly once per accepted step
 */
-static PetscBool rsf_series_due_mode0(struct rsf_out_ctx *uc,PetscReal time,PetscReal vmax)
+static PetscBool rsf_series_due_time(struct rsf_out_ctx *uc,PetscReal time,PetscReal vmax)
 {
   PetscBool dense_due;
   dense_due = PETSC_FALSE;
@@ -334,28 +402,14 @@ static PetscBool rsf_series_due_mode0(struct rsf_out_ctx *uc,PetscReal time,Pets
   return PETSC_FALSE;
 }
 
-/* decide whether the filled record is written (rank 0) */
-static PetscBool rsf_series_due(struct rsf_out_ctx *uc,PetscReal time,int nf,
-				PetscReal vmax,PetscBool is_final)
+/* -rsf_series_mode 1: has the filled record changed enough since the last one (rank 0) */
+static PetscBool rsf_series_due_change(struct rsf_out_ctx *uc,PetscReal time,int nf)
 {
   PetscReal dlogv,dstress;
-  PetscBool due0;
-  if(uc->series_mode == 0){
-    due0 = rsf_series_due_mode0(uc,time,vmax);
-    if(is_final && uc->series_final)
-      return PETSC_TRUE;
-    return due0;
-  }
-  if(is_final && uc->series_final)
-    return PETSC_TRUE;
-  if(!uc->series_have_prev)
-    return PETSC_TRUE;
-  if((time - uc->series_last) >= uc->series_dtmax)
+  if((!uc->series_have_prev) || ((time - uc->series_last) >= uc->series_dtmax))
     return PETSC_TRUE;
   rsf_series_change(uc,nf,&dlogv,&dstress);
-  if((dlogv >= uc->series_dlogv) || (dstress >= uc->series_dstress))
-    return PETSC_TRUE;
-  return PETSC_FALSE;
+  return ((dlogv >= uc->series_dlogv) || (dstress >= uc->series_dstress)) ? PETSC_TRUE : PETSC_FALSE;
 }
 
 /* write the filled record and remember it (rank 0) */
@@ -374,38 +428,45 @@ static void rsf_series_write(struct rsf_out_ctx *uc,PetscReal time,int nf)
 }
 
 /*
-   called from the monitor at every accepted step; the gather is
-   collective, so every rank has to call this
+   all-cell series, called after every accepted step. By time (-rsf_series_mode 0), the
+   decision needs the largest slip rate only, and the state is gathered on rank 0 if a
+   record is due; by change (mode 1), it has to be gathered in every step
 */
 static PetscErrorCode rsf_series_monitor(struct rsf_out_ctx *uc,TS ts,PetscReal time,Vec X)
 {
-  struct med *medium;
-  struct flt *fault;
+  struct med *medium = uc->par->medium;
   PetscScalar *sv;
   PetscReal tmax,vmax;
-  PetscBool is_final;
+  PetscBool due,is_final,in_file;
   PetscFunctionBeginUser;
-  medium = uc->par->medium;
-  fault = uc->par->fault;
   PetscCall(TSGetMaxTime(ts,&tmax));
-  is_final = (time >= tmax) ? PETSC_TRUE : PETSC_FALSE;
+  is_final = ((time >= tmax) && uc->series_final) ? PETSC_TRUE : PETSC_FALSE;
+  /* first step after a restart: the record may be in the file already */
+  in_file = (uc->series_skip_first && (time == uc->series_t_restart)) ? PETSC_TRUE : PETSC_FALSE;
+  uc->series_skip_first = PETSC_FALSE;
+  due = (is_final || uc->series_at_crossing) ? PETSC_TRUE : PETSC_FALSE;
+  uc->series_at_crossing = PETSC_FALSE;
+  if(uc->series_mode == 0){
+    PetscCall(rsf_global_max_slip_rate(X,uc,&vmax));
+    if(!in_file && rsf_series_due_time(uc,time,vmax))
+      due = PETSC_TRUE;
+    if(!in_file && !due)
+      PetscFunctionReturn(PETSC_SUCCESS);
+  }
   PetscCall(VecScatterBegin(uc->gather,X,uc->gathered,INSERT_VALUES,SCATTER_FORWARD));
   PetscCall(VecScatterEnd(  uc->gather,X,uc->gathered,INSERT_VALUES,SCATTER_FORWARD));
   HEADNODE{
     PetscCall(VecGetArray(uc->gathered,&sv));
-    vmax = rsf_series_fill(uc,sv,medium,fault);
-    if(uc->series_skip_first && (time == uc->series_t_restart)){
-      /* restart: this record is already in the file; take it as the
-	 last written one instead of writing it again */
+    rsf_series_fill(uc,sv,medium,uc->par->fault);
+    if(in_file){		/* take it as the last written one */
       memcpy(uc->series_prev,uc->series_buf,(size_t)uc->series_nfield*(size_t)medium->nrflt*sizeof(float));
       uc->series_have_prev = PETSC_TRUE;
-      uc->series_last = time;
-    }else if(rsf_series_due(uc,time,medium->nrflt,vmax,is_final)){
+    }else if(due || ((uc->series_mode == 1) && rsf_series_due_change(uc,time,medium->nrflt)))
       rsf_series_write(uc,time,medium->nrflt);
-    }
-    uc->series_skip_first = PETSC_FALSE;
     PetscCall(VecRestoreArray(uc->gathered,&sv));
   }
+  if(in_file || due)		/* rank 0 has it from rsf_series_write */
+    uc->series_last = time;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -517,12 +578,10 @@ PetscErrorCode rsf_init_monitor_and_event(struct rsf_out_ctx *uc,struct interact
   if(monitor_by_group)
     uc->mgrp_n = rsf_init_monitor_groups(uc);
   HEADNODE{
-    uc->fout_monitor = myopen(RSF_MONITOR_FILE,(uc->restarted)?("a"):("w"));
-    if(uc->restarted) fprintf(uc->fout_monitor,"# restarted\n");
+    uc->fout_monitor = rsf_open_output(uc,RSF_MONITOR_FILE);
     fprintf(uc->fout_monitor,"# step time[s] time[yr] dt[s] log10(max|v|[m/s]) mean_slip[m] mean_mu max_sigma[Pa] min_sigma[Pa] log10(mean|v|[m/s])\n");
     if(uc->track_events){
-      uc->fout_event = myopen(RSF_EVENTS_FILE,(uc->restarted)?("a"):("w"));
-      if(uc->restarted) fprintf(uc->fout_event,"# restarted\n");
+      uc->fout_event = rsf_open_output(uc,RSF_EVENTS_FILE);
       fprintf(uc->fout_event,"# time[s] time[yr] onset(1)/arrest(-1) log10(max|v|[m/s]) mean_slip[m] mean_mu, |v| threshold %.3e m/s\n",
 	      uc->vel_event);
     }
@@ -682,9 +741,7 @@ static int rsf_init_catalog_groups(struct rsf_out_ctx *uc)
     }else{
       for(j=0;j < ng;j++){
 	snprintf(fname,STRLEN,RSF_CATALOG_GROUP_FORMAT,uc->cgrp_id[j]);
-	uc->cgrp_fout[j] = myopen(fname,(uc->restarted)?("a"):("w"));
-	if(uc->restarted)
-	  fprintf(uc->cgrp_fout[j],"# restarted\n");
+	uc->cgrp_fout[j] = rsf_open_output(uc,fname);
 	fprintf(uc->cgrp_fout[j],"# fault group %i, %i of %i patches\n",
 		uc->cgrp_id[j],uc->mgrp_np[j],medium->nrflt);
 	fprintf(uc->cgrp_fout[j],
@@ -805,6 +862,7 @@ PetscErrorCode rsf_init_catalog(struct rsf_out_ctx *uc,struct interact_ctx *par,
   }
   HEADNODE{
     if(uc->cat_enable){
+      uc->fout_catalog = rsf_open_output(uc,RSF_CATALOG_FILE);
       if(uc->restarted){
 	/* continue the event numbering from the rows already in the file */
 	FILE *fin = fopen(RSF_CATALOG_FILE,"r");
@@ -818,8 +876,6 @@ PetscErrorCode rsf_init_catalog(struct rsf_out_ctx *uc,struct interact_ctx *par,
 	  uc->ncat = nrow;
 	}
       }
-      uc->fout_catalog = myopen(RSF_CATALOG_FILE,(uc->restarted)?("a"):("w"));
-      if(uc->restarted) fprintf(uc->fout_catalog,"# restarted\n");
       fprintf(uc->fout_catalog,
 	      "# SEAS-style event catalog from rsf_solve; complements %s\n",RSF_EVENTS_FILE);
       fprintf(uc->fout_catalog,
@@ -835,8 +891,7 @@ PetscErrorCode rsf_init_catalog(struct rsf_out_ctx *uc,struct interact_ctx *par,
 	      "# ev onset[yr] arrest[yr] duration[s] n_ruptured area_ruptured[m^2] mean_slip[m] max_slip[m] mean_drop[MPa] max_drop[MPa] peak_sliprate[m/s] M0[Nm] Mw\n");
     }
     if(uc->budget_enable){
-      uc->fout_budget = myopen(RSF_SLIP_BUDGET_FILE,(uc->restarted)?("a"):("w"));
-      if(uc->restarted) fprintf(uc->fout_budget,"# restarted\n");
+      uc->fout_budget = rsf_open_output(uc,RSF_SLIP_BUDGET_FILE);
       fprintf(uc->fout_budget,
 	      "# long-term slip budget: on-fault area-integrated slip vs plate-rate reference\n");
       fprintf(uc->fout_budget,
@@ -984,297 +1039,6 @@ PetscErrorCode rsf_finalize_catalog(struct rsf_out_ctx *uc)
    unlike ode_solve_test.c the reference state is only updated on
    output, so the criteria decimate relative to accepted steps
 */
-#define RSF_CKPT_MAGIC 20270101.0      /* psi and tau without f0 */
-#define RSF_CKPT_MAGIC_FULL 20260726.0 /* full psi and tau, until 2027-01-01; can still be read */
-#define RSF_CKPT_VERSION 1.0
-#define RSF_CKPT_NMETA 16
-
-/* write a checkpoint: a 16-entry metadata vector followed by the full
-   solution vector, PETSc binary, crash-safe via write-to-tmp-and-rename;
-   the previous checkpoint is kept as <file>.prev */
-PetscErrorCode rsf_write_checkpoint(TS ts, Vec X, struct rsf_out_ctx *uc)
-{
-  Vec meta;
-  PetscViewer viewer;
-  PetscReal t,dt;
-  PetscInt step;
-  PetscMPIInt rank;
-  char tmpf[350],prevf[350];
-  PetscFunctionBegin;
-  PetscCall(TSGetTime(ts,&t));
-  PetscCall(TSGetTimeStep(ts,&dt));
-  PetscCall(TSGetStepNumber(ts,&step));
-  step += uc->step_offset;	/* absolute step, continuous across restarts */
-  PetscCall(VecCreate(PETSC_COMM_WORLD,&meta));
-  PetscCall(VecSetSizes(meta,PETSC_DECIDE,RSF_CKPT_NMETA));
-  PetscCall(VecSetFromOptions(meta));
-  PetscCall(VecSet(meta,0.0));
-  PetscCall(VecSetValue(meta,0,RSF_CKPT_MAGIC,INSERT_VALUES));
-  PetscCall(VecSetValue(meta,1,RSF_CKPT_VERSION,INSERT_VALUES));
-  PetscCall(VecSetValue(meta,2,(PetscScalar)uc->par->medium->nrflt,INSERT_VALUES));
-  PetscCall(VecSetValue(meta,3,(PetscScalar)uc->ckpt_dim,INSERT_VALUES));
-  PetscCall(VecSetValue(meta,4,(PetscScalar)uc->ckpt_slip_mode,INSERT_VALUES));
-  PetscCall(VecSetValue(meta,5,(PetscScalar)uc->ckpt_law,INSERT_VALUES));
-  PetscCall(VecSetValue(meta,6,(PetscScalar)step,INSERT_VALUES));
-  PetscCall(VecSetValue(meta,7,(PetscScalar)t,INSERT_VALUES));
-  PetscCall(VecSetValue(meta,8,(PetscScalar)dt,INSERT_VALUES));
-  /* visco-elastic memory states (rsf_ve.c): slots 9/10 flag the VE
-     block appended after X; 0 for elastic runs, so pre-VE
-     checkpoints stay compatible */
-  PetscCall(VecSetValue(meta,9,(PetscScalar)uc->par->medium->rsf->ve_np,INSERT_VALUES));
-  PetscCall(VecSetValue(meta,10,(PetscScalar)uc->par->medium->rsf->ve_t0,INSERT_VALUES));
-  /* slot 11: second (normal-traction) VE memory family present?  0 in
-     every checkpoint written before that family existed, so old
-     checkpoints keep loading unchanged */
-  PetscCall(VecSetValue(meta,11,(PetscScalar)((uc->par->medium->rsf->ve_normal)?(1):(0)),INSERT_VALUES));
-  /* slot 12: dynamic phases so far (-fd_mode), so that a restarted run goes on with the numbers of
-     the fd_phase_* files instead of overwriting them; 0 in older checkpoints */
-  PetscCall(VecSetValue(meta,12,(PetscScalar)((uc->par->medium->rsf->fd)?(((struct fd_vars *)uc->par->medium->rsf->fd)->nphase):(0)),INSERT_VALUES));
-  /* slot 13: f0, which psi and tau in X do not contain; 0 in older checkpoints, which hold the full values */
-  PetscCall(VecSetValue(meta,13,(PetscScalar)uc->par->medium->rsf->f0,INSERT_VALUES));
-  PetscCall(VecAssemblyBegin(meta));
-  PetscCall(VecAssemblyEnd(meta));
-  snprintf(tmpf,sizeof(tmpf),"%s.tmp",uc->ckpt_file);
-  snprintf(prevf,sizeof(prevf),"%s.prev",uc->ckpt_file);
-  PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD,tmpf,FILE_MODE_WRITE,&viewer));
-  PetscCall(VecView(meta,viewer));
-  PetscCall(VecView(X,viewer));
-  if(uc->par->medium->rsf->ve_np > 0){
-    PetscInt p;
-    for(p=0;p < uc->par->medium->rsf->ve_np;p++)
-      PetscCall(VecView(uc->par->medium->rsf->ve_h[p],viewer));
-    if(uc->par->medium->rsf->ve_normal)
-      for(p=0;p < uc->par->medium->rsf->ve_np;p++)
-	PetscCall(VecView(uc->par->medium->rsf->ve_hn[p],viewer));
-    PetscCall(VecView(uc->par->medium->rsf->ve_slip_prev,viewer));
-  }
-  PetscCall(PetscViewerDestroy(&viewer));
-  PetscCall(VecDestroy(&meta));
-  PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD,&rank));
-  if(rank == 0){
-    char tmpi[360],maini[360];
-    rename(uc->ckpt_file,prevf);	/* ok to fail on the first write */
-    snprintf(tmpi,sizeof(tmpi),"%s.info",tmpf);
-    snprintf(maini,sizeof(maini),"%s.info",uc->ckpt_file);
-    rename(tmpi,maini);			/* PETSc viewer companion file */
-    if(rename(tmpf,uc->ckpt_file) != 0)
-      fprintf(stderr,"rsf_write_checkpoint: WARNING: rename to %s failed\n",uc->ckpt_file);
-    else
-      fprintf(stderr,"rsf_write_checkpoint: step %012ld t %12.5e yr dt %.3e s -> %s\n",
-	      (long)step,(double)t/SEC_PER_YEAR,(double)dt,uc->ckpt_file);
-  }
-  PetscCallMPI(MPI_Barrier(PETSC_COMM_WORLD));
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-/* load a checkpoint into the (already created, correctly sized)
-   solution vector; validates patch count and dim, warns on law or
-   slip-mode differences; returns time, dt, and step */
-PetscErrorCode rsf_read_checkpoint(const char *file, Vec X, struct rsf_out_ctx *uc,
-				   PetscReal *t, PetscReal *dt, PetscInt *step)
-{
-  Vec meta;
-  PetscViewer viewer;
-  const PetscScalar *mv;
-  Vec mseq;
-  VecScatter scat;
-  PetscReal magic,df0;
-  PetscScalar *x;
-  PetscInt nrflt,dim,slip_mode,law,i,j;
-  struct med *medium;
-  PetscFunctionBegin;
-  medium = uc->par->medium;
-  PetscCall(VecCreate(PETSC_COMM_WORLD,&meta));
-  PetscCall(VecSetSizes(meta,PETSC_DECIDE,RSF_CKPT_NMETA));
-  PetscCall(VecSetFromOptions(meta));
-  PetscCall(PetscViewerBinaryOpen(PETSC_COMM_WORLD,file,FILE_MODE_READ,&viewer));
-  PetscCall(VecLoad(meta,viewer));
-  /* every rank needs the metadata */
-  PetscCall(VecScatterCreateToAll(meta,&scat,&mseq));
-  PetscCall(VecScatterBegin(scat,meta,mseq,INSERT_VALUES,SCATTER_FORWARD));
-  PetscCall(VecScatterEnd(scat,meta,mseq,INSERT_VALUES,SCATTER_FORWARD));
-  PetscCall(VecGetArrayRead(mseq,&mv));
-  magic = (PetscReal)mv[0];
-  nrflt = (PetscInt)mv[2];
-  dim = (PetscInt)mv[3];
-  slip_mode = (PetscInt)mv[4];
-  law = (PetscInt)mv[5];
-  *step = (PetscInt)mv[6];
-  *t = (PetscReal)mv[7];
-  *dt = (PetscReal)mv[8];
-  {				/* VE block flags, 0 in elastic checkpoints */
-    PetscInt cnp = (PetscInt)mv[9];
-    struct rsf_vars *rsf = medium->rsf;
-    if(cnp != rsf->ve_np)
-      SETERRQ(PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
-	      "rsf_read_checkpoint: checkpoint has %ld VE memory terms, run has %ld (elastic and VE runs cannot restart from each other)",
-	      (long)cnp,(long)rsf->ve_np);
-    if(rsf->ve_np > 0)
-      rsf->ve_t0 = (PetscReal)mv[10];
-    {				/* normal-family flag (slot 11) */
-      PetscInt cnrm = (PetscInt)mv[11];
-      PetscInt rnrm = (rsf->ve_normal)?(1):(0);
-      if(cnrm != rnrm)
-	SETERRQ(PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
-		"rsf_read_checkpoint: checkpoint %s a normal-traction VE memory family, run %s one",
-		(cnrm)?("has"):("has no"),(rnrm)?("has"):("has no"));
-    }
-  }
-  if(medium->rsf->fd)
-    ((struct fd_vars *)medium->rsf->fd)->nphase = (PetscInt)mv[12];
-  df0 = (PetscReal)mv[13] - medium->rsf->f0;
-  PetscCall(VecRestoreArrayRead(mseq,&mv));
-  PetscCall(VecScatterDestroy(&scat));
-  PetscCall(VecDestroy(&mseq));
-  PetscCall(VecDestroy(&meta));
-  if((magic != RSF_CKPT_MAGIC) && (magic != RSF_CKPT_MAGIC_FULL))
-    SETERRQ(PETSC_COMM_WORLD,PETSC_ERR_FILE_UNEXPECTED,
-	    "rsf_read_checkpoint: %s is not an rsf_solve checkpoint",file);
-  if(nrflt != uc->par->medium->nrflt)
-    SETERRQ(PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
-	    "rsf_read_checkpoint: checkpoint has %ld patches, geometry has %i",
-	    (long)nrflt,uc->par->medium->nrflt);
-  if(dim != uc->ckpt_dim)
-    SETERRQ(PETSC_COMM_WORLD,PETSC_ERR_ARG_INCOMP,
-	    "rsf_read_checkpoint: checkpoint dim %ld, run dim %ld",
-	    (long)dim,(long)uc->ckpt_dim);
-  HEADNODE{
-    if(slip_mode != uc->ckpt_slip_mode)
-      fprintf(stderr,"rsf_read_checkpoint: WARNING: checkpoint slip mode %ld, run %ld\n",
-	      (long)slip_mode,(long)uc->ckpt_slip_mode);
-    if(law != uc->ckpt_law)
-      fprintf(stderr,"rsf_read_checkpoint: WARNING: checkpoint state law %ld, run %ld\n",
-	      (long)law,(long)uc->ckpt_law);
-  }
-  PetscCall(VecLoad(X,viewer));
-  if(df0 != 0.0){		/* written with f0 in psi and tau, or with another f0 */
-    PetscCall(VecGetArray(X,&x));
-    for(i = medium->rs, j = 0;i < medium->re;i++, j += medium->rsf->dim){
-      x[j]   += df0;
-      x[j+1] += df0*x[j+2];
-      if(medium->rsf->two_state)
-	x[j+4] += df0;
-    }
-    PetscCall(VecRestoreArray(X,&x));
-  }
-  if(medium->rsf->ve_np > 0){	/* the VE memory block after X */
-    PetscInt p;
-    for(p=0;p < medium->rsf->ve_np;p++)
-      PetscCall(VecLoad(medium->rsf->ve_h[p],viewer));
-    if(medium->rsf->ve_normal)
-      for(p=0;p < medium->rsf->ve_np;p++)
-	PetscCall(VecLoad(medium->rsf->ve_hn[p],viewer));
-    PetscCall(VecLoad(medium->rsf->ve_slip_prev,viewer));
-  }
-  PetscCall(PetscViewerDestroy(&viewer));
-  HEADNODE
-    fprintf(stderr,"rsf_read_checkpoint: restarting from %s: step %ld t %.8e s (%.4f yr) dt %.3e s%s\n",
-	    file,(long)*step,(double)*t,(double)(*t)/SEC_PER_YEAR,(double)*dt,
-	    (medium->rsf->ve_np > 0)?(" (with VE memory states)"):(""));
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-/*
-   write a checkpoint if one is due at this (absolute) step: every
-   -rsf_checkpoint_every steps, or once -rsf_checkpoint_wall seconds of
-   wall clock have passed since the last one, but never while an event is
-   in progress (deferred to the first step after the arrest).
-
-   The wall clock is read on rank 0 only and the decision broadcast:
-   with each rank testing its own clock, ranks could decide differently
-   on the same step, and those that entered the collective checkpoint
-   write waited forever for the others (16-rank runs hung this way, with
-   some ranks in rsf_write_checkpoint and the rest in the monitor's
-   VecNorm).  All other inputs to the decision (step, uc->slipping, the
-   pending flag) are the same on all ranks.
-*/
-/*
-   maximum slip rate over all cells for state X (all ranks get the value)
-*/
-static PetscErrorCode rsf_global_max_slip_rate(Vec X,struct rsf_out_ctx *uc,PetscReal *gv)
-{
-  const PetscScalar *xa;
-  PetscInt ii;
-  PetscInt jj;
-  PetscReal vv;
-  PetscReal d1;
-  PetscReal d2;
-  PetscReal d3;
-  PetscReal lv;
-  struct med *medium;
-  struct rsf_vars *rsfv;
-  struct flt *fltv;
-  PetscFunctionBeginUser;
-  medium = uc->par->medium;
-  rsfv = medium->rsf;
-  fltv = uc->par->fault;
-  lv = 0.0;
-  PetscCall(VecGetArrayRead(X,&xa));
-  for(ii=medium->rs,jj=0;ii < medium->re;ii++,jj += rsfv->dim){
-    vv = fabs(vel_from_rsf(xa[jj+1],xa[jj+2],xa[jj],fltv[ii].mu_sa,rsfv->v0,&d1,&d2,&d3,medium));
-    if(vv > lv)
-      lv = vv;
-  }
-  PetscCall(VecRestoreArrayRead(X,&xa));
-  PetscCallMPI(MPI_Allreduce(&lv,gv,1,MPIU_REAL,MPI_MAX,PETSC_COMM_WORLD));
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-/* write a checkpoint if the step count or the wall clock (decided on rank 0) says so */
-static PetscErrorCode rsf_checkpoint_if_due(TS ts,PetscInt step,Vec X,struct rsf_out_ctx *uc)
-{
-  PetscBool do_ck;
-  PetscBool in_event;
-  PetscReal gv;
-  PetscLogDouble now;
-  PetscMPIInt rank;
-  int wall_due;
-  PetscFunctionBeginUser;
-  do_ck = PETSC_FALSE;
-  if((uc->ckpt_every > 0) && (step > uc->ckpt_step0 + uc->step_offset) &&
-     (step % uc->ckpt_every == 0))
-    do_ck = PETSC_TRUE;
-  if((!do_ck) && (uc->ckpt_wall > 0.0) && (step > uc->ckpt_step0 + uc->step_offset)){
-    PetscCallMPI(MPI_Comm_rank(PETSC_COMM_WORLD,&rank));
-    wall_due = 0;
-    if(rank == 0){
-      PetscCall(PetscTime(&now));
-      if(now - uc->ckpt_last_wtime > (PetscLogDouble)uc->ckpt_wall)
-        wall_due = 1;
-    }
-    PetscCallMPI(MPI_Bcast(&wall_due,1,MPI_INT,0,PETSC_COMM_WORLD));
-    if(wall_due)
-      do_ck = PETSC_TRUE;
-  }
-  /* no checkpoints mid-event: defer to the first step after the arrest.
-     Whether an event is in progress is decided from the current maximum
-     slip rate (above -vel_event), not from the event tracker's flag,
-     which flips at every detected threshold crossing: when a crossing
-     was missed, the flag stayed set through the interseismic period and
-     every checkpoint was deferred (large two-state runs ran for days
-     without one).
-     A restart from a mid-event checkpoint cannot rebuild the per-event
-     tracker state (which cells have ruptured, the onset snapshots), so
-     that event would be lost from the catalog or mis-logged. */
-  if(do_ck || (uc->ckpt_pending && (step > uc->ckpt_step0 + uc->step_offset))){
-    PetscCall(rsf_global_max_slip_rate(X,uc,&gv));
-    in_event = (gv > uc->vel_event)?(PETSC_TRUE):(PETSC_FALSE);
-    if(do_ck && in_event){
-      uc->ckpt_pending = PETSC_TRUE;
-      do_ck = PETSC_FALSE;
-    }else if(uc->ckpt_pending && (!in_event)){
-      uc->ckpt_pending = PETSC_FALSE;
-      do_ck = PETSC_TRUE;
-    }
-  }
-  if(do_ck){
-    PetscCall(rsf_write_checkpoint(ts,X,uc));
-    PetscCall(PetscTime(&uc->ckpt_last_wtime));
-  }
-  PetscFunctionReturn(PETSC_SUCCESS);
-}
-
-/* TS monitor, called after every accepted step: checkpoint, event statistics, monitor line, field and group output */
 PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr)
 {
   const PetscScalar *x;
@@ -1285,6 +1049,7 @@ PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr
   PetscBool bail;
   int ig;
   PetscInt kk;
+  PetscLogDouble now;
   PetscReal v,lsum[MGRP_NSUM],gsum[MGRP_NSUM],lminmax[3],gminmax[3],dt,d1,d2,d3,dx_norm,x_norm;
   struct rsf_vars *rsf;
   PetscFunctionBeginUser;
@@ -1439,8 +1204,14 @@ PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr
 		   already column 7 */
 		log10((gsum[2]/(PetscReal)medium->nrflt > 1e-300)?
 		      (gsum[2]/(PetscReal)medium->nrflt):(1e-300)));
-	fflush(uc->fout_monitor); /* so a long run does not look dead: the file is
-				     otherwise buffered and appears empty while running */
+	PetscCall(PetscTime(&now)); /* to disk now and then, so that a long run does not look dead */
+	if(now - uc->monitor_flushed > RSF_MONITOR_FLUSH){
+	  fflush(uc->fout_monitor);
+	  for(ig=0;(uc->mgrp_fout) && (ig < uc->mgrp_n);ig++)
+	    if(uc->mgrp_fout[ig])
+	      fflush(uc->mgrp_fout[ig]);
+	  uc->monitor_flushed = now;
+	}
       }
       if((medium->comm_rank == 0) && (uc->mgrp_n > 0) && uc->mgrp_fout){
 	for(ig=0;ig < uc->mgrp_n;ig++){
@@ -1454,7 +1225,6 @@ PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr
 		  uc->mgrp_gmx[3*ig+1],-uc->mgrp_gmx[3*ig+2],
 		  log10((uc->mgrp_gsum[MGRP_NSUM*ig+2]/(PetscReal)uc->mgrp_np[ig] > 1e-300)?
 			(uc->mgrp_gsum[MGRP_NSUM*ig+2]/(PetscReal)uc->mgrp_np[ig]):(1e-300)));
-	  fflush(uc->mgrp_fout[ig]);
 	}
       }
       /* store last logged state */
@@ -1741,6 +1511,11 @@ static PetscErrorCode rsf_phase_then_track(TS ts,struct rsf_out_ctx *uc,PetscRea
   PetscFunctionBeginUser;
   PetscCall(rsf_fd_postevent(ts,uc->par,t,X));
   PetscCall(rsf_track_after_phase(ts,uc,X));
+  /* new state: the last right-hand side does not belong to it, and a phase is worth a checkpoint */
+  uc->par->medium->rsf->last_rhs_valid = PETSC_FALSE;
+  PetscCall(TSGetTime(ts,&uc->ckpt_t_event));
+  if((uc->ckpt_every > 0) || (uc->ckpt_wall > 0.0))
+    uc->ckpt_pending = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 
@@ -1762,6 +1537,8 @@ PetscErrorCode rsf_post_event(TS ts,PetscInt nevents,PetscInt event_list[],
   uc = (struct rsf_out_ctx *)ctx;
   medium = uc->par->medium;fault = uc->par->fault;
   rsf = medium->rsf;
+  uc->ckpt_t_event = t;
+  uc->series_at_crossing = PETSC_TRUE;
   /* fully dynamic switch (rsf_fd.c): run the dynamic phase, which replaces
      the solution and advances the TS clock; the slip-rate tracker below is
      then evaluated on the post-phase state only if it fired as well */

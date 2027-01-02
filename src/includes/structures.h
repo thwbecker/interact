@@ -164,6 +164,12 @@ struct rsf_vars{
   /* preallocated work vectors for the RSF ODE right hand side
      (created once in rsf_solve, layout matching Is/In rows) */
   Vec vel,tau_dot,sigma_dot;
+  /* checkpoints (rsf_checkpoint.c): the last right-hand side (NULL if not needed) and whether it belongs to
+     the current state; the one read from a checkpoint (NULL if none), which evaluations at restart_rhs_time
+     return: the first stage of the first step, also if that step is repeated with a shorter time step */
+  Vec last_rhs,restart_rhs;
+  PetscBool last_rhs_valid;
+  PetscReal restart_rhs_time;
   PetscBool calc_sigma_dot;
   /* with calc_sigma_dot: include the normal stress change from slip on
      the faults (In times slip rate, default); off (-sigma_dot_interact 0)

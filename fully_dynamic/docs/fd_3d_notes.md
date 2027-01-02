@@ -2,6 +2,21 @@
 
 Reassessed 2026-12-28 (sections A to D); sections 1 to 4 are the notes of 2026-12-21, corrected where marked. Record: fd_plan.md. Runs of 2026-12-28: fd_checks/speed3d.
 
+## Where to start (2027-01-02, after the 2-D work)
+
+What 2-D hands over: exact restarts (also in 3-D, one fault, stop after its dynamic phase: bit-identical; a second phase after a restart is not tested in 3-D), thinned output, `run_case.sh`, `start_state.py`, and the 3-D code split into nine files.
+
+| step | why now | done when |
+|---|---|---|
+| 1. The virtual surface for dipping faults (section C): final state of a prescribed slip against exact statics (Okada), for patch widths of 0.5 to 8 km at 500 and 250 m | it decides whether a fault to the trench can be done at all with this method; cheap, no rupture needed | slip or traction at the trace changes by less than 1 percent between two widths, or the method is given up for exact half-space kernels |
+| 2. The same with time: long 3-D fault against the 2-D code, 60, 30, 10 degrees, buried and to the surface | uses the validated 2-D results; no other code needed | slip within 1 to 2 percent, as in 2-D |
+| 3. Restart with two phases; snapshots inside 3-D phases | long runs need the first, movies the second | test_restart_exact.py has a 3-D case |
+| 4. One buried megathrust plane with H-matrix statics, QD against FD over several events | first 3-D science case that the present code can do | |
+| 5. Splays: dense tables need compression in space (section B) | memory grows 30 times per halving | |
+
+What 2-D says about the physics to expect: FD events start at other depths than QD ones and then rupture in the other direction; splay rupture needs a deep start and splays close to failure; cycles need more than 10,000 yr to settle.
+So 3-D runs should start from settled 2-D-like states, not from uniform stress, and single events from QD states must not be taken as typical FD events.
+
 ## A. Verdict
 
 | problem | with our code | why |

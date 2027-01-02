@@ -1,7 +1,7 @@
 # 2-D fully dynamic (FD) runs with rsf_solve: best practices
 
-Started 2026-12-21 (last change 2026-12-24, night) from the 2-D validation (fd_2d_validation_plan.md, results in
-fd_2d_validation.md, full record in fd_plan.md). For setting up the Cascadia QD-against-FD runs and
+Started 2026-12-21 (last change 2026-12-24, night) from the 2-D validation (history/fd_2d_validation_plan.md, results in
+history/fd_2d_validation.md, full record in fd_plan.md). For setting up the Cascadia QD-against-FD runs and
 any other 2-D FD study. Numbers are from walter (AMD EPYC 7532, 64 cores); "verified" means against
 sem2dpack (independent spectral-element code) unless stated.
 
@@ -71,7 +71,7 @@ sem2dpack (independent spectral-element code) unless stated.
 - Compare QD with QD first. If the QD runs of two codes differ, the set-up differs, and FD against FD says nothing about the
   FD code until that is found. In order: (1) mean stress against time before the first event (elasticity, loading, friction; not
   chaotic), (2) time, side and slip of the first event (initial state, nucleation, resolution), (3) loading rate and
-  event statistics over 20 or more large events. Case: Thomas et al. (2014), fd_2d_validation.md.
+  event statistics over 20 or more large events. Case: Thomas et al. (2014), history/fd_2d_validation.md.
 - Test FD statistics separately from QD, at a second element size and from a second initial state, before reading anything into them.
 - Check the reference data like a run: curves traced from a figure can hold pieces twice (Thomas et al., Figure 4: 2 of 20 large FD events, which made a systematic difference out of scatter). A stress history
   cannot jump back to its value before the event. Count events in both data sets by the same rule: joining ruptures within a day raised our share of patch crossings from 53 to 71 percent.
@@ -210,3 +210,11 @@ The static factorization of sem2dpack (PETSc LU, one core) takes 25 to 60 GB for
 
 ## Recurrence times are a poor check
 - Slip law (60 degrees thrust): 0.01 MPa of change in shear stress 1 yr after an event moves the next one by up to 17 yr of 98; aging law up to 1 yr of 85. At 10 and 15 degrees (aging) element sizes of 100 to 25 m, 0.02 to 0.1 MPa apart, give 73 to 109 yr. Compare slip and stress of single events from one state; quote recurrence only as a mean with its spread. (fd_2d_validation_matrix.md, close2d/slip_noise.py)
+
+## Long runs (2027-01-02)
+
+- Use `subduction2d/run_case.sh`, or give `-rsf_checkpoint_wall 1800` yourself: a restart is exact, but a dynamic phase cannot be interrupted, and the tables are built again at each start (1 h for 1900 elements on 24 ranks, 5 h for 3800 on 32).
+- Save every 20th coseismic step only (`-rsf_series_stride 20`), full output for single events only (rsf_solve.md, "How much output").
+- Run past the start-up before taking means: 12,000 to 15,000 yr for PD06, more than 6000 yr with splays.
+- Cost at 24 ranks with splays: 125 m 3 to 5.5 h per event; 62.5 m 34 h on 32 ranks and 460 GB.
+- To compare QD and FD for one event, start both from one state (`start_state.py`); to understand a sequence, let FD make its own history. The two gave different answers about the splays.

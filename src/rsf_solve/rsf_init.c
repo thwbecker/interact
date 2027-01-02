@@ -220,17 +220,17 @@ static void rsf_print_help(const char *prog)
   fprintf(stderr,"\n");
 
   fprintf(stderr,"check pointing and restart\n");
-  fprintf(stderr,"  -rsf_checkpoint <N>     write a restart checkpoint every N accepted steps and once\n");
-  fprintf(stderr,"                          after a regular finish (0: off); previous kept as .prev.\n");
-  fprintf(stderr,"                          No checkpoint is written while an event is in progress;\n");
-  fprintf(stderr,"                          one that falls due then is written after the arrest\n");
-  fprintf(stderr,"  -rsf_checkpoint_wall <s> also checkpoint every s seconds of wallclock (0 = off);\n");
-  fprintf(stderr,"                          robust cadence for heavy runs where step counts vary\n");
+  fprintf(stderr,"  -rsf_checkpoint_wall <s> write a checkpoint every s seconds of wall clock (0: off)\n");
+  fprintf(stderr,"  -rsf_checkpoint <N>     write one every N accepted steps (0: off). With either, one is also\n");
+  fprintf(stderr,"                          written after each dynamic phase (-fd_mode 1) and after a regular end;\n");
+  fprintf(stderr,"                          the previous one is kept as .prev. None is written while an event is\n");
+  fprintf(stderr,"                          in progress; one that falls due then follows after the arrest\n");
   fprintf(stderr,"  -rsf_checkpoint_file <f> checkpoint file name (%s)\n",RSF_CHECKPOINT_FILE);
-  fprintf(stderr,"  -rsf_restart <f>        restart from a checkpoint; outputs append with a marker.\n");
-  fprintf(stderr,"                          Rows written after that checkpoint by the interrupted run\n");
-  fprintf(stderr,"                          are not removed. -ts_max_steps counts steps of this run;\n");
-  fprintf(stderr,"                          the monitor step column stays absolute\n");
+  fprintf(stderr,"  -rsf_restart <f>        continue from a checkpoint, with the same options; also to a later end\n");
+  fprintf(stderr,"                          time. Bit by bit the run without the stop on the same number of ranks;\n");
+  fprintf(stderr,"                          output rows written after the checkpoint are removed.\n");
+  fprintf(stderr,"                          -ts_max_steps counts steps of this run; the monitor step column\n");
+  fprintf(stderr,"                          stays absolute\n");
   fprintf(stderr,"\n");
   
   fprintf(stderr,"optional outputs (all default off)\n");
@@ -309,6 +309,7 @@ static void rsf_print_help(const char *prog)
   fprintf(stderr,"                          -fd_back_nwin steps (default 10) and max v < vsw (3-D default 1e4, 2-D off)\n");
   fprintf(stderr,"  -fd_reentry <f>         after a phase, the next opens only above f vsw until the peak rate has\n");
   fprintf(stderr,"                          fallen below -fd_vback (3-D default 10, 2-D 1)\n");
+  fprintf(stderr,"  -fd_snapshot_dt <s>     2-D: all elements every s seconds of a phase to fd_phase_<n>_snap.bin, for movies (0: off)\n");
   fprintf(stderr,"  -fd_dt_restart <s>      first QD step after a phase (default 1e-2 in 3-D; 2-D: the step before the phase\n");
   fprintf(stderr,"                          unless this is given)\n");
   fprintf(stderr," time marching\n");

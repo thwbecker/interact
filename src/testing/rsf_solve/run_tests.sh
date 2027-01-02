@@ -276,6 +276,8 @@ if want rsf; then
     check "2-D normal-stress floor in dynamic phases" "python3 $R/$d/e2e/test_fd_floor.py $R/bin/rsf_solve"
     # catalog rows and rupture times of dynamic events, refused settings (2026-12-27)
     check "event catalog and rupture times with dynamic phases" "cd $R && python3 $d/e2e/test_fd_catalog.py bin/rsf_solve"
+    # restarted runs give the same output byte by byte (2027-01-02)
+    check "restart without and with dynamic phases, exact" "cd $R && python3 $d/e2e/test_restart_exact.py bin/rsf_solve"
     # one 3-D plane with H-matrix statics (2026-12-29)
     check "3-D plane with H-matrix statics against dense" "cd $R && python3 $d/e2e/test_fd3d_hmatrix.py bin/rsf_solve"
   else
@@ -311,6 +313,7 @@ if want mpi; then
     # rsf_solve: 2-D faults (M8, M10; curved fault and half plane) and 3-D (H7)
     check "rsf_solve 2-D faults on 1, 2 and 4 ranks" "cd $R && $d/e2e/test_fd_mpi2d.sh \"$mpi\""
     have_python && check "event catalog and rupture times on 3 ranks" "cd $R && python3 $d/e2e/test_fd_catalog.py bin/rsf_solve \"$mpi -np 3\""
+    have_python && check "restart with dynamic phases on 3 ranks, exact" "cd $R && python3 $d/e2e/test_restart_exact.py bin/rsf_solve \"$mpi -np 3\" -k fd"
     check "rsf_solve 2-D faults on 1, 2 and 4 ranks (DWN)" "cd $R && $d/e2e/test_fd_mpi2d.sh \"$mpi\" \"-fd_hp_method dwn\""
     check "rsf_solve 3-D on 1, 2 and 4 ranks" "cd $R && $d/e2e/test_fd3d_mpi.sh \"$mpi\""
   else

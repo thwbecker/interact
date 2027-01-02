@@ -1,6 +1,6 @@
 #!/bin/bash
 # outputs of the 3-D test driver before (bin_old) and after (bin) the patch, byte by byte
-cd /home/twb/progs/src/interact/fd_checks/build_names; export OMP_NUM_THREADS=4
+cd /home/twb/progs/src/interact/fd_checks/build_ckpt; export OMP_NUM_THREADS=4
 R=$PWD; n=0; bad=0
 run(){ nm=$1; shift; for v in bin_old bin; do mkdir -p c3/$nm/$v; (cd c3/$nm/$v; nice -n 6 $R/$v/fd3d_test "$@" -fd3d_dump dump.txt > out 2> err; echo "rc $?" >> out); done
   n=$((n+1)); if diff -rq c3/$nm/bin_old c3/$nm/bin > c3/$nm/diff; then echo "identical $nm: $(tail -n 2 c3/$nm/bin/out | tr '\n' ' ' | cut -c1-110)"; else bad=$((bad+1)); echo "DIFFERENT $nm"; head -3 c3/$nm/diff; fi; }

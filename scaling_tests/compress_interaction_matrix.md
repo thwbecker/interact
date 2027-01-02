@@ -333,6 +333,28 @@ can be tested that way, timing cannot.
   production-viable for earthquake cycles, while HTOOL at eps 1e-6
   and HACApK at ztol 1e-8 (defaults) are.
 
+## Repeatability and thread safety (2027-01-02)
+
+The same QD run of rsf_solve (150 elements, 30 yr with an earthquake) three to six times per case, comparing the binary
+output byte by byte:
+
+| package | 1 rank | 3 ranks | 4 threads | 3 ranks, 2 threads |
+|---|---|---|---|---|
+| dense, HTOOL, HACApK (v1) | same | same | same | same |
+| hmmvp, before the change below | same | **different in the last digits each time** | same | **different** |
+| hmmvp now (also 7 ranks) | same | same | same | same |
+| H2OPUS | same | does not run in parallel | same | does not run |
+| BigWham | not compiled in, not tested | | | |
+
+- **hmmvp was not unsafe with threads; the order of its sums changed.** Under MPI the compression gives each block to the
+  rank that is free next, so the blocks are in another order in the file each time. The loader then shared the blocks out
+  by size and left the order of equal ones as in the file, so ranks got other blocks and the products were summed in
+  another order. All values were right to the tolerance. Now blocks of equal size are ordered by position
+  (`CmpBlockDataNnz` in `hmat/hmmvp/hmmvp/include/MpiHmat_inl.hpp`, one line).
+- Results still differ in the last digits between numbers of ranks, with every package and with dense matrices.
+- Thread safety of the kernels is another matter, see above: `dc3d.F` is safe if compiled with -fopenmp (checked at run
+  time); the triangle routines have not been checked. The test here has 2-D elements and says nothing about them.
+
 ## References
 
 - HTOOL: P. Marchand et al., via PETSc (`--download-htool`),

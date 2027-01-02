@@ -5,7 +5,7 @@ dip, top at depth top (0: it breaks the free surface), in a half plane; linear s
 (mu_s 0.677, mu_d 0.525, d0 0.4 m), sigma 120 MPa, tau0 70 MPa, nucleation 81.6 MPa over the deepest
 1.2 km along dip, Coulomb friction with the current normal stress (sem2dpack's default, as fsrup's
 normal-stress coupling). Two-sided fault (split nodes), no symmetry reduction: the independent check
-of rsf_solve's non-vertical half-plane tables (fd_2d_validation_plan.md, step 4).
+of rsf_solve's non-vertical half-plane tables (history/fd_2d_validation_plan.md, step 4).
 
 Mesh (mesh2d format, Q4, written here): a skewed tensor-product mesh whose lines run parallel to the
 fault and to the free surface. Node (i, j) is at X = xi_i + eta_j cos(dip), Z = -eta_j sin(dip): eta

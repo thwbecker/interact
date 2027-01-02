@@ -16,6 +16,15 @@ PetscErrorCode rsf_init_catalog(struct rsf_out_ctx *,struct interact_ctx *,
 				Vec ,PetscReal );
 PetscErrorCode rsf_ODE_RHSFunction(TS, PetscReal, Vec, Vec, void*);
 PetscErrorCode rsf_TS_Monitor(TS, PetscInt, PetscReal, Vec, void*);
+PetscErrorCode rsf_init_stations(struct rsf_out_ctx *);
+/* rsf_checkpoint.c */
+FILE *rsf_open_output(struct rsf_out_ctx *, const char *);
+void rsf_cut_file(const char *, PetscInt64);
+PetscErrorCode rsf_global_max_slip_rate(Vec, struct rsf_out_ctx *, PetscReal *);
+PetscErrorCode rsf_checkpoint_setup(TS, Vec, struct rsf_out_ctx *);
+PetscErrorCode rsf_checkpoint_if_due(TS, PetscInt, Vec, struct rsf_out_ctx *);
+PetscErrorCode rsf_restore_output(struct rsf_out_ctx *);
+PetscErrorCode rsf_checkpoint_final(TS, Vec, struct rsf_out_ctx *);
 PetscErrorCode rsf_write_checkpoint(TS, Vec, struct rsf_out_ctx *);
 PetscErrorCode rsf_read_checkpoint(const char *, Vec, struct rsf_out_ctx *, PetscReal *, PetscReal *, PetscInt *);
 PetscReal get_near_pc_radius(struct med *, struct flt *, const char *);
@@ -39,6 +48,15 @@ PetscErrorCode fd3d_setup_from_geometry(struct interact_ctx *, struct fd_vars *)
 PetscErrorCode rsf_fd_initial(TS, struct interact_ctx *, Vec, PetscBool);
 PetscErrorCode rsf_fd_track_rupture(struct interact_ctx *, PetscReal, PetscBool *);
 PetscErrorCode rsf_fd_finalize(struct interact_ctx *);
+int rsf_fd_record_width(struct fd_vars *);
+/* rsf_fd_output.c */
+struct fd_state;
+PetscErrorCode fd_stations_open(struct fd_vars *, int);
+void fd_stations_close(struct fd_vars *);
+PetscErrorCode fd_snapshot_options(struct fd_vars *);
+PetscErrorCode fd_snapshot_open(struct fd_vars *);
+void fd_snapshot_write(struct fd_vars *, const struct fd_state *, double);
+PetscErrorCode fd_snapshot_close(struct fd_vars *);
 /* IMEX (ARKIMEX) variant, -imex (rsf_imex.c) */
 PetscErrorCode rsf_IMEX_RHSFunction(TS, PetscReal, Vec, Vec, void*);
 PetscErrorCode rsf_IMEX_IFunction(TS, PetscReal, Vec, Vec, Vec, void*);

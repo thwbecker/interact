@@ -381,6 +381,11 @@ PetscErrorCode rsf_ODE_RHSFunction(TS ts,PetscReal time,Vec X,Vec F,void *ptr)
   PetscCall(VecRestoreArrayRead(rsf->tau_dot,&tau_dot));
   if(rsf->calc_sigma_dot)
     PetscCall(VecRestoreArrayRead(rsf->sigma_dot,&sigma_dot));
+  if(rsf->restart_rhs && (time == rsf->restart_rhs_time)) /* from the checkpoint, equal but for rounding */
+    PetscCall(VecCopy(rsf->restart_rhs,F));
+  if(rsf->last_rhs)
+    PetscCall(VecCopy(F,rsf->last_rhs));
+  rsf->last_rhs_valid = PETSC_TRUE;
   PetscFunctionReturn(PETSC_SUCCESS);
 }
 /*

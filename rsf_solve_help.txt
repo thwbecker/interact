@@ -125,17 +125,17 @@ monitor and event detection
   -event_tmin_yr <yr>     suppress event output before this time (default 0)
 
 check pointing and restart
-  -rsf_checkpoint <N>     write a restart checkpoint every N accepted steps and once
-                          after a regular finish (0: off); previous kept as .prev.
-                          No checkpoint is written while an event is in progress;
-                          one that falls due then is written after the arrest
-  -rsf_checkpoint_wall <s> also checkpoint every s seconds of wallclock (0 = off);
-                          robust cadence for heavy runs where step counts vary
+  -rsf_checkpoint_wall <s> write a checkpoint every s seconds of wall clock (0: off)
+  -rsf_checkpoint <N>     write one every N accepted steps (0: off). With either, one is also
+                          written after each dynamic phase (-fd_mode 1) and after a regular end;
+                          the previous one is kept as .prev. None is written while an event is
+                          in progress; one that falls due then follows after the arrest
   -rsf_checkpoint_file <f> checkpoint file name (rsf_checkpoint.bin)
-  -rsf_restart <f>        restart from a checkpoint; outputs append with a marker.
-                          Rows written after that checkpoint by the interrupted run
-                          are not removed. -ts_max_steps counts steps of this run;
-                          the monitor step column stays absolute
+  -rsf_restart <f>        continue from a checkpoint, with the same options; also to a later end
+                          time. Bit by bit the run without the stop on the same number of ranks;
+                          output rows written after the checkpoint are removed.
+                          -ts_max_steps counts steps of this run; the monitor step column
+                          stays absolute
 
 optional outputs (all default off)
   -rsf_catalog            write rsf_catalog.dat (per-event slip, drop, M0, Mw)
@@ -212,6 +212,7 @@ fully dynamic coseismic phases (details in rsf_solve_fd.md; defaults are the rec
                           -fd_back_nwin steps (default 10) and max v < vsw (3-D default 1e4, 2-D off)
   -fd_reentry <f>         after a phase, the next opens only above f vsw until the peak rate has
                           fallen below -fd_vback (3-D default 10, 2-D 1)
+  -fd_snapshot_dt <s>     2-D: all elements every s seconds of a phase to fd_phase_<n>_snap.bin, for movies (0: off)
   -fd_dt_restart <s>      first QD step after a phase (default 1e-2 in 3-D; 2-D: the step before the phase
                           unless this is given)
  time marching

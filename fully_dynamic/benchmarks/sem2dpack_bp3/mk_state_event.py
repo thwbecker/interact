@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One event of a BP3 cycle run of rsf_solve on its own, from the state just before it, for rsf_solve and sem2dpack: tests an event other than the first without sem2dpack's
-interseismic normal-stress roughness (fd_2d_validation.md). Takes the series record at which max V first exceeds 10^lv before the onset at t_on (from -rsf_series_vdense, default 1e-6 m/s),
+interseismic normal-stress roughness (history/fd_2d_validation.md). Takes the series record at which max V first exceeds 10^lv before the onset at t_on (from -rsf_series_vdense, default 1e-6 m/s),
 writes shear stress, normal stress and slip rate of all cells
   outdir/geom.in, rsf_ab.in, rsf_ic.in, rsf_sigma.in, rsf_vpl.in    rsf_solve input (-rsf_ic_file, -rsf_sigma_file)
   outdir/sem_h<h0>_T<Tpc>/bp3_dip.mesh2d, tau.txt, sig.txt, v.txt, Par.inp    sem2dpack input (mesh and parameters by mk_bp3_dip_2s.py); its state follows from tau, sigma and V

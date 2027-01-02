@@ -1,6 +1,6 @@
 # Hand-off: fully dynamic (FD) extension of rsf_solve
 
-Rewritten 2026-12-28, when the 2-D validation was finished; replaces the versions of 2026-10-29 and 2026-12-21, whose status and task lists
+Rewritten 2026-12-28, sections 2 and 3 on 2027-01-02; replaces the versions of 2026-10-29 and 2026-12-21, whose status and task lists
 are out of date (they are in git, and every step with its numbers is in `fd_plan.md`).
 
 | question | file |
@@ -8,11 +8,11 @@ are out of date (they are in git, and every step with its numbers is in `fd_plan
 | what is validated, against what, how well; what is open | `fd_2d_validation_matrix.md` |
 | rules for checking a result, from the mistakes made | `fd_checking_rules.md` |
 | how to run it: options, resolution, cost, sem2dpack settings | `fd_2d_best_practices.md` |
-| 2-D Cascadia, QD against FD | `cascadia_2d_qd_fd.md` (section 8: the set of runs prepared 2026-12-28) |
+| 2-D Cascadia, QD against FD | `cascadia_2d_qd_fd.md` (start with the summary at its top) |
 | 3-D: what works, cost, comparison with other codes, order of work | `fd_3d_notes.md` |
 | options and formulation for users | `../../rsf_solve_fd.md` |
 | design of the C code; running record | `fd_c_design.md`; `fd_plan.md` |
-| older plan and results of the 2-D validation | `fd_2d_validation_plan.md`, `fd_2d_validation.md` |
+| older plan and results of the 2-D validation | `history/fd_2d_validation_plan.md`, `history/fd_2d_validation.md` |
 
 ## 1. Goal
 
@@ -20,22 +20,18 @@ Earthquake cycles with full inertia, first in 2-D, then 3-D: slow slip is integr
 (boundary integrals with precomputed space-time tables) that hands back to the QD integrator. Science: how much inertia changes event size,
 recurrence and splay activation on Cascadia sections, and rupture jumps between faults.
 
-## 2. State of the 2-D code (2026-12-28)
+## 2. State (2027-01-02)
 
-- **Validated** for single ruptures and for the stress they leave, to about 1 percent in slip, at dips of 15 to 90 degrees, on curved, parallel and branching faults, against
-  exact solutions, SCEC and SEAS results, a spectral code and sem2dpack.
-- Whole cycles at 60 and 90 degrees, each code on its own: second event within 0.03 to 0.5 percent in slip and 0.02 MPa; all events of 480 yr within 0.9 yr of sem2dpack's.
-- 30 degrees thrust, event 2 (buried, near its limit): ours is converged (0.2 percent at 33 m); sem2dpack approaches it, 3.8 to 1.1 percent, but is not converged. In whole cycles 18 percent apart.
-- Times of single events after the first are no test at 30 degrees: 0.01 MPa in the stress moves them by years.
-- **Open:** 30 degrees thrust event 1, 0.06 to 0.08 MPa at 8 to 14 km; Thomas et al. set-up, 0.03 MPa at short wavelengths; 10 and 15 degrees, stress of 0.1 to 0.25 MPa at 8 to 20 km against sem2dpack (finer runs going, 2026-12-31);
-  PD06 with fixed normal stress at 250 m, irregular to 12000 yr (runs with two other time steps going; PD07: two patterns from the same input, the regular one FD/QD 1.17 in the interval); 10 degrees, 0.08 to 0.12 MPa to sem2dpack at 8 to 20 km (finer run going); floor value with rooted splays: no effect on one event at 125 m, cycles not tested; QD against FD on the rooted splays at 125 and 62.5 m (runs going, cascadia_2d_qd_fd.md section 11). Closed 2026-12-31: slip law over two events of a cycle at 60 degrees;
-  floor value in the settled cycles of PD06 and PD07; final slip at 10 and 5 degrees to about 1 percent (5 degrees: one rupture, no cycle). The list is at the end of the matrix.
-- All in-plane half-plane FD results from before 2026-12-24 are void (windows, near-surface elements, head wave, floor); see the defects in the matrix.
+- **2-D benchmarks are finished.** One page at the top of `fd_2d_validation_matrix.md`, with the few open differences. Slip and stress of single ruptures agree with other codes to about 1 percent or better at dips of 10 to 90 degrees; long cycles settle to the same interval for all time steps and element sizes tried.
+- All in-plane half-plane FD results from before 2026-12-24 are void (windows, near-surface elements, head wave, floor).
+- Restarts are exact; long runs save a tenth of the former output; inside-phase snapshots and movies exist for single events.
+- **Cascadia 2-D**: summary at the top of `cascadia_2d_qd_fd.md`. Runs going (fd_checks/cascadia_active; log there): `c7199_g250_h125/fd_mpi` (walter, 36 ranks, to 20,000 yr), `mega_h250/fd_mpi` (donny, 16 ranks, to 20,000 yr), `a1661_g250_h62/fd_mpi` and then `r_g250_h62/fd_mpi` (theo3, 62.5 m), `q_*/qd` (QD to 50,000 yr).
+  Those with a checkpoint are continued by the same `run_case.sh` line (first line of their run.log); the 62.5 m ones have none.
 
 ## 3. Next
 
-1. The Cascadia set of `cascadia_2d_qd_fd.md`, section 8.
-2. The 3-D steps of `fd_3d_notes.md`.
+1. Why FD events start shallow and QD events deep (before 3-D: it decides the direction of rupture).
+2. 3-D, in the order of `fd_3d_notes.md`, section E.
 
 Rules for comparisons (Thor's standing request): list the definitions on both sides (units, moment convention, time windows, spatial domain, thresholds) and make them identical or say so;
 match one to one and look at the largest outliers individually; say whether each difference exceeds the expected numerical noise and whether processing could cause it; end with what was
@@ -43,10 +39,11 @@ and was not checked.
 
 ## 4. Where things are
 
+- Checkpoints: `src/rsf_solve/rsf_checkpoint.c`; output: `rsf_output.c`, inside phases `rsf_fd_output.c`.
 - C code: `src/rsf_solve/fd_*.c` (2-D marcher `fd_march.c`, kernels `fd_kernels.c`
   and `fd_series_coeffs.c`, tables `fd_tables.c`, half-plane reflected waves `fd_hpcdh.c`
   (Cagniard-de Hoop, default) and `fd_hpdwn.c` (discrete wavenumbers), FFT, band solves, options
-  `fd_opts.c`), `src/rsf_solve/fd3d.c` (3-D), `src/rsf_solve/rsf_fd.c` (hand-over with the QD
+  `fd_opts.c`), `src/rsf_solve/fd3d_*.c` (3-D, split by part of the method on 2027-01-02), `src/rsf_solve/rsf_fd.c` (hand-over with the QD
   integrator, set-up from interact's geometry, the 2-D and 3-D phase loops); headers
   `src/includes/fd*.h`. Inactive without `-fd_mode 1`.
 - Geometry conventions: in 2-D a segment with dip 90 is plane strain (in-plane, mode II), dip
@@ -67,7 +64,7 @@ and was not checked.
   cmp_afterslip.py, mk_bp3_dip_2s.py for dipping BP3; sem2dpack_rupture/: single ruptures,
   sem_fsrup.py vertical, sem_fsrup_dip.py dipping, cmp_fsrup.py), `fully_dynamic/subduction2d/` (Cascadia: run_2d_cascadia.sh,
   run_cascadia_cycles.sh, plot_cascadia_cycles.py, plot_cascadia_compare.py,
-  make_2d_subduction.py, compare_runs_2d.py), `fully_dynamic/proto/` (Python prototypes; they
+  make_2d_subduction.py, compare_runs_2d.py; run_case.sh, start_state.py, event_table.py, movie_event.py, wavefield_2d.py), `fully_dynamic/proto/` (Python prototypes; they
   share derivations with the C code, so agreement with them is not an independent check).
 
 ## 5. Build and run

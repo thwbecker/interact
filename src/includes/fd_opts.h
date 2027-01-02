@@ -36,7 +36,7 @@ struct fd_opts {
   int reorder;            /* -fd_reorder: reverse Cuthill-McKee order of the band (1, default) */
   int profile;            /* -fd_profile: time the parts of each dynamic phase */
   int verbose;            /* -fd_verbose: set-up details (DWN blocks and frequencies) */
-  /* 3-D (fd3d.c) */
+  /* 3-D (fd3d_*.c) */
   int fd3d_nk;            /* -fd3d_nk: Newton-Krylov local solves in the test drivers (rsf_solve: -fd_nk) */
   double fd3d_kdamp;      /* -fd3d_kdamp: damping of the Jacobi sweeps (0.5) */
   int fd3d_active;        /* -fd3d_active: active-set Jacobi sweeps (1, default) */
