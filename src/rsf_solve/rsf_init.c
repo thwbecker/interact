@@ -178,11 +178,12 @@ static void rsf_print_help(const char *prog)
   fprintf(stderr,"  -rtol <val>             ODE relative tolerance (default %g, with -imex %g). 1e-4 with 5dp can\n",
 	  RSF_RTOL_DEF,RSF_RTOL_IMEX_DEF);
   fprintf(stderr,"                          shift earthquakes by a large part of a cycle or stop the run\n");
-  fprintf(stderr,"                          absolute tolerances for tau: %e sigma %e psi %e\n",
-	  RSF_AERROR_TAU,RSF_AERROR_SIGMA, RSF_AERROR_PSI);
+  fprintf(stderr,"                          for psi and tau/sigma relative to %g, not to f0;\n",RSF_TOL_FRICTION);
+  fprintf(stderr,"                          absolute tolerances for psi and tau/sigma: %e, sigma: %e\n",
+	  RSF_AERROR_PSI,RSF_AERROR_SIGMA);
   fprintf(stderr,"  -atol_slip <m>          absolute tolerance for slip entries (default 1e-3)\n");
   fprintf(stderr,"  -atol_psi <val>         absolute tolerance for psi entries (default %e, i.e.\n",RSF_AERROR_PSI);
-  fprintf(stderr,"                          pure relative control). raise to ~1e-3 to stop the error\n");
+  fprintf(stderr,"                          -rtol alone). raise to ~1e-3 to stop the error\n");
   fprintf(stderr,"                          norm from resolving the fast state relaxation at rupture\n");
   fprintf(stderr,"                          fronts (PRZ), where dt otherwise collapses to ~1e-10 s\n");
   fprintf(stderr,"  -dt_init <s>            initial step size (default 1)\n");

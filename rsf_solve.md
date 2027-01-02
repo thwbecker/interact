@@ -159,7 +159,10 @@ at a checkpoint reproduced the uninterrupted reference catalog to
 all printed digits, including an event entirely after the restart;
 trajectories are expected to be near identical rather than bit
 identical in general, since the timestep controller's internal
-history is not preserved.
+history is not preserved. Since 2027-01-01 `psi` and `tau` are stored
+without `f0` (see the state evolution law below), with `f0` in the
+metadata. Older checkpoints with the full values can still be read;
+programs built before that date refuse the new ones.
 
 Visco-elastic runs append the memory states (h vectors, slip
 reference, and the h clock in meta slots 9/10) after the solution
@@ -302,7 +305,14 @@ is in `rsf_solve_help.txt`.
 ### State evolution law (`-state_law`)
 
 The state is carried in the regularized variable `psi`, with
-`v = 2 v0 exp(-psi/a) sinh(tau/(sigma a))`. Five evolution laws are available,
+`v = 2 v0 exp(-psi/a) sinh(tau/(sigma a))`. The solution vector holds `psi - f0` and
+`tau - f0 sigma`, and `f0` is added for output only: it has no effect on the slip rate
+at constant `sigma`, but it is `f0/a` = 60 to 600 in `ln v`, and carrying it along costs
+digits, which faults without a creeping part amplify
+(`strike_slip_networks/antiplane_2d/accuracy/README.md`). Since both pass through zero,
+`-rtol` is taken relative to a friction of 0.6, whatever `f0` is. The constant loading is
+summed in higher precision with a dense matrix, because its error repeats in each cycle.
+Five evolution laws are available,
 all implemented in one place, `rsf_state_rate` in `src/rsf_solve/rsf_engine.c` (together
 with their analytic partial derivatives, which the IMEX path uses), so both
 integrator paths see identical formulas. Throughout, `Omega = |v| theta/dc`
@@ -359,9 +369,8 @@ per-cell `b` and `dc` and `b2`, `dc2` are uniform. Both variables follow
 `-state_law`; Becker (2000) used the slip law (`-state_law 2`). The steady
 state is `f_ss = f0 + (a - b - b2) ln(|v|/v0)`. The state vector then has
 five entries per patch: the total `psi` (so that all output and event code
-reads the friction state unchanged), `tau`, `sigma`, slip, and
-`psi2 = f0 + phi2` (stored with the `f0` offset so that the relative error
-control sees a value of order `f0`); the second variable starts at steady
+reads the friction state unchanged), `tau`, `sigma`, slip, and `phi2`, with
+`psi` and `tau` without `f0` as above; the second variable starts at steady
 state for the initial velocity. The critical stiffness of a spring slider
 with this law and the slip law is eq. 12b of Gu et al. (1984); in eq. 10 of
 Becker (2000) the plus sign before the square root is missing in print, and

@@ -39,8 +39,11 @@
    steps; see strike_slip_networks/antiplane_2d/accuracy/README.md */
 #define RSF_RTOL_DEF 1e-7
 #define RSF_RTOL_IMEX_DEF 1e-4
-#define RSF_AERROR_PSI 1e-12 /* psi */
-#define RSF_AERROR_TAU 1e-3 /* tau [Pa] */
+/* psi and tau are held without f0 and pass through zero, so that -rtol is taken
+   relative to this friction (times sigma for tau); it is the default f0 but does
+   not change with -f0 */
+#define RSF_TOL_FRICTION 0.6
+#define RSF_AERROR_PSI 1e-12 /* psi, and tau/sigma */
 #define RSF_AERROR_SIGMA 1e-3 /* sigma [Pa] */
 
 /* 
@@ -275,8 +278,8 @@ struct rsf_solve_settings{
   PetscReal shear_modulus_si,s_wave_speed_si;	    /* G [Pa], c_s [m/s] */
   PetscReal sigma_init,tau_init,vel_init,rand_amp;  /* initial conditions */
   PetscReal rtol,atol_slip,atol_psi,dt_init,dt_max; /* time stepping.  atol_psi
-			defaults to RSF_AERROR_PSI, i.e. effectively pure
-			relative control on psi; raise to ~1e-3 to keep the
+			defaults to RSF_AERROR_PSI, i.e. rtol alone
+			controls psi; raise to ~1e-3 to keep the
 			error norm from resolving the fast state relaxation
 			at rupture fronts (PRZ) */
   PetscReal dt_monitor,rdx_monitor,adx_monitor,monitor_tmin; /* monitor */

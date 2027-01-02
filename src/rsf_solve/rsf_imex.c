@@ -20,19 +20,21 @@
    explicit, so the step size is set by the elastic coupling rather
    than by the state law.
 
-   Split (per cell, X = (psi,tau,sigma,slip), v = 2 v0 exp(-psi/a)
-   sinh(tau/(sigma a)), eta = G/(2 cs), denom = 1 + eta dv/dtau):
+   Split (per cell, X = (psi,tau,sigma,slip), here and below psi without f0 and
+   tau without f0 sigma, v and its derivatives as in vel_from_rsf,
+   eta = G/(2 cs), denom = 1 + eta dv/dtau):
 
      EXPLICIT G(t,X)                        IMPLICIT F(t,X,Xdot) = Xdot - Fimpl(X)
      G_psi   = 0                            Fimpl_psi   = S(psi,|v|)
      G_sigma = sigma_dot_mv + sinc[1]       Fimpl_sigma = 0
      G_tau   = (tau_dot_mv + sinc[0]        Fimpl_tau   = -eta (dv/dpsi) S / denom
+                - f0 G_sigma
                 - eta (dv/dsigma) G_sigma)
                / denom
      G_slip  = |v| -> v                     Fimpl_slip  = 0
 
    G + Fimpl reproduces rsf_ODE_RHSFunction exactly (the tau equation
-   there is (tau_dot_mv + sinc[0] - eta(dv/dsigma f_sigma + dv/dpsi
+   there is (tau_dot_mv + sinc[0] - f0 f_sigma - eta(dv/dsigma f_sigma + dv/dpsi
    f_psi))/denom with f_psi = S), so -imex changes the integrator, not
    the ODE.  The implicit part is purely local: the IFunction does no
    matvec and the IJacobian is block diagonal, one 4x4 block per cell
@@ -63,7 +65,7 @@
 */
 PetscErrorCode rsf_IMEX_RHSFunction(TS ts,PetscReal time,Vec X,Vec G,void *ptr)
 {
-  PetscScalar *g,cosh_fac,mu,scaled_tau,exp_fac,pre_fac;
+  PetscScalar *g,mu,fwd,bwd;
   PetscScalar dvdtau,dvdsigma,a,sdot;
   const PetscScalar *x,*tau_dot,*sigma_dot,*velr;
   struct med *medium;struct flt *fault;
@@ -101,14 +103,10 @@ PetscErrorCode rsf_IMEX_RHSFunction(TS ts,PetscReal time,Vec X,Vec G,void *ptr)
       sdot = 0.0;
     g[j+2] = sdot;
     /* explicit part of d tau/dt (no dv/dpsi S term here) */
-    mu = x[j+1]/x[j+2];				/* tau/sigma */
-    scaled_tau = mu/a;				/* tau/(sigma a) */
-    exp_fac = exp(-x[j]/a);		/* exp(-psi/a) */
-    pre_fac =  2.0*rsf->v0/(a * x[j+2]);	/* 2v0/(a sigma) */
-    cosh_fac  = PetscCoshReal(scaled_tau) * exp_fac;
-    dvdtau   =   pre_fac * cosh_fac;
-    dvdsigma =  -pre_fac * cosh_fac * mu;
-    g[j+1]  = (tau_dot[k] + fault[i].sinc[0]
+    vel_from_rsf(x[j+1],x[j+2],x[j],a,rsf->v0,&mu,&fwd,&bwd,medium);
+    dvdtau   =  rsf->v0*(fwd + bwd)/(a * x[j+2]);
+    dvdsigma = -dvdtau * mu;
+    g[j+1]  = (tau_dot[k] + fault[i].sinc[0] - rsf->f0 * sdot
 	       - rsf->shear_mod_over_2cs_si_for_damping * (dvdsigma * sdot));
     g[j+1] /= (1.0 + rsf->shear_mod_over_2cs_si_for_damping * dvdtau);
     /* d slip/dt */
@@ -128,7 +126,7 @@ PetscErrorCode rsf_IMEX_RHSFunction(TS ts,PetscReal time,Vec X,Vec G,void *ptr)
 */
 PetscErrorCode rsf_IMEX_IFunction(TS ts,PetscReal time,Vec X,Vec Xdot,Vec F,void *ptr)
 {
-  PetscScalar *f,cosh_fac,mu,scaled_tau,exp_fac,pre_fac;
+  PetscScalar *f,mu,fwd,bwd;
   PetscScalar dvdtau,dvdstate,a,v,S,denom;
   const PetscScalar *x,*xd;
   struct med *medium;struct flt *fault;
@@ -144,11 +142,9 @@ PetscErrorCode rsf_IMEX_IFunction(TS ts,PetscReal time,Vec X,Vec Xdot,Vec F,void
   for (i = medium->rs, j=0; i < medium->re; i++, j+=rsf->dim) {
     a = fault[i].mu_sa;
     v = vel_from_rsf(x[j+1],x[j+2],x[j],a,rsf->v0,
-		     &mu,&scaled_tau,&exp_fac,medium);
+		     &mu,&fwd,&bwd,medium);
     S = rsf_state_rate(i,x[j],v,par,NULL,NULL);
-    pre_fac  = 2.0*rsf->v0/(a * x[j+2]);
-    cosh_fac = PetscCoshReal(scaled_tau) * exp_fac;
-    dvdtau   = pre_fac * cosh_fac;
+    dvdtau   = rsf->v0*(fwd + bwd)/(a * x[j+2]);
     dvdstate = -v/a;
     denom = 1.0 + rsf->shear_mod_over_2cs_si_for_damping * dvdtau;
     f[j]   = xd[j]   - S;
@@ -171,7 +167,7 @@ PetscErrorCode rsf_IMEX_IFunction(TS ts,PetscReal time,Vec X,Vec Xdot,Vec F,void
 PetscErrorCode rsf_IMEX_IJacobian(TS ts,PetscReal time,Vec X,Vec Xdot,PetscReal shift,
 				  Mat A,Mat B,void *ptr)
 {
-  PetscScalar cosh_fac,mu,scaled_tau,exp_fac,pre_fac;
+  PetscScalar mu,fwd,bwd;
   PetscScalar dvdtau,dvdsigma,dvdstate,a,v,vabs,sgnv,S,denom,Q,E;
   PetscScalar dSdpsi,dSdvabs,Spsi,Stau,Ssig,vals[3];
   PetscScalar ddvdtau_psi,ddvdtau_tau,ddvdtau_sig,Qpsi,Qtau,Qsig;
@@ -187,13 +183,11 @@ PetscErrorCode rsf_IMEX_IJacobian(TS ts,PetscReal time,Vec X,Vec Xdot,PetscReal 
   for (i = medium->rs, j=0; i < medium->re; i++, j+=rsf->dim) {
     a = fault[i].mu_sa;
     v = vel_from_rsf(x[j+1],x[j+2],x[j],a,rsf->v0,
-		     &mu,&scaled_tau,&exp_fac,medium);
+		     &mu,&fwd,&bwd,medium);
     S = rsf_state_rate(i,x[j],v,par,&dSdpsi,&dSdvabs);
     vabs = fabs(v);sgnv = (v < 0.0)?(-1.0):(1.0);
-    pre_fac  = 2.0*rsf->v0/(a * x[j+2]);
-    cosh_fac = PetscCoshReal(scaled_tau) * exp_fac;
-    dvdtau   =  pre_fac * cosh_fac;
-    dvdsigma = -pre_fac * cosh_fac * mu;
+    dvdtau   =  rsf->v0*(fwd + bwd)/(a * x[j+2]);
+    dvdsigma = -dvdtau * mu;
     dvdstate = -v/a;
     E = rsf->shear_mod_over_2cs_si_for_damping;
     denom = 1.0 + E * dvdtau;

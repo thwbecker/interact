@@ -56,6 +56,9 @@ PetscErrorCode GenKEntries_petsc(PetscInt , PetscInt , PetscInt ,const PetscInt 
 void report_hmat_storage(struct med *, const char *,PetscInt , PetscInt , long, int );
 PetscReal vel_from_rsf(PetscReal, PetscReal, PetscReal, PetscReal,PetscReal,
 		       PetscReal *, PetscReal *, PetscReal *,struct med *);
+PetscReal rsf_patch_velocity(const PetscScalar *, PetscReal, struct med *);
+PetscReal rsf_patch_shear_stress(const PetscScalar *, struct rsf_vars *);
+PetscErrorCode rsf_loading_rate(Mat, Vec, Vec, PetscBool);
 const char *hmat_backend_name(int );
 
 PetscErrorCode interact_petsc_initialize(int *, char ***);

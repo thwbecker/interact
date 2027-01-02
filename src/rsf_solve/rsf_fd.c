@@ -643,9 +643,9 @@ static PetscErrorCode fd3d_run_phase_pair(TS ts, struct interact_ctx *par, struc
       }
       f->sigma[i] = x[4*g+2];
       pp->sig0[p][i] = x[4*g+2];
-      f->V[i] = 2.0*rsf->v0*exp(-x[4*g]/fault[g].mu_sa)*sinh(x[4*g+1]/(fault[g].mu_sa*x[4*g+2]));
-      f->theta[i] = f->Lc[i]/f->V0*exp((x[4*g] - f->f0)/f->b[i]);
-      f->tau0[i] = x[4*g+1] + eta*f->V[i];
+      f->V[i] = rsf_patch_velocity(x + 4*g,fault[g].mu_sa,medium);
+      f->theta[i] = f->Lc[i]/f->V0*exp(x[4*g]/f->b[i]);
+      f->tau0[i] = rsf_patch_shear_stress(x + 4*g,rsf) + eta*f->V[i];
       if(fabs(f->V[i]) > vmax)
         vmax = fabs(f->V[i]);
     }
@@ -739,13 +739,13 @@ static PetscErrorCode fd3d_run_phase_pair(TS ts, struct interact_ctx *par, struc
         g = fd->g_of_s[p*N + i];
         if(g < 0)
           continue;
-        x[4*g] = f->f0 + f->b[i]*log(f->V0*f->theta[i]/f->Lc[i]);
-        x[4*g+1] = f->tau[i];
+        x[4*g] = f->b[i]*log(f->V0*f->theta[i]/f->Lc[i]); /* without f0 */
         x[4*g+3] += f->delta[i];
         if(pp->normal_coupling)
           x[4*g+2] = f->sigma[i];
+        x[4*g+1] = f->tau[i] - rsf->f0*x[4*g+2];
         if(fd->debug_reentry && (!isfinite(x[4*g]) || !isfinite(x[4*g+1]) || !(x[4*g+2] > 0.0)))
-          PetscCall(PetscPrintf(PETSC_COMM_WORLD,"hand-back: patch %d plane %d cell %d: psi %g tau %g sigma %g theta %g V %g\n",g,p,i,(double)x[4*g],(double)x[4*g+1],(double)x[4*g+2],f->theta[i],f->V[i]));
+          PetscCall(PetscPrintf(PETSC_COMM_WORLD,"hand-back: patch %d plane %d cell %d: psi %g tau %g sigma %g theta %g V %g\n",g,p,i,(double)(x[4*g] + rsf->f0),(double)rsf_patch_shear_stress(x + 4*g,rsf),(double)x[4*g+2],f->theta[i],f->V[i]));
         slip[p] += f->delta[i];
         cnt[p]++;
         slipsum += f->delta[i];
@@ -1543,10 +1543,10 @@ static PetscErrorCode fd3d_run_phase_multi(TS ts, struct interact_ctx *par, stru
         fd->msurf3->ly[p]->sig0[i] = x[4*g+2];
       if(fd->strips3)
         fd->strips3->ly[p]->sig0[i] = x[4*g+2];
-      vI = 2.0*rsf->v0*exp(-x[4*g]/fault[g].mu_sa)*sinh(x[4*g+1]/(fault[g].mu_sa*x[4*g+2]));
+      vI = rsf_patch_velocity(x + 4*g,fault[g].mu_sa,medium);
       f->V[i] = s*vI;
-      f->theta[i] = f->Lc[i]/f->V0*exp((x[4*g] - f->f0)/f->b[i]);
-      f->tau0[i] = s*(x[4*g+1] + eta*vI);
+      f->theta[i] = f->Lc[i]/f->V0*exp(x[4*g]/f->b[i]);
+      f->tau0[i] = s*(rsf_patch_shear_stress(x + 4*g,rsf) + eta*vI);
     }
   for(l = L;l >= 1;l--){                       /* history from the accepted-step record */
     tl = t - l*dt;
@@ -1649,11 +1649,11 @@ static PetscErrorCode fd3d_run_phase_multi(TS ts, struct interact_ctx *par, stru
         g = fd->g_of_s[fd->off3[p] + i];
         if(g < 0)
           continue;
-        x[4*g] = f->f0 + f->b[i]*log(f->V0*f->theta[i]/f->Lc[i]);
-        x[4*g+1] = sg*f->tau[i];
+        x[4*g] = f->b[i]*log(f->V0*f->theta[i]/f->Lc[i]); /* without f0 */
         x[4*g+3] += sg*f->delta[i];
         if(m->normal_coupling || (fd->msurf3 && fd->msurf3->ly[p]->normal_coupling) || (fd->strips3 && fd->strips3->ly[p]->normal_coupling))
           x[4*g+2] = f->sigma[i];
+        x[4*g+1] = sg*f->tau[i] - rsf->f0*x[4*g+2];
         slip[p] += f->delta[i];
         cnt[p]++;
       }
@@ -1706,9 +1706,9 @@ static PetscErrorCode fd3d_run_phase_plane(struct interact_ctx *par, struct fd_v
   for(i = 0;i < N;i++){
     g = fd->g_of_s[i];
     f->sigma[i] = x[4*g+2];
-    f->V[i] = 2.0*rsf->v0*exp(-x[4*g]/fault[g].mu_sa)*sinh(x[4*g+1]/(fault[g].mu_sa*x[4*g+2]));
-    f->theta[i] = f->Lc[i]/f->V0*exp((x[4*g] - f->f0)/f->b[i]);       /* psi = f0 + b ln(V0 theta/L) */
-    f->tau0[i] = x[4*g+1] + eta*f->V[i];                               /* elastic stress at the switch */
+    f->V[i] = rsf_patch_velocity(x + 4*g,fault[g].mu_sa,medium);
+    f->theta[i] = f->Lc[i]/f->V0*exp(x[4*g]/f->b[i]);       /* x[4*g] = psi - f0 = b ln(V0 theta/L) */
+    f->tau0[i] = rsf_patch_shear_stress(x + 4*g,rsf) + eta*f->V[i];                               /* elastic stress at the switch */
     if(f->layer && f->layer->surf)
       f->layer->sig0[i] = x[4*g+2];
     if(fabs(f->V[i]) > vmax)
@@ -1835,11 +1835,11 @@ static PetscErrorCode fd3d_run_phase_plane(struct interact_ctx *par, struct fd_v
   }
   for(i = 0;i < N;i++){
     g = fd->g_of_s[i];
-    x[4*g] = f->f0 + f->b[i]*log(f->V0*f->theta[i]/f->Lc[i]);
-    x[4*g+1] = f->tau[i];
+    x[4*g] = f->b[i]*log(f->V0*f->theta[i]/f->Lc[i]); /* without f0 */
     x[4*g+3] += f->delta[i];
     if(f->layer && f->layer->surf && rsf->calc_sigma_dot)
       x[4*g+2] = f->sigma[i];   /* normal stress from the phase */
+    x[4*g+1] = f->tau[i] - rsf->f0*x[4*g+2];
     slipsum += f->delta[i];
   }
   PetscCall(fd_full_put(X,&fd->scX,&fd->Xall,&x,1));
@@ -3214,14 +3214,14 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
     fr.dc[i] = rsf->dc_vec ? rsf->dc_vec[g] : rsf->dc;
     if(fr.dc[i] < dcmin)
       dcmin = fr.dc[i];
-    st->psi[i] = x[4*g];
+    st->psi[i] = x[4*g] + rsf->f0;		/* psi and tau with f0 in the dynamic phase */
     st->sigma0[i] = x[4*g+2];
-    st->V[i] = 2.0*rsf->v0*exp(-x[4*g]/fault[g].mu_sa)*sinh(x[4*g+1]/(fault[g].mu_sa*x[4*g+2]));
-    st->tau0[i] = x[4*g+1] + sy->eta*st->V[i];	/* elastic stress at the switch */
+    st->V[i] = rsf_patch_velocity(x + 4*g,fault[g].mu_sa,medium);
+    st->tau0[i] = rsf_patch_shear_stress(x + 4*g,rsf) + sy->eta*st->V[i];	/* elastic stress at the switch */
     st->taudot[i] = fault[g].sinc[0];
     st->Hn_dot[i] = rsf->calc_sigma_dot ? fault[g].sinc[1] : 0.0;
     st->sigma[i] = st->sigma0[i];
-    st->tau[i] = x[4*g+1];
+    st->tau[i] = rsf_patch_shear_stress(x + 4*g,rsf);
     if(fabs(st->V[i]) > vmax)
       vmax = fabs(st->V[i]);
   }
@@ -3357,8 +3357,8 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
   /* hand back: psi, tau (= strength at the final slip rate = elastic stress at the end of the last step), sigma, slip */
   for(i = 0;i < sy->N;i++){
     g = fd->g_of_s[i];
-    x[4*g] = st->psi[i];
-    x[4*g+1] = st->tau[i];
+    x[4*g] = st->psi[i] - rsf->f0;
+    x[4*g+1] = st->tau[i] - rsf->f0*st->sigma[i];
     x[4*g+2] = st->sigma[i];
     x[4*g+3] += st->delta[i];
     slipsum += st->delta[i];
@@ -3407,7 +3407,6 @@ static PetscErrorCode fd_run_phase(TS ts, struct interact_ctx *par, struct fd_va
    (2026-12-23). Entries at or after t are dropped first, so the times increase; the largest slip rate goes to vm */
 static PetscErrorCode fd_record_add(struct interact_ctx *par, struct fd_vars *fd, PetscReal t, Vec X, double *vm)
 {
-  struct rsf_vars *rsf = par->medium->rsf;
   struct flt *fault = par->fault;
   PetscScalar *x;
   double *r;
@@ -3423,7 +3422,7 @@ static PetscErrorCode fd_record_add(struct interact_ctx *par, struct fd_vars *fd
   *vm = 0.0;
   for(i = 0;i < N;i++){
     g = fd->g_of_s[i];
-    r[i] = (g >= 0) ? 2.0*rsf->v0*exp(-PetscRealPart(x[4*g])/fault[g].mu_sa)*sinh(PetscRealPart(x[4*g+1])/(fault[g].mu_sa*PetscRealPart(x[4*g+2]))) : 0.0;
+    r[i] = (g >= 0) ? rsf_patch_velocity(x + 4*g,fault[g].mu_sa,par->medium) : 0.0;
     if(fabs(r[i]) > *vm)
       *vm = fabs(r[i]);
   }
@@ -3544,7 +3543,7 @@ PetscErrorCode rsf_fd_initial(TS ts, struct interact_ctx *par, Vec X, PetscBool 
     PetscFunctionReturn(PETSC_SUCCESS);
   PetscCall(fd_full_get_read(X,&fd->scX,&fd->Xall,&x));
   for(i = 0;i < medium->nrflt;i++){
-    v = 2.0*rsf->v0*exp(-x[4*i]/fault[i].mu_sa)*sinh(x[4*i+1]/(fault[i].mu_sa*x[4*i+2]));
+    v = rsf_patch_velocity(x + 4*i,fault[i].mu_sa,medium);
     if(fabs(v) > vmax)
       vmax = fabs(v);
   }

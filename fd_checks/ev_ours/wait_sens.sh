@@ -1,0 +1,1 @@
+cd /home/twb/progs/src/interact/fd_checks; until [ $(grep -c "t3_r1_.* rc " ev_ours/log) -ge 5 ]; do sleep 60; done; date; tail -5 ev_ours/log; grep -h -E "rtol [0-9]" ev_ours/run_90_e2_100_t3*/time.log | cut -c1-110; cd ev_ours; python3 cmp.py | cut -c1-200; exit 0

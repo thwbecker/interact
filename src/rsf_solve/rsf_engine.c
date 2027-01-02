@@ -7,33 +7,52 @@
 
 
 
-/* 
-   compute the sliding velocity from tau, sigma, and state
+/*
+   The solution vector holds stress and state without the part that belongs to f0,
 
-   v = 2 v0 exp(-state/a) sinh(tau/(sigma a))
+     x[0] = psi - f0,   x[1] = tau - f0 sigma,   x[4] = psi2 - f0 (two state variables)
+
+   and f0 is added for output only. f0 drops out of the slip rate if sigma is
+   constant, but it is f0/a = 60 to 600 in ln v, and digits are lost if it is
+   carried along; faults without a creeping part amplify such errors
+   (strike_slip_networks/antiplane_2d/accuracy/README.md).
+
+   compute the sliding velocity from tau - f0 sigma, sigma, and state - f0
+
+   v = 2 v0 exp(-psi/a) sinh(tau/(sigma a)) = v0 (fwd - bwd)
 
    and a bunch of helper factors to be reused
-   mu = tau/sigma
-   scaled_tau = mu/a
-   exp_fac = exp(-state/a) 
+   mu  = (tau - f0 sigma)/sigma
+   fwd = exp( (tau/sigma - psi)/a)
+   bwd = exp(-(tau/sigma + psi)/a), only this one depends on f0
+   fwd + bwd = 2 exp(-psi/a) cosh(tau/(sigma a)) is needed for the derivatives
  */
 PetscReal vel_from_rsf(PetscReal tau, PetscReal sigma, PetscReal state, PetscReal a,PetscReal v0,
-		       PetscReal *mu, PetscReal *scaled_tau, PetscReal *exp_fac, 
+		       PetscReal *mu, PetscReal *fwd, PetscReal *bwd,
 		       struct med *medium)
 {
-  PetscReal vel;
   *mu = tau/sigma;
-  *scaled_tau = (*mu)/a;
-  *exp_fac = exp(-state/a);
-  vel =  2.*v0 * (*exp_fac) * PetscSinhReal(*scaled_tau);
-  return vel;
+  *fwd = exp((*mu - state)/a);
+  *bwd = exp(-(*mu + state + 2.0*medium->rsf->f0)/a);
+  return v0 * (*fwd - *bwd);
+}
+/* the same for the entries x of one patch in the solution vector */
+PetscReal rsf_patch_velocity(const PetscScalar *x, PetscReal a, struct med *medium)
+{
+  PetscReal mu,fwd,bwd;
+  return vel_from_rsf(x[1],x[2],x[0],a,medium->rsf->v0,&mu,&fwd,&bwd,medium);
+}
+/* shear stress tau [Pa] of one patch, with the part f0 sigma that the solution vector does not hold */
+PetscReal rsf_patch_shear_stress(const PetscScalar *x, struct rsf_vars *rsf)
+{
+  return x[1] + rsf->f0*x[2];
 }
 
 
 
 /*
    shared state evolution rate S = d psi/dt for global patch i, given
-   psi and the SIGNED velocity vin, with the same expressions, guards,
+   psi - f0 and the SIGNED velocity vin, with the same expressions, guards,
    and floors as previously inlined in rsf_ODE_RHSFunction (see the
    long comment there for the laws and references).  If dSdpsi/dSdvabs
    are non-NULL, also return the partial derivatives of S with respect
@@ -54,7 +73,7 @@ PetscReal rsf_state_rate(PetscInt i, PetscReal psi, PetscReal vin,
   return rsf_state_rate_bd(psi,vin,b,D,(rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law),rsf,dSdpsi,dSdvabs);
 }
 /*
-   the state laws for a state contribution psi = f0 + b ln(v0 theta/D)
+   the state laws for a state contribution psi = b ln(v0 theta/D), without f0,
    with given b, D and evolution law; used for the (first) state variable through
    rsf_state_rate above and for the second state variable with b2, dc2
 */
@@ -72,7 +91,7 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
   }
   switch(law){
   case RSF_AGING_LAW:			/* Dieterich aging  law */
-    epsi = exp((rsf->f0 - psi)/b); /* exp((f0-psi)/b), NOT the epsi above */
+    epsi = exp(-psi/b);		/* NOT the epsi of the laws below */
     S = (b/D) * (rsf->v0 * epsi - fabs(vin));
     if(dSdpsi)
       *dSdpsi = -(rsf->v0/D) * epsi;
@@ -84,7 +103,7 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
     if(vabs < rsf->vmin_state){
       vabs = rsf->vmin_state;floored = PETSC_TRUE;
     }
-    psi_ss = rsf->f0 - b * PetscLogReal(vabs/rsf->v0);
+    psi_ss = -b * PetscLogReal(vabs/rsf->v0);
     S = -(vabs/D) * (psi - psi_ss);
     if(dSdpsi)
       *dSdpsi = -vabs/D;
@@ -93,7 +112,7 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
     break;
   case RSF_PRZ_LAW:
     vabs = fabs(vin);
-    epsi  = exp((psi - rsf->f0)/b); /* exp((psi-f0)/b) */
+    epsi  = exp(psi/b);
     S = (b/(2.0*D)) * (rsf->v0/epsi - (vabs*vabs/rsf->v0)*epsi);
     if(dSdpsi)
       *dSdpsi = -(1.0/(2.0*D)) * (rsf->v0/epsi + (vabs*vabs/rsf->v0)*epsi);
@@ -106,12 +125,12 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
     if(vabs < rsf->vmin_state){
       vabs = rsf->vmin_state;floored = PETSC_TRUE;
     }
-    epsi  = exp((psi - rsf->f0)/b);       /* exp((psi-f0)/b)   */
+    epsi  = exp(psi/b);
     omega = (vabs/rsf->v0) * epsi;		   /* Omega = |v| th/dc */
     gate  = (law == RSF_SATO_LAW)?
       (exp(-omega/rsf->sato_beta)):
       (exp(-vabs/rsf->kt_vc));
-    lomega = PetscLogReal(vabs/rsf->v0) + (psi - rsf->f0)/b;  /* ln Omega */
+    lomega = PetscLogReal(vabs/rsf->v0) + psi/b;  /* ln Omega */
     S = (b/D) * ((rsf->v0/epsi)*gate - vabs*lomega);
     if(dSdpsi){
       /* d/dpsi[(v0/epsi) gate] = (v0/epsi)(dgate/dpsi - gate/b);
@@ -142,6 +161,46 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
   return S;
 }
 /*
+   rate = K slip_rate for the constant loading. It is added in every step, so that
+   its rounding error is the same in each cycle and can decide where earthquakes
+   start. Therefore the rows of a dense matrix are summed in long double; with an
+   H matrix, the error of its approximation is larger and remains
+*/
+PetscErrorCode rsf_loading_rate(Mat K, Vec slip_rate, Vec rate, PetscBool dense)
+{
+  Vec slip_all;
+  VecScatter ctx;
+  const PetscScalar *s,*val;
+  const PetscInt *col;
+  PetscScalar *r;
+  PetscInt i,j,rs,re,ncol;
+  long double sum;
+  PetscFunctionBeginUser;
+  if(!dense){
+    PetscCall(MatMult(K,slip_rate,rate));
+    PetscFunctionReturn(PETSC_SUCCESS);
+  }
+  PetscCall(VecScatterCreateToAll(slip_rate,&ctx,&slip_all));
+  PetscCall(VecScatterBegin(ctx,slip_rate,slip_all,INSERT_VALUES,SCATTER_FORWARD));
+  PetscCall(VecScatterEnd(  ctx,slip_rate,slip_all,INSERT_VALUES,SCATTER_FORWARD));
+  PetscCall(VecGetArrayRead(slip_all,&s));
+  PetscCall(VecGetArray(rate,&r));
+  PetscCall(MatGetOwnershipRange(K,&rs,&re));
+  for(i=rs;i < re;i++){
+    PetscCall(MatGetRow(K,i,&ncol,&col,&val));
+    sum = 0.0;
+    for(j=0;j < ncol;j++)
+      sum += (long double)val[j] * (long double)s[col[j]];
+    r[i-rs] = (PetscScalar)sum;
+    PetscCall(MatRestoreRow(K,i,&ncol,&col,&val));
+  }
+  PetscCall(VecRestoreArray(rate,&r));
+  PetscCall(VecRestoreArrayRead(slip_all,&s));
+  PetscCall(VecScatterDestroy(&ctx));
+  PetscCall(VecDestroy(&slip_all));
+  PetscFunctionReturn(PETSC_SUCCESS);
+}
+/*
    fill rsf->vel from the state vector X and apply the interaction
    matvec(s) into rsf->tau_dot (and rsf->sigma_dot if enabled); shared
    between the monolithic RHS and the IMEX explicit RHS.  Includes the
@@ -149,7 +208,7 @@ PetscReal rsf_state_rate_bd(PetscReal psi, PetscReal vin, PetscReal b, PetscReal
 */
 PetscErrorCode rsf_compute_vel_and_stressing(Vec X, PetscReal time, struct interact_ctx *par)
 {
-  PetscScalar *vel,mu,scaled_tau,exp_fac;
+  PetscScalar *vel,mu,fwd,bwd;
   const PetscScalar *x;
   struct med *medium;struct flt *fault;
   PetscInt i,j,k,ln;
@@ -168,7 +227,7 @@ PetscErrorCode rsf_compute_vel_and_stressing(Vec X, PetscReal time, struct inter
   for (i = medium->rs, j=0, k=0; i < medium->re; i++, j+=rsf->dim, k++) {
     /* local x layout: state = x[j], tau = x[j+1], sigma = x[j+2], slip = x[j+3] */
     vel[k] = vel_from_rsf(x[j+1],x[j+2],x[j],fault[i].mu_sa,rsf->v0,
-			  &mu, &scaled_tau, &exp_fac, medium);
+			  &mu, &fwd, &bwd, medium);
   }
   PetscCall(VecRestoreArray(rsf->vel,&vel));
   PetscCall(VecRestoreArrayRead(X,&x));
@@ -187,7 +246,8 @@ PetscErrorCode rsf_compute_vel_and_stressing(Vec X, PetscReal time, struct inter
 
 /* 
    compute time-derivatives for the state vector
-   x = (psi1,tau1,sigma1,s1,psi2,tau2,sigma2,s2,....) of size medium->rsf->dim*n
+   x = (psi1,tau1,sigma1,s1,psi2,tau2,sigma2,s2,....) of size medium->rsf->dim*n,
+   psi without f0 and tau without f0 sigma, see vel_from_rsf
 
    this implements the same ODE as HBI's derivs()/deriv() for the
    aging law without fluid pressure or viscous flow, see comments at
@@ -199,7 +259,7 @@ PetscErrorCode rsf_compute_vel_and_stressing(Vec X, PetscReal time, struct inter
 */
 PetscErrorCode rsf_ODE_RHSFunction(TS ts,PetscReal time,Vec X,Vec F,void *ptr)
 {
-  PetscScalar *f,cosh_fac,mu,scaled_tau,exp_fac,pre_fac;
+  PetscScalar *f,mu,fwd,bwd;
   PetscScalar dvdtau,dvdsigma,dvdstate,sdot;
   const PetscScalar *x,*tau_dot,*sigma_dot,*velr;
   struct med *medium;struct flt *fault;
@@ -274,9 +334,9 @@ PetscErrorCode rsf_ODE_RHSFunction(TS ts,PetscReal time,Vec X,Vec F,void *ptr)
     /* state evolution rate; laws and derivatives implemented once in
        rsf_state_rate (shared with the IMEX path) */
     if(rsf->two_state){
-      /* psi = psi1 + psi2 - f0, psi1 with b, dc and psi2 = x[j+4] with b2, dc2 */
+      /* x[j] = psi - f0 is the sum of both contributions, b ln(v0 theta/dc) and x[j+4] with b2, dc2 */
       f[j+4] = rsf_state_rate_bd(x[j+4],velr[k],rsf->b2,rsf->dc2,rsf->state_law,rsf,NULL,NULL);
-      f[j] = rsf_state_rate(i,x[j] - x[j+4] + rsf->f0,velr[k],par,NULL,NULL) + f[j+4];
+      f[j] = rsf_state_rate(i,x[j] - x[j+4],velr[k],par,NULL,NULL) + f[j+4];
     }else{
       f[j] = rsf_state_rate(i,x[j],velr[k],par,NULL,NULL);
     }
@@ -301,17 +361,14 @@ PetscErrorCode rsf_ODE_RHSFunction(TS ts,PetscReal time,Vec X,Vec F,void *ptr)
     f[j+2] = sdot;
     /* 
        d tau/dt from the quasi-dynamic strength = stress condition,
-       rsf->shear_mod_over_2cs_si_for_damping  = G/(2cs) * rd_fac 
+       rsf->shear_mod_over_2cs_si_for_damping  = G/(2cs) * rd_fac,
+       for tau - f0 sigma; the derivative with sigma is at constant tau - f0 sigma
     */
-    mu = x[j+1]/x[j+2];				/* tau/sigma */
-    scaled_tau = mu/fault[i].mu_sa;				/* tau/(sigma a) */
-    exp_fac = exp(-x[j]/fault[i].mu_sa);		/* exp(-psi/a) */
-    pre_fac =  2.0*rsf->v0/(fault[i].mu_sa * x[j+2]);	/* 2v0/(a sigma) */
-    cosh_fac  = PetscCoshReal(scaled_tau) * exp_fac;
-    dvdtau   =   pre_fac * cosh_fac;
-    dvdsigma =  -pre_fac * cosh_fac * mu;
+    vel_from_rsf(x[j+1],x[j+2],x[j],fault[i].mu_sa,rsf->v0,&mu,&fwd,&bwd,medium);
+    dvdtau   =  rsf->v0*(fwd + bwd)/(fault[i].mu_sa * x[j+2]);
+    dvdsigma = -dvdtau * mu;
     dvdstate = -velr[k]/fault[i].mu_sa;
-    f[j+1]  = (tau_dot[k] + fault[i].sinc[0] 
+    f[j+1]  = (tau_dot[k] + fault[i].sinc[0] - rsf->f0 * f[j+2]
 	       - rsf->shear_mod_over_2cs_si_for_damping * (dvdsigma * f[j+2] + dvdstate * f[j]));
     f[j+1] /= (1.0 + rsf->shear_mod_over_2cs_si_for_damping * dvdtau);
     /* d slip/dt */
@@ -337,7 +394,8 @@ PetscErrorCode rsf_domain_check(TS ts,PetscReal time,Vec X,PetscBool *accept)
   const PetscScalar *x;
   struct med *medium;struct flt *fault;
   PetscInt i,j,lok,gok;
-  const PetscReal arg_max = 600.; /* exp/sinh overflow guard */
+  PetscReal mu;
+  const PetscReal arg_max = 600.; /* exp overflow guard */
   struct rsf_vars *rsf;
 
   PetscFunctionBeginUser;
@@ -350,17 +408,15 @@ PetscErrorCode rsf_domain_check(TS ts,PetscReal time,Vec X,PetscBool *accept)
   for (i = medium->rs, j=0; (i < medium->re) && lok; i++, j+=rsf->dim) {
     if((!PetscIsNormalReal(x[j+2])) || (x[j+2] <= 0.0)){lok = 0;break;} /* sigma */
     if(PetscIsInfOrNanReal(x[j]) || PetscIsInfOrNanReal(x[j+1]) || PetscIsInfOrNanReal(x[j+3])){lok = 0;break;}
-    if(fabs(x[j+1]/(x[j+2]*fault[i].mu_sa)) > arg_max){lok = 0;break;} /* sinh(tau/(sigma a)) */
-    if(fabs(x[j]/fault[i].mu_sa) > arg_max){lok = 0;break;}		  /* exp(-psi/a) */
+    mu = x[j+1]/x[j+2];
+    if((mu - x[j])/fault[i].mu_sa > arg_max){lok = 0;break;}		     /* fwd in vel_from_rsf */
+    if(-(mu + x[j] + 2.0*rsf->f0)/fault[i].mu_sa > arg_max){lok = 0;break;} /* bwd */
     /* the exp(+-(f0-psi)/b) overflow test applies to the aging law and to PRZ,
        both of which exponentiate (psi-f0)/b; the slip law has no such term */
     if((((rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law)) != RSF_SLIP_LAW) && ( fault[i].mu_db != 0.0) &&
-       (fabs((rsf->f0 - x[j])/ fault[i].mu_db) > arg_max)){lok = 0;break;} /* aging/PRZ exp */
-    if(rsf->domain_check_vmax > 0.0){
-      /* slip rate 2 v0 exp(-psi/a) sinh(|tau|/(sigma a)), in logs (no overflow) */
-      PetscReal xa = fabs(x[j+1]/(x[j+2]*fault[i].mu_sa)), lsh = (xa > 20.0) ? (xa - log(2.0)) : log(sinh(xa) + 1e-300);
-      if(log(2.0*rsf->v0) - x[j]/fault[i].mu_sa + lsh > log(rsf->domain_check_vmax)){lok = 0;break;}
-    }
+       (fabs(x[j]/fault[i].mu_db) > arg_max)){lok = 0;break;} /* aging/PRZ exp */
+    if((rsf->domain_check_vmax > 0.0) &&
+       (fabs(rsf_patch_velocity(x+j,fault[i].mu_sa,medium)) > rsf->domain_check_vmax)){lok = 0;break;}
   }
   PetscCall(VecRestoreArrayRead(X,&x));
   PetscCallMPI(MPI_Allreduce(&lok,&gok,1,MPIU_INT,MPI_MIN,PETSC_COMM_WORLD));
@@ -385,11 +441,11 @@ PetscErrorCode rsf_domain_check(TS ts,PetscReal time,Vec X,PetscBool *accept)
         int why = 0;
         if((!PetscIsNormalReal(x[j+2])) || (x[j+2] <= 0.0)) why = 1;
         else if(PetscIsInfOrNanReal(x[j]) || PetscIsInfOrNanReal(x[j+1]) || PetscIsInfOrNanReal(x[j+3])) why = 2;
-        else if(fabs(x[j+1]/(x[j+2]*fault[i].mu_sa)) > arg_max) why = 3;
-        else if(fabs(x[j]/fault[i].mu_sa) > arg_max) why = 4;
-        else if((((rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law)) != RSF_SLIP_LAW) && (fault[i].mu_db != 0.0) && (fabs((rsf->f0 - x[j])/fault[i].mu_db) > arg_max)) why = 5;
+        else if((x[j+1]/x[j+2] - x[j])/fault[i].mu_sa > arg_max) why = 3;
+        else if(-(x[j+1]/x[j+2] + x[j] + 2.0*rsf->f0)/fault[i].mu_sa > arg_max) why = 4;
+        else if((((rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law)) != RSF_SLIP_LAW) && (fault[i].mu_db != 0.0) && (fabs(x[j]/fault[i].mu_db) > arg_max)) why = 5;
         if(why) PetscCall(PetscPrintf(PETSC_COMM_SELF,"rsf_domain_check (reject %d): patch %d reason %d: psi %g tau %g sigma %g slip %g a %g b %g\n",
-                                       (int)rsf->domain_check_nreject,(int)i,why,(double)x[j],(double)x[j+1],(double)x[j+2],(double)x[j+3],(double)fault[i].mu_sa,(double)fault[i].mu_db));
+                                       (int)rsf->domain_check_nreject,(int)i,why,(double)(x[j] + rsf->f0),(double)rsf_patch_shear_stress(x+j,rsf),(double)x[j+2],(double)x[j+3],(double)fault[i].mu_sa,(double)fault[i].mu_db));
       }
       PetscCall(VecRestoreArrayRead(X,&x));
     }

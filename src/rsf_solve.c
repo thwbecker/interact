@@ -18,14 +18,17 @@
                                                         eta = G/(2 c_s))
   dslip/dt  = v
 
+  the solution vector holds psi - f0 and tau - f0 sigma, see vel_from_rsf in
+  rsf_engine.c; input and output are the full values
+
   unlike HBI, slip is part of the ODE state (HBI integrates slip
   outside the RK step with a trapezoidal update); slip is effectively
   excluded from the step-size control via a loose absolute tolerance
 
   time integration: adaptive embedded Runge-Kutta (default
   Dormand-Prince 5(4), HBI uses Cash-Karp 5(4)) with a pure-relative
-  infinity error norm (rtol = eps_r) as in HBI's rkqs, step growth
-  limited to 2x, shrink to 0.5x per rejection
+  infinity error norm (rtol = eps_r) as in HBI's rkqs, for psi and tau
+  relative to a friction of 0.6, step growth limited to 2x, shrink to 0.5x per rejection
 
   there is also an implicit version, see -imex, rsf_solve.md for more
   general comments, and rsf_solve -h for options
@@ -336,9 +339,9 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
   }
   for(i=0;i < ((rsf->calc_sigma_dot)?(2):(1));i++){
     if(i==0)
-      PetscCall(MatMult(medium->Is,islip_rate_vec,stress_rate)); /* shear */
+      PetscCall(rsf_loading_rate(medium->Is,islip_rate_vec,stress_rate,(use_hmatrix)?(PETSC_FALSE):(PETSC_TRUE))); /* shear */
     else
-      PetscCall(MatMult(medium->In,islip_rate_vec,stress_rate)); /* normal */
+      PetscCall(rsf_loading_rate(medium->In,islip_rate_vec,stress_rate,(use_hmatrix)?(PETSC_FALSE):(PETSC_TRUE))); /* normal */
     /* assign to the faults for every node */
     PetscCall(VecScatterCreateToAll(stress_rate,&ctx,&xout));
     PetscCall(VecScatterBegin(ctx,stress_rate,xout,INSERT_VALUES,SCATTER_FORWARD));
@@ -406,6 +409,7 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
      initialize x vector: uniform tau,sigma; state from inverting the
      velocity relation at vel_init, as in HBI initcond():
      psi = a log(2 v0/v sinh(tau/(sigma a)))
+         = |tau|/sigma + a log(v0/|v| (1 - exp(-2 |tau|/(sigma a)))), which cannot overflow
   */
   PetscCall(PetscRandomCreate(PETSC_COMM_WORLD,&prand));
   PetscCall(PetscRandomSetType(prand,PETSCRAND48));
@@ -430,21 +434,23 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
       fault[i].u[0] = vel_init;
     }
     /* state consistent with v = vel_init */
-    state = fault[i].mu_sa*log(2.0*rsf->v0/fault[i].u[0]*sinh(fault[i].s[STRIKE]/fault[i].s[NORMAL]/fault[i].mu_sa));
+    vtmp = fault[i].s[STRIKE]/fault[i].s[NORMAL]; /* friction, same sign as the velocity */
+    state = ((vtmp < 0.0)?(-rsf->v0):(rsf->v0))/fault[i].u[0];
+    state = fabs(vtmp) + fault[i].mu_sa*log(-expm1(-2.0*fabs(vtmp)/fault[i].mu_sa)*state);
     if(rand_amp > 0)
       state *= rand_fac;
-    PetscCall(VecSetValue(x, (PetscInt)(j+0),state, INSERT_VALUES));
-    PetscCall(VecSetValue(x, (PetscInt)(j+1),fault[i].s[STRIKE], INSERT_VALUES)); /* shear stress */
+    PetscCall(VecSetValue(x, (PetscInt)(j+0),state - rsf->f0, INSERT_VALUES)); /* without f0 */
+    PetscCall(VecSetValue(x, (PetscInt)(j+1),fault[i].s[STRIKE] - rsf->f0*fault[i].s[NORMAL], INSERT_VALUES)); /* shear stress without f0 sigma */
     PetscCall(VecSetValue(x, (PetscInt)(j+2),fault[i].s[NORMAL], INSERT_VALUES)); /* normal stress */
     PetscCall(VecSetValue(x, (PetscInt)(j+3),0.0, INSERT_VALUES)); /* total slip */
     if(rsf->two_state){
       /* second state variable at steady state for the initial velocity,
-	 psi2 = f0 + phi2 = f0 - b2 ln(|v|/v0); the total psi in j+0 then
-	 implies psi1 = psi - psi2 + f0 */
+	 psi2 = f0 + phi2 = f0 - b2 ln(|v|/v0), here without f0; the total
+	 psi in j+0 then implies phi1 = psi - f0 - phi2 */
       vtmp = fabs(fault[i].u[0]);
       if(vtmp < rsf->vmin_state)
 	vtmp = rsf->vmin_state;
-      PetscCall(VecSetValue(x, (PetscInt)(j+4),rsf->f0 - rsf->b2*log(vtmp/rsf->v0), INSERT_VALUES));
+      PetscCall(VecSetValue(x, (PetscInt)(j+4),-rsf->b2*log(vtmp/rsf->v0), INSERT_VALUES));
     }
     /* check discretization against the quasi-static cohesive zone
        size Lb = G dc/(b sigma), using the smallest patch dimension */
@@ -455,7 +461,7 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
 	      argv[0],i,patch_l,stable_l);
       fprintf(stderr,"%s: a %g b %g tau %.4e sigma %.4e psi %.4e v %.4e (suppressing further warnings)\n",
 	      argv[0],fault[i].mu_sa,fault[i].mu_db,fault[i].s[STRIKE],fault[i].s[NORMAL],state,
-	      vel_from_rsf(fault[i].s[STRIKE], fault[i].s[NORMAL], state,
+	      vel_from_rsf(fault[i].s[STRIKE] - rsf->f0*fault[i].s[NORMAL], fault[i].s[NORMAL], state - rsf->f0,
 			   fault[i].mu_sa,rsf->v0,dummy,(dummy+1),(dummy+2),medium));
       warned = PETSC_TRUE;
     }
@@ -465,18 +471,21 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
   free(ic_vel);
   PetscCall(PetscRandomDestroy(&prand));
   /* 
-     absolute tolerance vector: essentially zero for psi,tau,sigma
-     (pure relative control as in HBI's |yerr/y| norm), loose for slip
-     to exclude it from step size control
+     absolute tolerance vector: psi and tau are held without f0 and pass
+     through zero, so that rtol is taken relative to a friction of
+     RSF_TOL_FRICTION; essentially zero for sigma (pure relative control
+     as in HBI's |yerr/y| norm), loose for slip to exclude it from step
+     size control
   */
   PetscCall(VecDuplicate(x,&vatol));
   for (i = medium->rs,j=i*rsf->dim; i < medium->re; i++,j+=rsf->dim){
-    PetscCall(VecSetValue(vatol,(PetscInt)(j+0),atol_psi, INSERT_VALUES)); /* psi */
-    PetscCall(VecSetValue(vatol,(PetscInt)(j+1),RSF_AERROR_TAU,  INSERT_VALUES)); /* tau [Pa] */
+    PetscCall(VecSetValue(vatol,(PetscInt)(j+0),atol_psi + rtol*RSF_TOL_FRICTION, INSERT_VALUES)); /* psi */
+    PetscCall(VecSetValue(vatol,(PetscInt)(j+1),(RSF_AERROR_PSI + rtol*RSF_TOL_FRICTION)*fault[i].s[NORMAL],
+			  INSERT_VALUES)); /* tau [Pa] */
     PetscCall(VecSetValue(vatol,(PetscInt)(j+2),RSF_AERROR_SIGMA,  INSERT_VALUES)); /* sigma [Pa] */
     PetscCall(VecSetValue(vatol,(PetscInt)(j+3),atol_slip,INSERT_VALUES)); /* slip [m] */
     if(rsf->two_state)
-      PetscCall(VecSetValue(vatol,(PetscInt)(j+4),atol_psi, INSERT_VALUES)); /* psi2 */
+      PetscCall(VecSetValue(vatol,(PetscInt)(j+4),atol_psi + rtol*RSF_TOL_FRICTION, INSERT_VALUES)); /* psi2 */
   }
   PetscCall(VecAssemblyBegin(vatol));PetscCall(VecAssemblyEnd(vatol));
   /*
@@ -532,7 +541,7 @@ PetscErrorCode rsf_solve_run(int argc,char **argv,struct interact_ctx *par,
   /* output times should not constrain the natural step size selection,
      allow rough final time as in ode_solve_test.c */
   PetscCall(TSSetExactFinalTime(ts,TS_EXACTFINALTIME_STEPOVER));
-  /* HBI rkqs uses a pure relative infinity norm error measure */
+  /* HBI rkqs uses a pure relative infinity norm error measure, see vatol above */
   PetscCall(TSSetTolerances(ts,0.0,vatol,rtol,NULL));
   PetscCall(PetscOptionsHasName(NULL,NULL,"-ts_adapt_wnormtype",&flg));
   if(!flg)

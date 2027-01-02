@@ -274,16 +274,16 @@ static PetscReal rsf_series_fill(struct rsf_out_ctx *uc,const PetscScalar *sv,
     if(vv > vmax)
       vmax = vv;
     bloc = fault[ip].mu_db;
-    psi1 = (rsf->two_state) ? (sv[k] - sv[k+4] + rsf->f0) : (sv[k]);
+    psi1 = (rsf->two_state) ? (sv[k] - sv[k+4]) : (sv[k]); /* without f0 */
     if(bloc != 0.0)
-      l10th = log10(rsf->dc/rsf->v0) + (psi1 - rsf->f0)/(bloc*2.302585092994046);
+      l10th = log10(rsf->dc/rsf->v0) + psi1/(bloc*2.302585092994046);
     else
       l10th = 0.0;
     if(rsf->two_state)
       uc->series_buf[5*nf + ip] = (float)(log10(rsf->dc2/rsf->v0) +
-					    (sv[k+4] - rsf->f0)/(rsf->b2*2.302585092994046));
+					    sv[k+4]/(rsf->b2*2.302585092994046));
     uc->series_buf[       ip] = (float)log10(vv + 1e-300);
-    uc->series_buf[  nf + ip] = (float)(sv[k+1]/1e6);
+    uc->series_buf[  nf + ip] = (float)(rsf_patch_shear_stress(sv+k,rsf)/1e6);
     uc->series_buf[2*nf + ip] = (float)l10th;
     uc->series_buf[3*nf + ip] = (float)sv[k+3];
     uc->series_buf[4*nf + ip] = (float)(sv[k+2]/1e6);
@@ -866,7 +866,7 @@ PetscErrorCode rsf_init_catalog(struct rsf_out_ctx *uc,struct interact_ctx *par,
     PetscInt j,k;
     PetscCall(VecGetArrayRead(x0,&x0a));
     for(i = medium->rs, j=0, k=0; i < medium->re; i++, j+=medium->rsf->dim, k++){
-      if(uc->snap_tau0) uc->snap_tau0[k]  = x0a[j+1];
+      if(uc->snap_tau0) uc->snap_tau0[k]  = rsf_patch_shear_stress(x0a+j,medium->rsf);
       if(uc->snap_slip0)uc->snap_slip0[k] = x0a[j+3];
     }
     PetscCall(VecRestoreArrayRead(x0,&x0a));
@@ -984,7 +984,8 @@ PetscErrorCode rsf_finalize_catalog(struct rsf_out_ctx *uc)
    unlike ode_solve_test.c the reference state is only updated on
    output, so the criteria decimate relative to accepted steps
 */
-#define RSF_CKPT_MAGIC 20260726.0
+#define RSF_CKPT_MAGIC 20270101.0      /* psi and tau without f0 */
+#define RSF_CKPT_MAGIC_FULL 20260726.0 /* full psi and tau, until 2027-01-01; can still be read */
 #define RSF_CKPT_VERSION 1.0
 #define RSF_CKPT_NMETA 16
 
@@ -1029,6 +1030,8 @@ PetscErrorCode rsf_write_checkpoint(TS ts, Vec X, struct rsf_out_ctx *uc)
   /* slot 12: dynamic phases so far (-fd_mode), so that a restarted run goes on with the numbers of
      the fd_phase_* files instead of overwriting them; 0 in older checkpoints */
   PetscCall(VecSetValue(meta,12,(PetscScalar)((uc->par->medium->rsf->fd)?(((struct fd_vars *)uc->par->medium->rsf->fd)->nphase):(0)),INSERT_VALUES));
+  /* slot 13: f0, which psi and tau in X do not contain; 0 in older checkpoints, which hold the full values */
+  PetscCall(VecSetValue(meta,13,(PetscScalar)uc->par->medium->rsf->f0,INSERT_VALUES));
   PetscCall(VecAssemblyBegin(meta));
   PetscCall(VecAssemblyEnd(meta));
   snprintf(tmpf,sizeof(tmpf),"%s.tmp",uc->ckpt_file);
@@ -1075,8 +1078,9 @@ PetscErrorCode rsf_read_checkpoint(const char *file, Vec X, struct rsf_out_ctx *
   const PetscScalar *mv;
   Vec mseq;
   VecScatter scat;
-  PetscReal magic;
-  PetscInt nrflt,dim,slip_mode,law;
+  PetscReal magic,df0;
+  PetscScalar *x;
+  PetscInt nrflt,dim,slip_mode,law,i,j;
   struct med *medium;
   PetscFunctionBegin;
   medium = uc->par->medium;
@@ -1118,11 +1122,12 @@ PetscErrorCode rsf_read_checkpoint(const char *file, Vec X, struct rsf_out_ctx *
   }
   if(medium->rsf->fd)
     ((struct fd_vars *)medium->rsf->fd)->nphase = (PetscInt)mv[12];
+  df0 = (PetscReal)mv[13] - medium->rsf->f0;
   PetscCall(VecRestoreArrayRead(mseq,&mv));
   PetscCall(VecScatterDestroy(&scat));
   PetscCall(VecDestroy(&mseq));
   PetscCall(VecDestroy(&meta));
-  if(magic != RSF_CKPT_MAGIC)
+  if((magic != RSF_CKPT_MAGIC) && (magic != RSF_CKPT_MAGIC_FULL))
     SETERRQ(PETSC_COMM_WORLD,PETSC_ERR_FILE_UNEXPECTED,
 	    "rsf_read_checkpoint: %s is not an rsf_solve checkpoint",file);
   if(nrflt != uc->par->medium->nrflt)
@@ -1142,6 +1147,16 @@ PetscErrorCode rsf_read_checkpoint(const char *file, Vec X, struct rsf_out_ctx *
 	      (long)law,(long)uc->ckpt_law);
   }
   PetscCall(VecLoad(X,viewer));
+  if(df0 != 0.0){		/* written with f0 in psi and tau, or with another f0 */
+    PetscCall(VecGetArray(X,&x));
+    for(i = medium->rs, j = 0;i < medium->re;i++, j += medium->rsf->dim){
+      x[j]   += df0;
+      x[j+1] += df0*x[j+2];
+      if(medium->rsf->two_state)
+	x[j+4] += df0;
+    }
+    PetscCall(VecRestoreArray(X,&x));
+  }
   if(medium->rsf->ve_np > 0){	/* the VE memory block after X */
     PetscInt p;
     for(p=0;p < medium->rsf->ve_np;p++)
@@ -1342,14 +1357,14 @@ PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr
 	bloc_ = fault[uc->stat_cell[is_]].mu_db;
 	if(bloc_ != 0.0)
 	  l10th_ = log10(rsf->dc/rsf->v0) +
-	    (((rsf->two_state) ? (xs_[js_] - xs_[js_+4] + rsf->f0) : (xs_[js_])) - rsf->f0)/
+	    ((rsf->two_state) ? (xs_[js_] - xs_[js_+4]) : (xs_[js_]))/
 	    (bloc_*2.302585092994046);
 	else
 	  l10th_ = 0.0;
 	fprintf(uc->stat_f[is_],"%22.14e %15.8e %12.6f %15.8e %15.8e %12.6f\n",
 		(double)time,(double)xs_[js_+3],
 		(double)log10(fabs(vv_) + 1e-300),
-		(double)(xs_[js_+1]/1e6),(double)(xs_[js_+2]/1e6),
+		(double)(rsf_patch_shear_stress(xs_+js_,rsf)/1e6),(double)(xs_[js_+2]/1e6),
 		(double)l10th_);
 	fflush(uc->stat_f[is_]);
 	uc->stat_last[is_] = time;
@@ -1392,7 +1407,7 @@ PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr
 	if( x[j+2] > lminmax[1])lminmax[1] =  x[j+2];
 	if(-x[j+2] > lminmax[2])lminmax[2] = -x[j+2];
 	lsum[0] += x[j+3];		/* slip */
-	lsum[1] += x[j+1]/x[j+2];	/* mu */
+	lsum[1] += x[j+1]/x[j+2] + rsf->f0; /* mu */
 	lsum[2] += v;			/* |v|, the mean companion to max|v| */
 	if(uc->mgrp_n > 0){		/* and into this patch's group */
 	  ig = uc->mgrp_map[kk];
@@ -1400,7 +1415,7 @@ PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr
 	  if( x[j+2] > uc->mgrp_lmx[3*ig+1])uc->mgrp_lmx[3*ig+1] =  x[j+2];
 	  if(-x[j+2] > uc->mgrp_lmx[3*ig+2])uc->mgrp_lmx[3*ig+2] = -x[j+2];
 	  uc->mgrp_lsum[MGRP_NSUM*ig]   += x[j+3];
-	  uc->mgrp_lsum[MGRP_NSUM*ig+1] += x[j+1]/x[j+2];
+	  uc->mgrp_lsum[MGRP_NSUM*ig+1] += x[j+1]/x[j+2] + rsf->f0;
 	  uc->mgrp_lsum[MGRP_NSUM*ig+2] += v;
 	}
       }
@@ -1466,7 +1481,7 @@ PetscErrorCode rsf_TS_Monitor(TS ts,PetscInt step,PetscReal time,Vec X,void *ptr
       int n = medium->nrflt,ierr2;
       PetscCall(VecGetArray(uc->gathered,&values));
       for(sum[2]=0.,i=0,j=0;i < n;i++,j += rsf->dim){
-	fault[i].s[STRIKE] = values[j+1]; /* shear stress */
+	fault[i].s[STRIKE] = rsf_patch_shear_stress(values+j,rsf); /* shear stress */
 	fault[i].s[NORMAL] = values[j+2]; /* normal stress */
 	/* the rate-and-state solve carries ONE slip component (rsf->dim = 4:
 	   psi,tau,sigma,slip), and rsf->slip_mode says whether it is strike or
@@ -1697,7 +1712,7 @@ PetscErrorCode rsf_track_after_phase(TS ts,struct rsf_out_ctx *uc,Vec X)
     if(v > lvmax)
       lvmax = v;
     lsum[0] += x[j+3];
-    lsum[1] += x[j+1]/x[j+2];
+    lsum[1] += x[j+1]/x[j+2] + rsf->f0;
   }
   PetscCall(VecRestoreArrayRead(X,&x));
   PetscCallMPI(MPI_Allreduce(&lvmax,&gvmax,1,MPIU_REAL,MPI_MAX,PETSC_COMM_WORLD));
@@ -1771,7 +1786,7 @@ PetscErrorCode rsf_post_event(TS ts,PetscInt nevents,PetscInt event_list[],
       v = fabs(vel_from_rsf(x[j+1],x[j+2],x[j],fault[i].mu_sa,rsf->v0,&d1,&d2,&d3,medium));
       if(v > lvmax)lvmax = v;
       lsum[0] += x[j+3];	/* slip */
-      lsum[1] += x[j+1]/x[j+2];	/* mu */
+      lsum[1] += x[j+1]/x[j+2] + rsf->f0; /* mu */
     }
     PetscCall(VecRestoreArrayRead(X,&x));
     PetscCallMPI(MPI_Allreduce(&lvmax,&gvmax,1,MPIU_REAL,MPI_MAX,PETSC_COMM_WORLD));
@@ -1801,7 +1816,7 @@ PetscErrorCode rsf_post_event(TS ts,PetscInt nevents,PetscInt event_list[],
       /* ONSET: snapshot tau,slip; reset the per-event trackers */
       PetscCall(VecGetArrayRead(X,&xc));
       for(ii=medium->rs,jj=0,kk=0; ii<medium->re; ii++,jj+=rsf->dim,kk++){
-	if(uc->snap_tau0) uc->snap_tau0[kk]  = xc[jj+1];
+	if(uc->snap_tau0) uc->snap_tau0[kk]  = rsf_patch_shear_stress(xc+jj,rsf);
 	if(uc->snap_slip0)uc->snap_slip0[kk] = xc[jj+3];
 	if(uc->cell_ruptured)uc->cell_ruptured[kk] = 0;
       }
@@ -1869,7 +1884,7 @@ PetscErrorCode rsf_finalize_event(struct rsf_out_ctx *uc,PetscReal t_arr,Vec X)
   for(ii=medium->rs,jj=0,kk=0; ii<medium->re; ii++,jj+=rsf->dim,kk++){
     if(uc->cell_ruptured && uc->cell_ruptured[kk]){
       PetscReal dslip = fabs(xc[jj+3] - (uc->snap_slip0?uc->snap_slip0[kk]:0.0));
-      PetscReal ddrop = fabs(uc->snap_tau0?uc->snap_tau0[kk]:0.0) - fabs(xc[jj+1]);
+      PetscReal ddrop = fabs(uc->snap_tau0?uc->snap_tau0[kk]:0.0) - fabs(rsf_patch_shear_stress(xc+jj,rsf));
       PetscReal area  = 4.0*fault[ii].l*fault[ii].w;
       lred[0]+=dslip; lred[1]+=ddrop; lred[2]+=1.0; lred[3]+=area;
       lred[4]+=uc->shear_modulus*area*dslip;
