@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-bench_abshift.py: earthquakes per cycle with a/b 0.015 smaller and larger at the same W in m (runs/bench_num.sh abshift), next to
+bench_abshift.py: earthquakes per cycle with a/b 0.015 smaller and larger at the same W in m (bench_test_abshift in runs/sets.txt), next to
 bench_len40 and Cattania (2019) Fig. 2a. Writes bench_abshift.txt.
 """
 import os

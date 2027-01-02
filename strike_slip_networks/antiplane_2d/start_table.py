@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-start_table.py: runs with the aging law in the locked part from other starting states than the standard one (runs/start_states.sh,
-runs/mixed_check.sh start, onsets, next, fine_all), next to the onset from the standard start. Start "full": state of a fault with full
+start_table.py: runs with the aging law in the locked part from other starting states than the standard one (runs/start_states.sh), next to the onset from the standard start. Start "full": state of a fault with full
 ruptures only; "partial": state of an alternating run. A run counts as partial if there is a partial rupture in its second half,
 otherwise as full. Unfinished runs are listed only. Last part: summary next to the onset from the standard start (onset_quality.txt,
 mixed_as_*); at each size and start the run with the finest cells counts, star: 30.8 cells. Writes start_table.txt.

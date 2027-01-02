@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 map_state.py source W/L_inf|same cells out recurrences [p]: input for a run that starts from the interseismic state of another run
-instead of steady state (runs/start_states.sh, runs/mixed_check.sh).
+instead of steady state (runs/start_states.sh).
 
 source       run directory with an all-cell series (-rsf_series_file series.bin)
 W/L_inf      size of the new fault; same: that of the source (other cells only). The state is shifted with the lower edge W of the

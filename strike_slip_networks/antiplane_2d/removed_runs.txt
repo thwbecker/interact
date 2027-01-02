@@ -178,3 +178,20 @@ test/cattania_two_ab0.75_X2 | two-state, no results |
 test/cattania_two_ab0.75_X3 | two-state, no results | 
 test/cattania_two_ab0.75_X4 | two-state, no results | 
 slip_conv/si_two_b0.02_ab0.75_X11 | stopped at 19.3 yr; b1/a 0.72, fracture energy 0.54 of the one-state law | model cattania law two X 11 W 1.680676e+02 ds 7.407123e-02 nvw 2269 nvs 2269 Lb 3.000000e+00 lscale 1.527887e+01 a 0.015 b 0.02 dc 0.0001 vpl 1.000000e-09 t_est_yr 8.876236e-01 seed 1 ic_amp 0.001 
+
+# sets removed 2027-01-02, replaced or not used any more: directory | runs | reason (settings: the scripts named, in the git history until 2027-01-02)
+wuchen | 55 | Wu & Chen (2014) with 3bs and rounded coordinates (runs/wuchen.sh); replaced by wuchen_models
+wuchen_starts | 88 | the same with 5dp, rtol 1e-10 and several starts; replaced by wuchen_models, results in accuracy/README.md
+bench_fix | 88 | benchmark at equal W/L_inf, a - b 0.005 in the creeping part, before the published length was understood (bench_cattania.sh fix; old/bench_variants.txt)
+bench_var, bench_strong | 153 | one change at a time to five cases of it (runs/bench_variants*.sh; old/bench_variants.txt)
+two_r0.048 | 3 | two state variables with the ratios of Gu et al. (1984), a/b 0.5, W/L_inf 23, 45, 90 (old/README_history.md); not in the report
+slip_check_h | 1 | slip law b 0.01, a/b 0.3, W/L_inf 256 with the H-matrix at 1e-3
+hmat_test: ab*, x22, x50, prec, timing, ts, ts_bench, class_cases, rounding, mirror | - | tests of H-matrices, time steps and coordinates; results in ../../test_hmatrix/README.md and accuracy/README.md
+bench_mirror/si_aging_b0.02_ab0.75_X416 | 1 | unfinished
+bench_mirror/si_aging_b0.02_ab0.9_X66.7 | 1 | unfinished
+bench_test/ab0.005/si_aging_b0.01_ab0.825_X63.6 | 1 | unfinished, finished in bench_test/tenth
+bench_test/ab0.01/si_aging_b0.01_ab0.825_X63.6 | 1 | unfinished, finished in bench_test/tenth
+bench_test/ab0.02/si_aging_b0.01_ab0.825_X63.6 | 1 | unfinished, finished in bench_test/tenth
+bench_test/ic2/si_aging_b0.01_ab0.825_X63.6 | 1 | unfinished, finished in bench_test/tenth
+bench_test/rtol6/si_aging_b0.01_ab0.825_X63.6 | 1 | unfinished, finished in bench_test/tenth
+bench_test/vscell2/si_aging_b0.01_ab0.825_X63.6 | 1 | unfinished, finished in bench_test/tenth

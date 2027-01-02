@@ -88,10 +88,11 @@ state evolution
 time stepping
   -rtol <val>             ODE relative tolerance (default 1e-07, with -imex 0.0001). 1e-4 with 5dp can
                           shift earthquakes by a large part of a cycle or stop the run
-                          absolute tolerances for tau: 1.000000e-03 sigma 1.000000e-03 psi 1.000000e-12
+                          for psi and tau/sigma relative to 0.6, not to f0;
+                          absolute tolerances for psi and tau/sigma: 1.000000e-12, sigma: 1.000000e-03
   -atol_slip <m>          absolute tolerance for slip entries (default 1e-3)
   -atol_psi <val>         absolute tolerance for psi entries (default 1.000000e-12, i.e.
-                          pure relative control). raise to ~1e-3 to stop the error
+                          -rtol alone). raise to ~1e-3 to stop the error
                           norm from resolving the fast state relaxation at rupture
                           fronts (PRZ), where dt otherwise collapses to ~1e-10 s
   -dt_init <s>            initial step size (default 1)

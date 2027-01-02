@@ -383,6 +383,42 @@ PetscErrorCode rsf_ODE_RHSFunction(TS ts,PetscReal time,Vec X,Vec F,void *ptr)
     PetscCall(VecRestoreArrayRead(rsf->sigma_dot,&sigma_dot));
   PetscFunctionReturn(PETSC_SUCCESS);
 }
+/*
+   why the state x of patch i cannot be used, 0 if it can:
+
+   1 normal stress not positive, or not a normal number
+   2 another entry not finite
+   3 friction argument too large for exp, forward part of rsf_patch_velocity
+   4 same, backward part
+   5 exp(-(psi-f0)/b) of the aging law and of PRZ too large; the slip law
+     has no such term
+   6 faster than -domain_check_vmax
+*/
+static int rsf_domain_reason(const PetscScalar *x,PetscInt i,struct flt *fault,struct med *medium)
+{
+  struct rsf_vars *rsf = medium->rsf;
+  const PetscReal arg_max = 600.; /* exp overflow guard */
+  PetscReal mu;
+  int state_law;
+
+  if((!PetscIsNormalReal(x[2])) || (x[2] <= 0.0))
+    return 1;
+  if(PetscIsInfOrNanReal(x[0]) || PetscIsInfOrNanReal(x[1]) || PetscIsInfOrNanReal(x[3]))
+    return 2;
+  mu = x[1]/x[2];		/* without f0, as is x[0] */
+  if((mu - x[0])/fault[i].mu_sa > arg_max)
+    return 3;
+  if(-(mu + x[0] + 2.0*rsf->f0)/fault[i].mu_sa > arg_max)
+    return 4;
+  state_law = (rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law);
+  if((state_law != RSF_SLIP_LAW) && (fault[i].mu_db != 0.0) && (fabs(x[0]/fault[i].mu_db) > arg_max))
+    return 5;
+  if((rsf->domain_check_vmax > 0.0) &&
+     (fabs(rsf_patch_velocity(x,fault[i].mu_sa,medium)) > rsf->domain_check_vmax))
+    return 6;
+  return 0;
+}
+
 /* 
    domain check: a stage/solution state is acceptable only if all
    entries are finite, normal stress is positive, and the friction
@@ -394,8 +430,7 @@ PetscErrorCode rsf_domain_check(TS ts,PetscReal time,Vec X,PetscBool *accept)
   const PetscScalar *x;
   struct med *medium;struct flt *fault;
   PetscInt i,j,lok,gok;
-  PetscReal mu;
-  const PetscReal arg_max = 600.; /* exp overflow guard */
+  int why;
   struct rsf_vars *rsf;
 
   PetscFunctionBeginUser;
@@ -405,19 +440,9 @@ PetscErrorCode rsf_domain_check(TS ts,PetscReal time,Vec X,PetscBool *accept)
 
   lok = 1;
   PetscCall(VecGetArrayRead(X,&x));
-  for (i = medium->rs, j=0; (i < medium->re) && lok; i++, j+=rsf->dim) {
-    if((!PetscIsNormalReal(x[j+2])) || (x[j+2] <= 0.0)){lok = 0;break;} /* sigma */
-    if(PetscIsInfOrNanReal(x[j]) || PetscIsInfOrNanReal(x[j+1]) || PetscIsInfOrNanReal(x[j+3])){lok = 0;break;}
-    mu = x[j+1]/x[j+2];
-    if((mu - x[j])/fault[i].mu_sa > arg_max){lok = 0;break;}		     /* fwd in vel_from_rsf */
-    if(-(mu + x[j] + 2.0*rsf->f0)/fault[i].mu_sa > arg_max){lok = 0;break;} /* bwd */
-    /* the exp(+-(f0-psi)/b) overflow test applies to the aging law and to PRZ,
-       both of which exponentiate (psi-f0)/b; the slip law has no such term */
-    if((((rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law)) != RSF_SLIP_LAW) && ( fault[i].mu_db != 0.0) &&
-       (fabs(x[j]/fault[i].mu_db) > arg_max)){lok = 0;break;} /* aging/PRZ exp */
-    if((rsf->domain_check_vmax > 0.0) &&
-       (fabs(rsf_patch_velocity(x+j,fault[i].mu_sa,medium)) > rsf->domain_check_vmax)){lok = 0;break;}
-  }
+  for (i = medium->rs, j=0; (i < medium->re) && lok; i++, j+=rsf->dim)
+    if(rsf_domain_reason(x+j,i,fault,medium))
+      lok = 0;
   PetscCall(VecRestoreArrayRead(X,&x));
   PetscCallMPI(MPI_Allreduce(&lok,&gok,1,MPIU_INT,MPI_MIN,PETSC_COMM_WORLD));
   *accept = (gok)?(PETSC_TRUE):(PETSC_FALSE);
@@ -438,12 +463,7 @@ PetscErrorCode rsf_domain_check(TS ts,PetscReal time,Vec X,PetscBool *accept)
     if(rsf->debug_domain && (rsf->domain_check_nreject == 1 || rsf->domain_check_nreject == 100)){   /* diagnosis only */
       PetscCall(VecGetArrayRead(X,&x));
       for (i = medium->rs, j=0; i < medium->re; i++, j+=rsf->dim){
-        int why = 0;
-        if((!PetscIsNormalReal(x[j+2])) || (x[j+2] <= 0.0)) why = 1;
-        else if(PetscIsInfOrNanReal(x[j]) || PetscIsInfOrNanReal(x[j+1]) || PetscIsInfOrNanReal(x[j+3])) why = 2;
-        else if((x[j+1]/x[j+2] - x[j])/fault[i].mu_sa > arg_max) why = 3;
-        else if(-(x[j+1]/x[j+2] + x[j] + 2.0*rsf->f0)/fault[i].mu_sa > arg_max) why = 4;
-        else if((((rsf->law_vec)?(rsf->law_vec[i]):(rsf->state_law)) != RSF_SLIP_LAW) && (fault[i].mu_db != 0.0) && (fabs(x[j]/fault[i].mu_db) > arg_max)) why = 5;
+        why = rsf_domain_reason(x+j,i,fault,medium);
         if(why) PetscCall(PetscPrintf(PETSC_COMM_SELF,"rsf_domain_check (reject %d): patch %d reason %d: psi %g tau %g sigma %g slip %g a %g b %g\n",
                                        (int)rsf->domain_check_nreject,(int)i,why,(double)(x[j] + rsf->f0),(double)rsf_patch_shear_stress(x+j,rsf),(double)x[j+2],(double)x[j+3],(double)fault[i].mu_sa,(double)fault[i].mu_db));
       }

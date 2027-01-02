@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-bench_mu.py: the runs of bench_mu.sh (mu40: shear modulus 40 GPa; len40: 30 GPa, the published W/L_inf times 4/3) and bench_mirror
+bench_mu.py: the sets bench_* of runs/sets.txt (mu40: shear modulus 40 GPa; len40: 30 GPa, the published W/L_inf times 4/3) and bench_mirror
 (30 GPa, the published W/L_inf) against Cattania (2019) Fig. 2a, on the cases finished in all of these sets: class of sequence,
 earthquakes per cycle, and for a/b 0.75, b 0.02 the median time between full ruptures against the published Fig. S4 (centres of the
 symbols, digitised; lowest and highest). Writes bench_mu.txt.

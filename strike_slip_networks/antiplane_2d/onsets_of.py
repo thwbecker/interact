@@ -2,7 +2,7 @@
 """
 onsets_of.py [-s] dir ...: events per full rupture (N) of the finished runs of each directory, by law, b, a/b and W/L_inf, in brackets
 events and full ruptures after the first quarter, and the onset by N > 1.05 and by any partial rupture. For sets that are not in the maps
-(mixed_law.sh, long_aging.sh, start_states.sh). A directory of a single run is accepted as well.
+(runs/sets.txt, runs/start_states.sh). A directory of a single run is accepted as well.
 -s: instead the whole sequence of each run, finished or not (F: full, p: partial rupture), and the part of the run that is done.
 """
 import os

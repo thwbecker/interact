@@ -36,6 +36,8 @@ their default values; the defaults are set in one place,
    depends on all of them, not on the matrix alone.
 7. **Give positions in geom.in to all digits** (`%.17e`). Rounding to 9 digits
    leaves gaps between the cells, which had the same effect as a loose matrix.
+   Best are cell sizes with few binary digits, so that distances are exact
+   (`gen_antiplane.py`, cells on a line).
 8. **Ranks: 4 to 8 per run**, and more runs side by side (table below).
    `export OMP_NUM_THREADS=1`, one rank per physical core.
 9. **Compare statistics** (number of events, events per full rupture, CV of

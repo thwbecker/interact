@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-bench_sizes.py: earthquakes per cycle against W/L_inf (as given by Cattania) in the runs of runs/bench_sizes.sh together with
+bench_sizes.py: earthquakes per cycle against W/L_inf (as given by Cattania) in the runs of bench_test_sizes (runs/sets.txt) together with
 bench_len40, and the published ones (cattania_fig2a.txt); last column: second half of the run only. Writes bench_sizes.txt.
 """
 import os

@@ -48,7 +48,7 @@ def arguments():
                    help="a/b of the velocity-weakening part (b fixed); 0: value of the paper (0.5 Wu & Chen model A, 0.75 Cattania)")
     p.add_argument("--b", type=float, default=0.0, help="b of the velocity-weakening part (default: wuchen 0.016, model A; cattania 0.02, the study also used 0.01)")
     p.add_argument("--f0", type=float, default=0.6,
-                   help="friction at v0. At constant normal stress it has no effect on slip, but rsf_solve needs f0/a well below 600 (default 0.6)")
+                   help="friction at v0. At constant normal stress it has no effect on slip (default 0.6); rsf_solve before 2027-01-01 needs f0/a well below 600")
     p.add_argument("--cpl", type=float, default=4.0, help="cells per L_b")
     p.add_argument("--cmin", type=float, default=0.0,
                    help="if > 0, cells per min(L_inf, L_b) instead of --cpl (Cattania used 7.7 or more); with two state variables the "

@@ -3,12 +3,12 @@
 # first event of another kind (-: none so far), sequence
 a0.1_45_c8v1              15.1  100  12  12   0   -  FFFFFFFFFFFFFFFF
 new_a0.1_45_c8v1          15.1  100  12  12   0   -  FFFFFFFFFFFFFFFF
-a0.1_64_c15v1long         64.6   90  43  43   0   7  FFFpFFpFFFFFFFFpFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
-new_a0.1_64_c15v1long     64.6   32   5   5   0   7  FFFpFFFFFFFFFFFFFFFFF
+a0.1_64_c15v1long         64.6  100  49  49   0   7  FFFpFFpFFFFFFFFpFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+new_a0.1_64_c15v1long     64.6   66  27  24   0   7  FFFpFFFFFFFFFFFFFFFFFFFFFpFFpFFpFFFFFFFFFFF
 a0.1_64_c8v1              21.5  100  16  15   0  11  FFFFFFFFFFpFFFFFFFFFFF
 new_a0.1_64_c8v1          21.5  100  17  16   1  11  FFFFFFFFFFFFFFFFFFpFFF
 a0.2_64_c15v1long         72.6  100  56  38   9   6  FFFFFpFFFFFFFFFFFFFFFFFFFpFpFpFpFFFpFFFpFFFFFFFpFpFpFpFpFpFpFpFFFFpFpFpFp
-new_a0.2_64_c15v1long     72.6   86  42  38   1   6  FFFFFFpFFFpFpFpFpFpFFFFFFFFFFFFFFFFFFFFpFpFFFFFFpFFFFFpFFFFFF
+new_a0.2_64_c15v1long     72.6  100  51  46   2   6  FFFFFFpFFFpFpFpFpFpFFFFFFFFFFFFFFFFFFFFpFpFFFFFFpFFFFFpFFFFFFFpFFFFFFF
 a0.2_64_c8v1              24.2  100  20  13   0  10  FFFFFpFpFpFpFppFpFFFFFFFF
 new_a0.2_64_c8v1          24.2  100  17  15   0  10  FFFFFpFpFFFFFFFFFFFFFF
 a0.2_80_c15v1             30.3  100  24  14   4  11  FFFpFFFFpFpFpFpFFFFpFpFpFpFpFpF
@@ -52,4 +52,3 @@ new_a0.875_11_c8v1        26.6  100   8   6   1   -  FFpFFpFFpFF
 a0.875_8_c8v1             19.4  100   5   5   0   -  FFFFFFF
 new_a0.875_8_c8v1         19.4  100   5   5   0   -  FFFFFFF
 # unfinished runs with one version only
-new_a0.2_80_c15v1long     90.8   86  56  31   6   -  FFFpFFFFpFFFFFpFpFFFFFFFpFpFFpFpFpFppFppFpFppFppFpFpFFFFFFFpFFppFFFFFFpFpppFpp

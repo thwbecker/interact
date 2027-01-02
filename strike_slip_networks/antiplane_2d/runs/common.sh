@@ -1,20 +1,10 @@
-# common.sh: the H-matrix for new runs, and functions shared by the scripts in runs/ (source it; changes to the directory above runs/)
+# common.sh: matrix and time steps for new runs, and how one run is started; shared by start_states.sh, exact_geometry.sh and wuchen_models.sh.
+# To be sourced; changes to the directory above runs/
 export PATH=/home/twb/progs/src/petsc/build/bin:$PATH OMP_NUM_THREADS=1
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 hmatrix="-use_hmatrix 4 -hmmvp_tol 1e-9"
 timestep="-ts_rk_type 5dp -rtol 1e-7"       # accuracy/README.md; until 2026-12-31 3bs and 1e-5
 export hmatrix timestep
-
-scheduled_set() {
-    # directory cells recurrences cores generator_options case ...: aging law in the locked part, standard start, cases as <a/b>_X<W/L_inf>;
-    # dense matrix up to 1500 cells, hmmvp H-matrix above. Output in <directory>.s.log and <directory>.log
-    local dir=$1 cells=$2 recurrences=$3 cores=$4 gen=$5
-    shift 5
-    local names=$(printf 'si_aging_b0.02_ab%s ' "$@") sizes=$(printf '%s\n' "$@" | sed 's/.*_X//' | sort -gu)
-    local run="python3 -W ignore ./run_phase_diagram.py --cmin $cells --laws aging --cycles $recurrences --x $sizes --ncpus $cores --order small --dir $dir --only $names"
-    $run --maxcells 1500 --maxnp 4 --gen_opts="$gen" > $dir.s.log 2>&1
-    $run --maxcells 26000 --maxnp 8 --gen_opts="$gen" --rsf_opts="$hmatrix" > $dir.log 2>&1
-}
 
 run_case() {
     # directory recurrences ranks [further options]: run the input in the directory, with the settings of run_phase_diagram.py

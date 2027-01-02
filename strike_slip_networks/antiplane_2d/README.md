@@ -32,19 +32,19 @@ were deleted because they were too coarse or not comparable.
 
 ## How to repeat it
 
-    ./run_phase_diagram.py --dry                     # list the runs of the maps; without --dry: start them (restartable)
+    runs/start_sets.py all --dry                     # list missing runs of the maps and the benchmark; without --dry: start them (restartable)
     ./gen_antiplane.py cattania 16 --a_over_b 0.5 --cmin 15.4 --out test_run    # input of a single run
     fd_check/run_fd.sh 15 1 4 <rsf_solve> a0.5_23_c8v1    # one fully dynamic run, made in the current directory
     ./check_runs.py rundir ...                       # cell size and state of the runs
-    ./update_figures                                 # all tables and figures, about a minute
+    ./update_figures                                 # all tables and figures, about two minutes
     report/make_report [host with LaTeX]             # report.md and report.pdf
 
 Time steps: `5dp` with `-rtol 1e-7` since 2026-12-31, `3bs` with 1e-5 before, which is good enough with a creeping part and the
-aging law, but not for the uniform fault of Wu & Chen ([accuracy/README.md](accuracy/README.md)).
+aging law (57 runs repeated; three slip-law runs are still going), but not for the uniform fault of Wu & Chen ([accuracy/README.md](accuracy/README.md)).
 
 rsf_solve and mpirun are taken from the PATH or from ../config.sh. Larger faults use the hmmvp H-matrix, `--rsf_opts="-use_hmatrix 4 -hmmvp_tol 1e-9"`.
 Runs until 2026-12-30 had a tolerance of 1e-3, which can produce partial ruptures that the dense matrix does not have; the runs next to
-an onset are being repeated (choice of the matrix: [../../test_hmatrix/README.md](../../test_hmatrix/README.md)). Each set of runs was started by a script in `runs/`
+an onset are being repeated (choice of the matrix: [../../test_hmatrix/README.md](../../test_hmatrix/README.md)). The sets of runs and their settings are in one table, `runs/sets.txt`
 ([runs/README.md](runs/README.md)). Run directories, logs and papers are not in git. The scripts need numpy, scipy and matplotlib.
 
 ## Scripts
@@ -58,7 +58,8 @@ Each script describes itself (`-h` or the text at its top). Shared code is in th
 | | crack_tip.py | stress intensity at the tip of a crack; ruptures of an all-cell series |
 | | bench_common.py | published values and agreement measures for the benchmark |
 | runs | gen_antiplane.py | input of one run |
-| | run_phase_diagram.py | starts many runs, restarts interrupted ones (run_phase_diagram, run_convergence: the first sets) |
+| | runs/start_sets.py, runs/sets.txt | the sets of runs: starts them, and checks existing ones against the table |
+| | run_phase_diagram.py | starts many runs side by side, restarts interrupted ones; used by start_sets.py |
 | | map_state.py, refine_checkpoint.py | input of a run that starts from the state of another one, or with other cells |
 | checks | check_runs.py | cell size, comparison of two directories |
 | | onset_quality.py | events, late partial ruptures and cells behind each onset |
@@ -72,11 +73,11 @@ Each script describes itself (`-h` or the text at its top). Shared code is in th
 | | tip_budget.py, tip_table.py, ktip.py | stress intensity at the tip from its parts, table over all runs; from the creep below only |
 | | creep_work.py | breakdown work for the three values of a - b of the creeping part |
 | | report_checks.py | accuracy of K, merging of events, time of afterslip, early partial ruptures, unequal intervals |
-| benchmark | bench_cattania.sh, bench_mu.sh | the runs |
-| | bench_cattania.py, bench_mu.py | against Fig. 2a (cattania_fig2a.txt: values read from it) and Fig. S4 |
+| benchmark | bench_cattania.py, bench_mu.py | against Fig. 2a (cattania_fig2a.txt: values read from it) and Fig. S4 |
 | | bench_test.py, bench_abshift.py, bench_sizes.py, bench_early.py, bench_late.py | one change at a time; sizes in between; early and late cycles |
 | | bench_seas.py | SEAS BP1-QD and BP2-QD (runs/bench_seas.sh) |
-| | bench_wuchen.py | Wu & Chen (2014) in a whole space (runs/wuchen.sh) |
+| | bench_wuchen.py | Wu & Chen (2014) in a whole space (runs/wuchen_models.sh) |
+| accuracy | accuracy/ | time steps, growth of errors, comparison of two versions of rsf_solve ([accuracy/README.md](accuracy/README.md)) |
 | dynamic | fd_check/mkfd.py, fdfrom.py | input, from the standard start and from the state of another run |
 | | fd_check/run_fd.sh, run1.sh | starts several runs, checks their cells and limits the memory; one run |
 | | fd_check/fdev.py | events of dynamic runs |

@@ -1,10 +1,10 @@
 # kind a-b(creep) law b a/b W/L_inf side | full, partial | N by quarter 2, 3, 4 | last partial | cells, checked | flags | run
-FD 0.005  aging 0.02 0.100    45 full    |   36    0 |  1.00  1.00  1.00 | none |  7.7  7.7 | coarse               | new_a0.1_45_c8v1long
-FD 0.005  aging 0.02 0.100    64 partial |   15    2 |  1.20  1.20  1.00 | 0.70 | 15.4 15.4 | single early         | a0.1_64_c15v1
-FD 0.005  aging 0.02 0.200    54 full    |   43    2 |  1.00  1.14  1.00 | 0.71 |  7.7  7.7 | coarse               | new_a0.2_54_c8v1long
-FD 0.005  aging 0.02 0.200    64 partial |   38   18 |  1.29  1.38  1.82 | 0.99 | 15.4 15.4 | -                    | a0.2_64_c15v1long
-FD 0.005  aging 0.02 0.300    45 full    |   44    0 |  1.00  1.00  1.00 | 0.19 | 15.4 15.4 | -                    | a0.3_45_c15v1long
-FD 0.005  aging 0.02 0.300    64 partial |   36   22 |  1.90  1.54  1.46 | 0.91 | 15.4 15.4 | -                    | a0.3_64_c15v1long
+FD 0.005  aging 0.02 0.100    64 full    |   49    0 |  1.00  1.00  1.00 | 0.23 | 15.4 15.4 | -                    | a0.1_64_c15v1long
+FD 0.005  aging 0.02 0.100    90 partial |   15    6 |  1.40  1.40  1.40 | 0.98 |  7.7  7.7 | coarse               | a0.1_90_c8v1
+FD 0.005  aging 0.02 0.200    54 full    |   45    0 |  1.00  1.00  1.00 | 0.16 | 15.4 15.4 | -                    | new_a0.2_54_c15v1long
+FD 0.005  aging 0.02 0.200    64 partial |   46    5 |  1.00  1.20  1.13 | 0.89 | 15.4 15.4 | -                    | new_a0.2_64_c15v1long
+FD 0.005  aging 0.02 0.300    45 full    |   45    1 |  1.00  1.00  1.07 | 0.91 | 15.4 15.4 | -                    | new_a0.3_45_c15v1long
+FD 0.005  aging 0.02 0.300    64 partial |   36   24 |  1.90  1.54  1.62 | 1.00 | 15.4 15.4 | -                    | new_a0.3_64_c15v1long
 FD 0.005  aging 0.02 0.400    32 full    |   36    0 |  1.00  1.00  1.00 | none |  7.7  7.7 | coarse               | new_a0.4_32_c8v1long
 FD 0.005  aging 0.02 0.400    38 partial |   33   11 |  1.17  1.36  1.50 | 0.97 | 15.4 15.4 | -                    | new_a0.4_38_c15v1long
 FD 0.005  aging 0.02 0.500    23 full    |   28    0 |  1.00  1.00  1.00 | none |  7.7  7.7 | coarse               | new_a0.5_23_c8v1long

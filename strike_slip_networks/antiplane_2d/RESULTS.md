@@ -13,6 +13,9 @@ Independent reconstruction of Fig. 2a of Cattania (2019) (widths inferred, numbe
   That the published simulations have 30 GPa and only L_inf has 40 is inferred from this, not stated in the paper.
 - Inferred W in m, 86 of 88 cases finished: same kind of sequence in 80 of 84 with events, the other four at the onset; earthquakes per cycle within
   25 percent in 35 of 47 cases with partial ruptures in both, median ratio 1.01.
+- All cases run again with exact cell positions and the H-matrix at 1e-9 (2027-01-02, exact_h/; the numbers above and the report are still those of the
+  first runs): inferred W 81 of 84 and 36 of 47; equal W/L_inf 79 of 84 (76 of 82 before) and 32 of 46. Two cases changed their kind, a/b 0.3 at 16.67 (published 12.5)
+  and a/b 0.15 at 18.9; both now have full ruptures only, as published.
 - The number of earthquakes per cycle jumps from 2 to more in the published size interval in 5 of 11 series, one step earlier in 2 (b 0.02), one step
   later in 4 (b 0.01). The cause is open.
 - Tests of the ten cases that differ, one change at a time (bench_test.py, bench_abshift.py, bench_early.py; Table in report/report.md): half the
@@ -22,8 +25,16 @@ Independent reconstruction of Fig. 2a of Cattania (2019) (widths inferred, numbe
 - SEAS BP1-QD and BP2-QD (Erickson et al., 2020; runs/bench_seas.sh, bench_seas.py, bench_seas.txt): BP1 78.3 yr between events (there 78.3 to
   78.8), BP2 21 events in 1200 yr at 25, 50 and 100 m cells (Cattania's code there 21, 21, 23). BP2 has two events per
   cycle, so it does not test the jump to more.
-- runs/bench_variants*.sh and old/bench_variants.py tested other settings before the length was understood (equal W/L_inf,
-  mostly a - b 0.005 in the creeping part), so they are not that setup.
+- old/bench_variants.txt: other settings, tested before the length was understood (equal W/L_inf, mostly a - b 0.005 in the creeping part), so not that
+  setup; the runs were removed.
+
+## Benchmark: Wu & Chen (2014)
+
+Uniform fault in a whole space without a creeping part, dense matrix, 5dp with 1e-12, models A to E of the paper, several starts (wuchen_models, 58 runs; `bench_wuchen.py`,
+bench_wuchen.txt). The kind of sequence is as in their Fig. 9 in all cases but three: b/a 1.67 at W/hc 83.8, 3 at 42.7 and 4 at 40 have full and partial ruptures here
+and full ones only in the paper. The recurrence time at W/hc 31.5 is theirs, 0.89 yr. This fault amplifies any error, so that older runs with 3bs, positions with 9
+digits or an H-matrix had false partial ruptures: [accuracy/README.md](accuracy/README.md). The set is being repeated with the rsf_solve of 2027-01-01, and the
+section of the report is from before all this and will be rewritten.
 
 ## What controls the onset of partial ruptures
 
@@ -110,7 +121,7 @@ medians over the runs, relative to the need, for two choices of the end of the l
 
 ### Friction of the creeping part
 
-(`runs/creep_test.sh`; a/b, b, L_inf and Gc unchanged): onset in W/L_inf
+(creep_aging_*, creep_slip_*, with longer and finer runs, in `runs/sets.txt`; a/b, b, L_inf and Gc unchanged): onset in W/L_inf
 
 | law | a/b | a - b 0.0015 | 0.005 | 0.015 |
 |---|---|---|---|---|
@@ -124,11 +135,11 @@ medians over the runs, relative to the need, for two choices of the end of the l
 | aging | 0.875 | 11 to 13.5 | 8 to 9.5 | 11 to 13.5 |
 | slip | 0.5 | 128 to 152 | 181 to 215 | 128 to 152 |
 
-The aging-law runs on both sides of each onset were repeated three times as long (`runs/long_aging.sh`, `runs/long_creep.sh`): no onset
-changes (onset_quality.txt). Different laws in the locked and the creeping part: `runs/mixed_law.sh`, `runs/mixed_check.sh`, read with `onsets_of.py`; from other starting states: `runs/start_states.sh`.
+The aging-law runs on both sides of each onset were repeated three times as long (long_aging, creep_long_*): no onset
+changes (onset_quality.txt). Different laws in the locked and the creeping part: mixed_* in `runs/sets.txt`, read with `onsets_of.py`; from other starting states: `runs/start_states.sh`.
 
 With 30.8 cells the slip-law runs at W/L_inf 152 (a - b 0.0015 and 0.015) and 215 (0.005) have partial ruptures
-as well, and those at 128 and 181 below them full ruptures only (`runs/fine_lower.sh`). For 0.015 the order changes, from one to two full ruptures per partial one.
+as well, and those at 128 and 181 below them full ruptures only (fine_lower_*). For 0.015 the order changes, from one to two full ruptures per partial one.
 
 The onset is therefore not a property of the evolution law and a/b alone. For the
 aging law it is lowest at 0.005 for a/b of 0.5 and more, for the slip law at a/b 0.5 it is highest there; neither is explained. The
@@ -193,7 +204,7 @@ from a regular state or from an alternating one, a partial followed by a full ru
   state decides. The onset from the standard start is then the upper end of a range that begins between 90 and 128.
 - `runs/start_states.sh`: the largest size with full ruptures only, started from an alternating state and as long as the standard runs, ends in full
   ruptures only for the aging law at all eight a/b and for the slip law at a/b 0.2, 0.3 and 0.4.
-- Slip law in the creeping part only, runs three times as long (`runs/mixed_check.sh`, mixed_long_*): no onset changes, 43 to 95 full ruptures in a row
+- Slip law in the creeping part only, runs three times as long (mixed_long_*): no onset changes, 43 to 95 full ruptures in a row
   below and 14 to 49 partial ones above, after the first quarter.
 - **Aging law, both sides of all onsets from the other kind of state** (2026-12-29; `start_table.py`, start_table.txt; `runs/start_states.sh`,
   table `runs/start_states.txt`): with the finest cells, 30.8, in 6 of 22 series with one law and 6 of 17 with the slip law in the creeping part both sequences exist next to the onset (7 and 7

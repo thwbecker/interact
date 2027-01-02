@@ -3,8 +3,8 @@
 bench_cattania.py [-o bench_cattania]: runs with a - b of the creeping part equal to b - a of the locked part, as in all
 simulations of Cattania (2019, section 6 of the SI), against the published Fig. 2a (cattania_fig2a.txt, digitised), one to one in a/b, b
 and W/L_inf. Two readings of the published L_inf, which is 1.32 times mu dc/(pi b sigma (1-a/b)^2) for mu = 30 GPa (the published Figs. 1, S2):
-  bench_len40   (bench_mu.sh len40)         same W in m: the published W/L_inf times 4/3 in our units
-  bench_mirror  (bench_cattania.sh mirror)  same W/L_inf in our units
+  bench_len40                      same W in m: the published W/L_inf times 4/3 in our units
+  bench_mirror                     same W/L_inf in our units
 
 Events and earthquakes per cycle as in bench_common.py. The published values are read from a
 colour scale that ends at 10; at a/b 0.75, W/L_inf 416 the text gives about 12.

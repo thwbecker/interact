@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-bench_test.py [set ...]: earthquakes per cycle in the sets of runs/bench_test.sh (bench_test/<set>) and in bench_len40 against
+bench_test.py [set ...]: earthquakes per cycle in the sets bench_test/<set> of runs/sets.txt and in bench_len40 against
 Cattania (2019) Fig. 2a, one to one at the published W in m (bench_common.py). For each set: the agreement on the cases finished in it,
 next to that of bench_len40 on the same cases, and the mean of ln(N/N of Cattania) for b 0.02 and 0.01 apart (cases with partial
 ruptures in one of the two). Writes bench_test.txt.
@@ -16,7 +16,7 @@ warnings.simplefilter("ignore")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bench_common as bc           # noqa: E402
 
-# a/b 0.825, W/L_inf 47.7 was run apart from the sets (runs/bench_tenth_h.sh), in bench_test/tenth/<set>
+# a/b 0.825, W/L_inf 47.7 was run apart from the sets in bench_test/tenth/<set>
 EXTRA = "tenth"
 
 

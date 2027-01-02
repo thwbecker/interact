@@ -9,10 +9,9 @@ busy. Each run is claimed by <run>.lock with the process id, so that several dri
 not work between hosts. Finished runs are skipped, interrupted ones continue from their checkpoint, and those that failed without a
 checkpoint are moved to <run>.failed.<n> and started again. Runs are named si_<law>_b<b>_ab<a/b>_X<W/L_inf>.
 
-The plan (--plan grid) has W/L_inf from 1 to 512 in steps of about 2^(1/2) (SIZES), up to 128 for the aging law, a/b from 0.1 to 0.875
-(RATIOS) and b 0.02, and b 0.01 for the slip law at a/b 0.3 and 0.5. --plan convergence is the resolution test: pairs of runs on both
-sides of the onset of partial ruptures and two-state cases with periods above 1 (CONVERGENCE); use it with --cmin and --c1min and a
-separate --dir. --x, --list and --only choose other or fewer runs. Under-resolved runs (check_runs.py) are not started.
+Without --list the runs are a grid: W/L_inf from 1 to 512 in steps of about 2^(1/2) (SIZES), up to 128 for the aging law, a/b from 0.1 to
+0.875 (RATIOS) and b 0.02, and b 0.01 for the slip law at a/b 0.3 and 0.5. --x and --only choose other or fewer of them. The sets of the study
+are in runs/sets.txt and started by runs/start_sets.py, which calls this script with --list. Under-resolved runs (check_runs.py) are not started.
 """
 import argparse
 import glob
@@ -32,10 +31,6 @@ SIZES = (1, 1.4, 2, 2.8, 4, 5.7, 8, 11, 16, 23, 32, 45, 64, 90, 128, 181, 256, 3
 RATIOS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.625, 0.75, 0.875)
 LARGEST = {"aging": 128, "slip": 512, "two": 512}
 COST = {"aging": 1.0, "slip": 2.0, "two": 4.0}      # relative time per cell, for the order of the runs
-# law, b, a/b, W/L_inf values
-CONVERGENCE = (("slip", 0.02, 0.625, (90, 128)), ("slip", 0.02, 0.4, (181, 256)), ("slip", 0.01, 0.3, (181, 256)),
-               ("aging", 0.02, 0.1, (32, 45)), ("aging", 0.02, 0.5, (11, 16)), ("aging", 0.02, 0.75, (5.7, 8)),
-               ("two", 0.02, 0.3, (16, 32)), ("two", 0.02, 0.5, (23, 45)), ("two", 0.02, 0.75, (4, 11)))
 WAIT_S = 5                                          # time between looks at the running programs
 
 
@@ -44,16 +39,15 @@ def arguments():
     p.add_argument("--ncpus", type=int, default=os.cpu_count(), help="cores to use, on the whole host (default: all)")
     p.add_argument("--maxnp", type=int, default=16, help="most MPI ranks per run")
     p.add_argument("--cells_per_rank", type=int, default=125)
-    p.add_argument("--maxcells", type=int, default=0, help="leave out larger runs (default 8000, 10000 for the convergence plan)")
+    p.add_argument("--maxcells", type=int, default=8000, help="leave out larger runs (default 8000)")
     p.add_argument("--laws", nargs="+", default=["aging", "slip", "two"])
     p.add_argument("--cycles", type=float, default=30.0, help="run length in recurrence estimates (gen_antiplane.py)")
     p.add_argument("--dir", default="slip_space")
     p.add_argument("--order", choices=("large", "small"), default="large", help="start the largest (default) or the smallest runs first")
-    p.add_argument("--plan", choices=("grid", "convergence"), default="grid")
     p.add_argument("--xmax", type=float, default=512.0, help="leave out larger W/L_inf")
-    p.add_argument("--x", nargs="+", type=float, default=[], help="these W/L_inf instead of those of the plan (grid only)")
-    p.add_argument("--list", default="", help="file with a/b, b and W/L_inf in the first three columns: these runs instead of the plan")
-    p.add_argument("--only", nargs="+", default=[], help="only these runs of the plan, by directory name")
+    p.add_argument("--x", nargs="+", type=float, default=[], help="these W/L_inf instead of those of the grid")
+    p.add_argument("--list", default="", help="file with a/b, b and W/L_inf in the first three columns: these runs instead of the grid")
+    p.add_argument("--only", nargs="+", default=[], help="only these runs, by directory name")
     p.add_argument("--cmin", type=float, default=7.7, help="cells per min(L_inf, L_b); slip law: 15.4 or more")
     p.add_argument("--c1min", type=float, default=0.0, help="two state variables: cells per L_b1")
     p.add_argument("--seed", type=int, default=1, help="seed of the initial perturbation; other values need another --dir")
@@ -72,8 +66,6 @@ def arguments():
     if tolerance and float(tolerance.group(1)) > 1.2e-6:
         print("run_phase_diagram.py: WARNING: -hmmvp_tol %s stores the matrix in single precision, which can give false partial ruptures; "
               "use 1e-9 (../../test_hmatrix/README.md)" % tolerance.group(1), file=sys.stderr)
-    if a.maxcells <= 0:
-        a.maxcells = 10000 if a.plan == "convergence" else 8000
     return a
 
 
@@ -94,8 +86,6 @@ def plan(a):
     if a.list:
         cases = [tuple(float(q) for q in w[:3]) for w in pa.read_table(a.list)]
         jobs = [(law, b, ab, x) for law in a.laws for ab, b, x in cases]
-    elif a.plan == "convergence":
-        jobs = [(law, b, ab, x) for law, b, ab, sizes in CONVERGENCE for x in sizes if law in a.laws]
     else:
         sizes = a.x or SIZES
         jobs = [(law, 0.02, ab, x) for law in a.laws for ab in RATIOS for x in sizes if a.x or x <= LARGEST[law]]

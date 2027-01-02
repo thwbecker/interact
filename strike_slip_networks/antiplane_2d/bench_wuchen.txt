@@ -1,0 +1,60 @@
+# b/a, W/hc, W/h* | cells per hc, seed and amplitude of the start (runs/wuchen_models.sh) | after the first quarter: events, full ruptures,
+# events per full one | length/W: smallest full, largest partial | time between full ruptures [yr], its standard deviation, paper |
+# kind of sequence in the paper | end at which each full rupture starts | sequence, from the start
+ 1.27    112   23.6   20    1 1e-3    30   30   1.00   1.00     -   2.0759  0.0040     -  full              110011001100110011001100110011   FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 1.27    112   23.6   20    2 1e-3    30   30   1.00   1.00     -   2.0759  0.0040     -  full              110011001100110011001100110011   FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 1.27    112   23.6   20    1 0.5     30   30   1.00   1.00     -   2.0759  0.0040     -  full              001100110011001100110011001100   FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 1.67     63   25.2   20    1 1e-3    29   29   1.00   1.00     -   1.1920  0.0241     -  full              01101111000100000000001111100    FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 1.67     63   25.2   20    2 1e-3    29   29   1.00   1.00     -   1.1919  0.0263     -  full              01111111010000000111111111111    FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 1.67     63   25.2   20    1 0.5     29   29   1.00   1.00     -   1.1861  0.0184     -  full              11111011111111111111000101111    FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 1.67   83.8   33.5   20    1 1e-3    52   28   1.86   1.00  0.86   1.6119  0.5092     -  full              1110001100010000010101110111     FppppFppFppppFppFFFFFFFppFppFFFFppFFFppFFFFFFppFFFppFFFFppFp
+ 1.67   83.8   33.5   20    2 1e-3    49   31   1.58   1.00  0.80   1.5145  0.4123     -  full              0111100000000101111110001110111  FFFppFppFFFppFFFFFFFFppFFFFFFppFppFFFFFFFFFFFFppFppFppFFppFp
+ 1.67   83.8   33.5   20    1 0.5     53   28   1.89   1.00  0.87   1.5845  0.4681     -  full              0000111100101010100110010110     FppFFppFppFppFFFppFppFFFFFppFppFFppFppFpppppFFppFFFFFppFppFF
+ 1.67  125.7   50.3   20    1 1e-3    86   28   3.07   1.00  0.38   2.3933  0.0843     -  partial           0000111000001101010001011100     FppFppFppFppFppppFppppFppFppFppFppFppFppFppFppFppFppFppFppFp
+ 1.67  125.7   50.3   20    2 1e-3    87   29   3.00   1.00  0.37   2.3889  0.0886     -  partial           11111010000011000000110001111    FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 1.67  125.7   50.3   20    1 0.5     90   28   3.21   1.00  0.42   2.4651  0.2333     -  partial           1111100100011111111111111000     FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppppppFppFppFpppp
+ 2.00    8.6    4.3   20    1 1e-3    14   14   1.00   1.00     -   0.3269  0.0000  0.33  full              00000000000000                   FFFFFFFFFFFFFFFFFFF
+ 2.00    8.6    4.3   20    2 1e-3    14   14   1.00   1.00     -   0.3269  0.0000  0.33  full              00000000000000                   FFFFFFFFFFFFFFFFFFF
+ 2.00    8.6    4.3   20    1 0.5     15   15   1.00   1.00     -   0.3269  0.0000  0.33  full              000000000000000                  FFFFFFFFFFFFFFFFFFFF
+ 2.00     22   11.0   20    1 1e-3    16   16   1.00   1.00     -   0.7489  0.0001     -  full              1111111111111111                 FFFFFFFFFFFFFFFFFFFFFF
+ 2.00     22   11.0   20    2 1e-3    16   16   1.00   1.00     -   0.7489  0.0001     -  full              1111111111111111                 FFFFFFFFFFFFFFFFFFFFFF
+ 2.00     22   11.0   20    1 0.5     16   16   1.00   1.00     -   0.7489  0.0000     -  full              0000000000000000                 FFFFFFFFFFFFFFFFFFFFFF
+ 2.00     22   11.0   50    1 1e-3    16   16   1.00   1.00     -   0.7484  0.0000     -  full              1111111111111111                 FFFFFFFFFFFFFFFFFFFFFF
+ 2.00   31.5   15.8   20    1 1e-3    19   19   1.00   1.00     -   0.8908  0.0146  0.89  full              0001000111111001011              FFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00   31.5   15.8   20    2 1e-3    19   19   1.00   1.00     -   0.8857  0.0142  0.89  full              0111111110000000101              FFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00   31.5   15.8   20    1 0.5     19   19   1.00   1.00     -   0.8924  0.0132  0.89  full              1100010000111000000              FFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00   31.5   15.8   50    1 1e-3    20   20   1.00   1.00     -   0.8765  0.0120  0.89  full              00101000000000010001             FFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     42   21.0   20    1 1e-3    25   25   1.00   1.00     -   0.9167  0.0145     -  full              0100100110010111100111000        FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     42   21.0   20    2 1e-3    25   25   1.00   1.00     -   0.9239  0.0162     -  full              0000111011000100110111000        FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     42   21.0   20    1 0.5     25   25   1.00   1.00     -   0.9237  0.0176     -  full              1000000001110011010010010        FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     50   25.0   20    1 1e-3    30   30   1.00   1.00     -   0.9315  0.0156     -  full              000100011111000001100100111100   FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     50   25.0   20    2 1e-3    30   30   1.00   1.00     -   0.9294  0.0147     -  full              110111111110011100010100111100   FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     50   25.0   20    1 0.5     29   29   1.00   1.00     -   0.9312  0.0153     -  full              00111001110000001101111011101    FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     50   25.0   50    1 1e-3    29   29   1.00   1.00     -   0.9363  0.0151     -  full              10111111110000100011001011111    FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     63   31.5   20    1 1e-3    36   36   1.00   1.00     -   0.9506  0.0159     -  full              11110101100100111101101110000100 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     63   31.5   20    2 1e-3    36   36   1.00   1.00     -   0.9465  0.0137     -  full              11001011010010100001110100111010 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     63   31.5   20    1 0.5     37   37   1.00   1.00     -   0.9500  0.0143     -  full              11100001000110000010111000100101 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     63   31.5   50    1 1e-3    36   36   1.00   1.00     -   0.9430  0.0166     -  full              11110110101101001101100100001011 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 2.00     75   37.5   20    1 1e-3   110   35   3.14   0.90  0.90   1.1846  0.4097     -  -                 00010010000000000101000100001001 FpFppFpFppppppFpFppppppFpFppFpFpppFpFppFpFpppFppppFpFppFpFpp
+ 2.00     75   37.5   20    2 1e-3   106   31   3.42   0.91  0.89   1.3519  0.5524     -  -                 1000010100000001011100101100011  FpFpppFppFpFpppFFpFppFpFpppFppFpFpppFppppFpFpppFFppppFppppFp
+ 2.00     75   37.5   20    1 0.5    118   32   3.69   0.90  0.89   1.2930  0.5303     -  -                 11010000000111110010010010000000 FpFppFpppppFppppFpFpppFpFppppppFppppFpFpppFppFpppppFpFpppFpF
+ 2.00     90   45.0   20    1 1e-3    79   27   2.93   1.00  0.49   1.8553  0.0333     -  -                 011111100011001101011101000      FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 2.00     90   45.0   20    2 1e-3    82   27   3.04   1.00  0.86   1.8427  0.2230     -  -                 010000101000000110111000100      FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 2.00     90   45.0   20    1 0.5     80   26   3.08   1.00  0.47   1.8520  0.0464     -  -                 11110110000111110001111010       FppFppFpFFpFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppF
+ 2.00    105   52.5   20    1 1e-3    95   29   3.28   1.00  0.36   1.9678  0.2212   2.0  full + 2 partial  01100100101110000110101100010    FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppppFppF
+ 2.00    105   52.5   20    2 1e-3    92   30   3.07   1.00  0.33   1.8718  0.0394   2.0  full + 2 partial  111111110101001111110000110111   FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 2.00    105   52.5   20    1 0.5     92   30   3.07   1.00  0.32   1.8789  0.0330   2.0  full + 2 partial  000100001011000111110101010100   FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 3.00   42.7   28.5   20    1 1e-3    72   33   2.18   0.90  0.89   0.6924  0.2493     -  full              10001101001001100000100001010110 FpFppFFFFpFppFpFppFFFppppFFFppppFFFpFppFpFppFppppFpFppFFFpFF
+ 3.00   42.7   28.5   20    2 1e-3    77   32   2.41   0.91  0.89   0.7407  0.2934     -  full              10010010011011011000100110000111 FFppppFFFpFppFFFFppppFFFppppFFppppFFpFppFpFppFFFFFFFFppppFpp
+ 3.00     60   40.0   20    1 1e-3    84   28   3.00   1.00  0.39   1.1647  0.0149     -  partial           0011100011110110000011111101     FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 3.00     60   40.0   20    2 1e-3    86   28   3.07   1.00  0.39   1.1577  0.0108     -  partial           0000101100101100001011001010     FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 3.00     60   40.0   20    1 0.5     84   28   3.00   1.00  0.39   1.1683  0.0121     -  partial           1111100111100000011100100111     FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 4.00   31.5   23.6   20    1 1e-3    35   35   1.00   1.00     -   0.4882  0.0064     -  full              00001101100111011111111000110101 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 4.00   31.5   23.6   20    2 1e-3    35   35   1.00   1.00     -   0.4880  0.0065     -  full              01001110011110110111011111100111 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 4.00   31.5   23.6   20    1 0.5     35   35   1.00   1.00     -   0.4892  0.0084     -  full              11100001011001111111100001001111 FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 4.00     40   30.0   20    1 1e-3    81   42   1.93   0.91  0.65   0.5216  0.0920     -  full              00100100011010101101111001110101 FFpFppFpFFpFFpFppFpFppFpFFpFFpFFpFppFpFpFpppFpFppFpFpFpFFpFF
+ 4.00     40   30.0   20    2 1e-3    74   40   1.85   0.94  0.85   0.5387  0.1448     -  full              10100010010001010110101010111011 FpFpFppFpFFpFFFpFFFpFFpFFpFFpFFpFFpFFpFFpFFpFpFFpFpFpFppFpFp
+ 4.00     40   30.0   20    1 0.5     80   40   2.00   0.90  0.87   0.5492  0.1419     -  full              01110111101110100010000101010001 FpFpFFpFpFpFppFpFFpFpFFpFpFppFpFppFpFFpFFpFpFppFpFppFpFFpFFp
+ 4.00     50   37.5   20    1 1e-3    85   29   2.93   1.00  0.34   0.9466  0.0123     -  partial           00111111010111010000101011100    FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 4.00     50   37.5   20    2 1e-3    84   29   2.90   1.00  0.40   0.9497  0.0110     -  partial           00101001011100010001111010010    FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
+ 4.00     50   37.5   20    1 0.5     85   29   2.93   1.00  0.36   0.9474  0.0117     -  partial           10101111000001110101010110010    FppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFppFpp
