@@ -52,6 +52,9 @@ Results
 | knox | wuchen_models2.log | Wu & Chen with the rsf_solve of 2027-01-01 (`runs/wuchen_models.sh 48 20 /tmp/twb_f0/bin/rsf_solve wuchen_models2`) | `bench_wuchen.py wuchen_models2`, section of the report |
 | jackie | fd_check/long_new.log | fully dynamic, a/b 0.1 at 64, 15.4 cells, corrected version (new_*). The others are done and moved no onset. The older version (finished) has only full ruptures there after the first quarter, which would make the onset 64 to 90; the corrected one has 3 partial among 27 events at 66 percent of its length, so this is open until it is done | update_figures, fd_versions.txt, section on elastodynamics |
 
+slip_profiles/ (534 GB, series of all cells, H-matrix at 1e-3) is to be removed once all new runs are analyzed (agreed 2027-01-02), not before: nucleation_length.py, tip_table.py
+and report_checks.py read it, and start_states.txt, ktip_runs.sh and the scripts in Open, 2 use it. First keep the scripts in it, and decide which of their results need series from new runs.
+
 After these: the 16 aging-law runs of exact_h. wuchen_starts.log is kept only because slip_queue.sh reads it.
 
 ## Open
